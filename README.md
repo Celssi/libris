@@ -22,28 +22,34 @@ This project uses [`next/font`](https://nextjs.org/docs/app/building-your-applic
 
 ## HTTPS on the LAN (PWA / install app)
 
-Browsers only enable **service workers** and full **PWA install** on a **secure origin** (`https://`, or `http://localhost`). Plain `http://192.168.x.x:8888` is not enough.
+Browsers only enable **service workers** and full **PWA install** on a **secure origin** (`https://`, or `http://localhost`). Plain HTTP on your LAN is not enough unless you use **`https://`**.
 
-Use **`docker-compose.pi.https.yml`** with **`Caddyfile`** in the same folder on the Pi: Caddy terminates TLS (`tls internal`) and proxies to Libris on port 8888 inside the Docker network. Published ports are **80** and **443** (Libris **8888** is not exposed on the host).
+**`docker-compose.pi.https.yml`** runs **nginx** on host port **8888** with TLS, proxying to Libris inside the Docker network. Generate **`cert.pem`** and **`key.pem`** with **`./scripts/generate-libris-certs.sh`** (or see **`nginx/certs/README.txt`**). Port **80** is not used (often already taken on a Pi).
 
 Manual:
 
 ```bash
-cd /path/with/Caddyfile-and-compose
+cd /path/with/docker-compose.pi.https.yml-and-nginx-folder
 sudo docker compose -f docker-compose.pi.https.yml up -d
 ```
 
-Use **`https://`** with your Pi hostname or IP (default port **443** — no `:8888` on the HTTPS URL). **`http://`** on port 80 redirects to HTTPS. **`http://…:8888/`** is optional plain HTTP to the app (see compose); PWA install needs **`https://`**.
+Open **`https://your-pi:8888/`**. PWA install needs this **`https://`** origin.
 
-The certificate is signed by Caddy’s built-in CA; the browser will warn until you proceed once, or you install the CA on devices that allow it (see [Caddy’s `local` / internal PKI](https://caddyserver.com/docs/caddyfile/directives/tls#internal) and the `caddy_data` volume).
+### Certificates and browser trust
 
-Deploy script with HTTPS stack:
+- **mkcert** ([typical Docker + nginx flow](https://dev.to/vishalraj82/using-https-in-docker-for-local-development-nc7)): generate **`cert.pem`** / **`key.pem`** for your hostname, run **`mkcert -install`** on each device that should see a green lock without prompts.
+- **OpenSSL** self-signed: browsers warn until you trust or import the cert; fine for personal use if you accept the warning once per device.
+- **Let’s Encrypt** with nginx: use a real DNS name and configure nginx with ACME-issued files — browsers trust those without extra steps (Pi must be reachable for HTTP-01, or use DNS-01).
+
+Deploy script (**HTTPS by default**):
 
 ```bash
-USE_PI_HTTPS=1 ./deploy-pi.sh
+./deploy-pi.sh
 ```
 
-This uploads compose and `Caddyfile` to `REMOTE_LIBRIS_DIR` (default `~/libris-deploy` on the Pi).
+This uploads **`docker-compose.pi.https.yml`** and the **`nginx/`** directory to **`REMOTE_LIBRIS_DIR`** (default **`~/libris-deploy`** on the Pi). Ensure **`nginx/certs/cert.pem`** and **`key.pem`** exist before **`docker compose up`** (create on the Pi after first upload, or keep them locally — `*.pem` is gitignored — so **`scp -r`** includes them).
+
+For **HTTP only** (port 8888, no TLS proxy): **`USE_PI_HTTPS=0 ./deploy-pi.sh`**.
 
 ## Learn More
 
