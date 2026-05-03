@@ -6,6 +6,7 @@ COPY package*.json ./
 RUN npm install
 
 COPY . .
+RUN npm run build
 
 ENV HOSTNAME=0.0.0.0
 ENV PORT=8888
@@ -14,4 +15,4 @@ ENV DEFAULT_LIBRARY_DIR=/library-books
 
 EXPOSE 8888
 
-CMD ["npm", "run", "dev"]
+CMD ["npm", "run", "start"]

@@ -10,11 +10,13 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
   }
 
   try {
+    const { searchParams } = new URL(_request.url);
+    const shouldDownload = searchParams.get("download") === "1";
     const file = await fs.readFile(book.filePath);
     return new Response(file, {
       headers: {
         "Content-Type": "application/epub+zip",
-        "Content-Disposition": `inline; filename="${encodeURIComponent(book.title)}.epub"`,
+        "Content-Disposition": `${shouldDownload ? "attachment" : "inline"}; filename="${encodeURIComponent(book.title)}.epub"`,
       },
     });
   } catch {

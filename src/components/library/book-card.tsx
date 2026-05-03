@@ -1,8 +1,17 @@
 "use client";
 
-import { memo } from "react";
+import { memo, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, BookOpen, CheckCircle2, Circle, Info } from "lucide-react";
+import {
+  ArrowRight,
+  BookOpen,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Circle,
+  Download,
+  Info,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { BookCover } from "@/components/book-cover";
 import { stripReadingOrderPrefix } from "@/lib/title";
@@ -53,8 +62,10 @@ export const BookCard = memo(function BookCard({
     ? `${book.seriesName}${book.seriesIndex ? ` · ${book.seriesIndex}` : ""}`
     : "-";
   const hasProgress = book.progress !== null;
+  const downloadHref = `/api/library/book/${book.id}/content?download=1`;
   const pct = formatProgressPercent(book.progress?.percentage ?? null);
   const updated = formatUpdatedAt(book.progress?.updatedAt ?? null);
+  const [actionsOpen, setActionsOpen] = useState(false);
 
   if (view === "list") {
     return (
@@ -77,7 +88,7 @@ export const BookCard = memo(function BookCard({
               {displayTitle}
             </h3>
             {book.isRead ? (
-              <Badge variant="secondary" className="shrink-0">
+              <Badge variant="success" className="shrink-0">
                 Read
               </Badge>
             ) : null}
@@ -101,7 +112,7 @@ export const BookCard = memo(function BookCard({
               {onClearProgress ? (
                 <button
                   type="button"
-                  className="ml-2 rounded px-1 py-0.5 font-medium text-ink-subtle hover:text-ink"
+                  className="ml-2 inline-flex min-h-9 items-center rounded-md px-2 py-1.5 font-medium text-ink-subtle hover:bg-paper-sunk hover:text-ink"
                   onClick={(event) => {
                     event.preventDefault();
                     event.stopPropagation();
@@ -115,7 +126,7 @@ export const BookCard = memo(function BookCard({
               {onShowInfo ? (
                 <button
                   type="button"
-                  className="ml-1 inline-flex items-center gap-1 rounded px-1 py-0.5 font-medium text-ink-subtle hover:text-ink"
+                  className="ml-1 inline-flex min-h-9 items-center gap-1 rounded-md px-2 py-1.5 font-medium text-ink-subtle hover:bg-paper-sunk hover:text-ink"
                   onClick={(event) => {
                     event.preventDefault();
                     event.stopPropagation();
@@ -130,7 +141,7 @@ export const BookCard = memo(function BookCard({
               {onToggleRead ? (
                 <button
                   type="button"
-                  className="ml-1 inline-flex items-center gap-1 rounded px-1 py-0.5 font-medium text-ink-subtle hover:text-ink"
+                  className="ml-1 inline-flex min-h-9 items-center gap-1 rounded-md px-2 py-1.5 font-medium text-ink-subtle hover:bg-paper-sunk hover:text-ink"
                   onClick={(event) => {
                     event.preventDefault();
                     event.stopPropagation();
@@ -146,12 +157,20 @@ export const BookCard = memo(function BookCard({
                   {readToggleLoading ? "Saving..." : book.isRead ? "Mark unread" : "Mark read"}
                 </button>
               ) : null}
+              <a
+                href={downloadHref}
+                className="ml-1 inline-flex min-h-9 items-center gap-1 rounded-md px-2 py-1.5 font-medium text-ink-subtle hover:bg-paper-sunk hover:text-ink"
+                onClick={(event) => event.stopPropagation()}
+              >
+                <Download className="h-3 w-3" aria-hidden="true" />
+                Download
+              </a>
             </div>
           ) : onShowInfo ? (
             <div className="text-xs text-ink-muted">
               <button
                 type="button"
-                className="inline-flex items-center gap-1 rounded px-1 py-0.5 font-medium text-ink-subtle hover:text-ink"
+                className="inline-flex min-h-9 items-center gap-1 rounded-md px-2 py-1.5 font-medium text-ink-subtle hover:bg-paper-sunk hover:text-ink"
                 onClick={(event) => {
                   event.preventDefault();
                   event.stopPropagation();
@@ -165,7 +184,7 @@ export const BookCard = memo(function BookCard({
               {onToggleRead ? (
                 <button
                   type="button"
-                  className="ml-1 inline-flex items-center gap-1 rounded px-1 py-0.5 font-medium text-ink-subtle hover:text-ink"
+                  className="ml-1 inline-flex min-h-9 items-center gap-1 rounded-md px-2 py-1.5 font-medium text-ink-subtle hover:bg-paper-sunk hover:text-ink"
                   onClick={(event) => {
                     event.preventDefault();
                     event.stopPropagation();
@@ -181,6 +200,14 @@ export const BookCard = memo(function BookCard({
                   {readToggleLoading ? "Saving..." : book.isRead ? "Mark unread" : "Mark read"}
                 </button>
               ) : null}
+              <a
+                href={downloadHref}
+                className="ml-1 inline-flex min-h-9 items-center gap-1 rounded-md px-2 py-1.5 font-medium text-ink-subtle hover:bg-paper-sunk hover:text-ink"
+                onClick={(event) => event.stopPropagation()}
+              >
+                <Download className="h-3 w-3" aria-hidden="true" />
+                Download
+              </a>
             </div>
           ) : null}
         </div>
@@ -195,7 +222,7 @@ export const BookCard = memo(function BookCard({
   return (
     <Link
       href={`/book/${book.id}`}
-      className="group flex h-full flex-col overflow-hidden rounded-xl border border-rule bg-paper-raised shadow-paper transition-[border-color,transform,box-shadow] hover:-translate-y-1 hover:border-accent/40 hover:shadow-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 focus-visible:ring-offset-2 focus-visible:ring-offset-paper"
+      className="group flex flex-col overflow-hidden rounded-xl border border-rule bg-paper-raised shadow-paper transition-[border-color,transform,box-shadow] hover:-translate-y-1 hover:border-accent/40 hover:shadow-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 focus-visible:ring-offset-2 focus-visible:ring-offset-paper"
     >
       <div className="relative flex justify-center px-5 pt-5">
         <div className="w-28 sm:w-32">
@@ -256,61 +283,84 @@ export const BookCard = memo(function BookCard({
           ) : (
             <span className="block text-xs text-ink-subtle">Not started</span>
           )}
-          <div className="flex items-center justify-between gap-3 pt-2">
-            <div className="flex items-center gap-3">
-              {onShowInfo ? (
-                <button
-                  type="button"
-                  className="inline-flex items-center gap-1 text-xs font-medium text-ink-subtle hover:text-ink"
-                  onClick={(event) => {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    onShowInfo(book);
-                  }}
-                  disabled={infoLoading}
+          <div className="flex flex-col gap-2 pt-2">
+            <button
+              type="button"
+              className="flex min-h-9 w-full items-center justify-center rounded-md border border-rule bg-paper px-2 py-1.5 text-ink hover:bg-paper-sunk"
+              onClick={(event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                setActionsOpen((previous) => !previous);
+              }}
+              aria-label={actionsOpen ? "Hide actions" : "Show actions"}
+            >
+              {actionsOpen ? (
+                <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+            </button>
+
+            {actionsOpen ? (
+              <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                {onShowInfo ? (
+                  <button
+                    type="button"
+                    className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-md border border-rule bg-paper px-2 py-1.5 text-xs font-medium text-ink hover:bg-paper-sunk"
+                    onClick={(event) => {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      onShowInfo(book);
+                    }}
+                    disabled={infoLoading}
+                  >
+                    <Info className="h-3.5 w-3.5" aria-hidden="true" />
+                    {infoLoading ? "Loading..." : "Info"}
+                  </button>
+                ) : null}
+                {hasProgress && onClearProgress ? (
+                  <button
+                    type="button"
+                    className="inline-flex min-h-9 items-center whitespace-nowrap rounded-md border border-rule bg-paper px-2 py-1.5 text-xs font-medium text-ink hover:bg-paper-sunk"
+                    onClick={(event) => {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      onClearProgress(book.id);
+                    }}
+                    disabled={clearingProgress}
+                  >
+                    {clearingProgress ? "Removing..." : "Remove"}
+                  </button>
+                ) : null}
+                {onToggleRead ? (
+                  <button
+                    type="button"
+                    className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-md border border-rule bg-paper px-2 py-1.5 text-xs font-medium text-ink hover:bg-paper-sunk"
+                    onClick={(event) => {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      onToggleRead(book.id, !book.isRead);
+                    }}
+                    disabled={readToggleLoading}
+                  >
+                    {book.isRead ? (
+                      <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    ) : (
+                      <Circle className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                    {readToggleLoading ? "Saving..." : book.isRead ? "Mark unread" : "Mark read"}
+                  </button>
+                ) : null}
+                <a
+                  href={downloadHref}
+                  className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-md border border-rule bg-paper px-2 py-1.5 text-xs font-medium text-ink hover:bg-paper-sunk"
+                  onClick={(event) => event.stopPropagation()}
                 >
-                  <Info className="h-3.5 w-3.5" aria-hidden="true" />
-                  {infoLoading ? "Loading..." : "Info"}
-                </button>
-              ) : null}
-              {hasProgress && onClearProgress ? (
-                <button
-                  type="button"
-                  className="text-xs font-medium text-ink-subtle hover:text-ink"
-                  onClick={(event) => {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    onClearProgress(book.id);
-                  }}
-                  disabled={clearingProgress}
-                >
-                  {clearingProgress ? "Removing..." : "Remove"}
-                </button>
-              ) : null}
-              {onToggleRead ? (
-                <button
-                  type="button"
-                  className="inline-flex items-center gap-1 text-xs font-medium text-ink-subtle hover:text-ink"
-                  onClick={(event) => {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    onToggleRead(book.id, !book.isRead);
-                  }}
-                  disabled={readToggleLoading}
-                >
-                  {book.isRead ? (
-                    <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  ) : (
-                    <Circle className="h-3.5 w-3.5" aria-hidden="true" />
-                  )}
-                  {readToggleLoading ? "Saving..." : book.isRead ? "Mark unread" : "Mark read"}
-                </button>
-              ) : null}
-            </div>
-            <span className="inline-flex items-center gap-1 text-xs font-semibold text-accent-ink transition-transform group-hover:translate-x-0.5">
-              Read
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </span>
+                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                  Download
+                </a>
+              </div>
+            ) : null}
           </div>
         </div>
       </div>

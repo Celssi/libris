@@ -15,7 +15,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
       return Response.json({ error: "No cover image available." }, { status: 404 });
     }
 
-    return new Response(cover.buffer, {
+    return new Response(new Uint8Array(cover.buffer), {
       headers: {
         "Content-Type": cover.contentType,
         "Cache-Control": "public, max-age=86400",
