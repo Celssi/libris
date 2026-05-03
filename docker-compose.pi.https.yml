@@ -1,6 +1,7 @@
 # Libris + Caddy (HTTPS). Use with Caddyfile in the same directory on the Pi:
 #   cd /path/to/stack && sudo docker compose -f docker-compose.pi.https.yml up -d
-# Open https://<pi-hostname-or-ip>/ (port 443). Plain HTTP :8888 is not published.
+# HTTPS + HTTP redirect: https://<hostname>/ (port 443). Optional direct HTTP to the app on :8888
+# (no TLS / no PWA secure context on that origin — use https:// for install + service worker).
 #
 # See README "HTTPS on the LAN" for trusting Caddy's certificate on phones/tablets.
 
@@ -8,8 +9,8 @@ services:
   libris:
     image: libris:pi
     container_name: libris
-    expose:
-      - "8888"
+    ports:
+      - "8888:8888"
     environment:
       PORT: 8888
       LIBRARY_DIR: /library-books

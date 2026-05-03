@@ -33,7 +33,9 @@ cd /path/with/Caddyfile-and-compose
 sudo docker compose -f docker-compose.pi.https.yml up -d
 ```
 
-Then open the site with `https://` and your Pi’s IP or hostname (for example `https://192.168.1.10/`). The certificate is signed by Caddy’s built-in CA; the browser will warn until you proceed once, or you install the CA on devices that allow it (see [Caddy’s `local` / internal PKI](https://caddyserver.com/docs/caddyfile/directives/tls#internal) and the `caddy_data` volume).
+Use **`https://`** with your Pi hostname or IP (default port **443** — no `:8888` on the HTTPS URL). **`http://`** on port 80 redirects to HTTPS. **`http://…:8888/`** is optional plain HTTP to the app (see compose); PWA install needs **`https://`**.
+
+The certificate is signed by Caddy’s built-in CA; the browser will warn until you proceed once, or you install the CA on devices that allow it (see [Caddy’s `local` / internal PKI](https://caddyserver.com/docs/caddyfile/directives/tls#internal) and the `caddy_data` volume).
 
 Deploy script with HTTPS stack:
 
