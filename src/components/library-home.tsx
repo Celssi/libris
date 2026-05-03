@@ -75,6 +75,7 @@ export function LibraryHome() {
   const [savingSettings, setSavingSettings] = useState(false);
   const [clearingProgressId, setClearingProgressId] = useState<string | null>(null);
   const [togglingReadId, setTogglingReadId] = useState<string | null>(null);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [blurbBook, setBlurbBook] = useState<CatalogBook | null>(null);
   const [blurbText, setBlurbText] = useState<string | null>(null);
@@ -267,6 +268,7 @@ export function LibraryHome() {
   }, []);
 
   const handleNavigate = useCallback((section: NavSection) => {
+    setMobileNavOpen(false);
     if (section === "settings") {
       setSettingsOpen(true);
       return;
@@ -285,6 +287,17 @@ export function LibraryHome() {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [settingsOpen]);
+
+  useEffect(() => {
+    if (!mobileNavOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMobileNavOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [mobileNavOpen]);
 
   useEffect(() => {
     if (!blurbBook) return;
@@ -545,6 +558,7 @@ export function LibraryHome() {
           onSearchChange={setSearch}
           onScan={triggerScan}
           scanning={scanning}
+          onOpenMobileNav={() => setMobileNavOpen(true)}
           onOpenSettings={openSettings}
         />
 
@@ -654,6 +668,31 @@ export function LibraryHome() {
           </footer>
         </div>
       </div>
+      {mobileNavOpen ? (
+        <div
+          className="fixed inset-0 z-40 lg:hidden"
+          aria-modal="true"
+          role="dialog"
+          aria-label="Navigation menu"
+        >
+          <button
+            type="button"
+            className="absolute inset-0 bg-ink/45"
+            aria-label="Close navigation menu"
+            onClick={() => setMobileNavOpen(false)}
+          />
+          <div className="relative z-10 h-full w-[280px] max-w-[85vw]">
+            <CatalogSidebar
+              active={activeSection}
+              onNavigate={handleNavigate}
+              totalBooks={totalBooks}
+              continueCount={continueCount}
+              libraryDir={settings?.libraryDir}
+              className="flex h-full bg-paper-raised"
+            />
+          </div>
+        </div>
+      ) : null}
       {settingsOpen ? (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-ink/55 p-4"

@@ -1,6 +1,6 @@
 "use client";
 
-import { RefreshCw, Search, Sparkles } from "lucide-react";
+import { Menu, RefreshCw, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -19,17 +19,21 @@ export function CatalogHeader({
   onSearchChange,
   onScan,
   scanning,
+  onOpenMobileNav,
   onOpenSettings,
 }: CatalogHeaderProps) {
   return (
     <div className="sticky top-0 z-20 border-b border-rule bg-paper/85 px-5 py-4 backdrop-blur md:px-8">
       <div className="flex items-center gap-3">
-        <div className="flex items-center gap-2 lg:hidden">
-          <div className="grid h-8 w-8 place-items-center rounded-md bg-accent text-white">
-            <Sparkles className="h-4 w-4" aria-hidden="true" />
-          </div>
-          <p className="font-display text-sm font-semibold tracking-tight text-ink">Kirjasto</p>
-        </div>
+        <Button
+          variant="outline"
+          size="icon"
+          onClick={onOpenMobileNav}
+          aria-label="Open navigation menu"
+          className="lg:hidden"
+        >
+          <Menu className="h-4 w-4" aria-hidden="true" />
+        </Button>
 
         <div className="relative flex-1">
           <Search

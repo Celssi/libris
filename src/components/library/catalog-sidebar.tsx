@@ -10,6 +10,7 @@ type CatalogSidebarProps = {
   totalBooks: number;
   continueCount: number;
   libraryDir: string | undefined;
+  className?: string;
 };
 
 const navItems: Array<{
@@ -44,9 +45,15 @@ export function CatalogSidebar({
   totalBooks,
   continueCount,
   libraryDir,
+  className,
 }: CatalogSidebarProps) {
   return (
-    <aside className="hidden w-[280px] shrink-0 flex-col border-r border-rule bg-paper-raised/70 lg:flex">
+    <aside
+      className={cn(
+        "w-[280px] shrink-0 flex-col border-r border-rule bg-paper-raised/70",
+        className ?? "hidden lg:flex",
+      )}
+    >
       <div className="flex items-center gap-3 px-6 py-6">
         <div className="grid h-9 w-9 place-items-center rounded-md bg-accent text-white shadow-paper">
           <Sparkles className="h-4 w-4" aria-hidden="true" />
