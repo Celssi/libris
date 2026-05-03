@@ -76,16 +76,28 @@ type ParsedOpf = {
   package?: {
     metadata?: {
       meta?:
-        | Array<{ "@_name"?: string; "@_content"?: string; "@_property"?: string; "#text"?: string }>
+        | Array<{
+            "@_name"?: string;
+            "@_content"?: string;
+            "@_property"?: string;
+            "#text"?: string;
+          }>
         | { "@_name"?: string; "@_content"?: string; "@_property"?: string; "#text"?: string };
     };
     manifest?: {
       item?:
-        | Array<{ "@_id"?: string; "@_href"?: string; "@_media-type"?: string; "@_properties"?: string }>
+        | Array<{
+            "@_id"?: string;
+            "@_href"?: string;
+            "@_media-type"?: string;
+            "@_properties"?: string;
+          }>
         | { "@_id"?: string; "@_href"?: string; "@_media-type"?: string; "@_properties"?: string };
     };
     guide?: {
-      reference?: Array<{ "@_type"?: string; "@_href"?: string }> | { "@_type"?: string; "@_href"?: string };
+      reference?:
+        | Array<{ "@_type"?: string; "@_href"?: string }>
+        | { "@_type"?: string; "@_href"?: string };
     };
   };
 };
@@ -168,12 +180,7 @@ export async function extractEpubCover(epubPath: string): Promise<{
     .sort((a, b) => b.score - a.score);
 
   const coverItem =
-    byProperty ??
-    byCoverId ??
-    byCoverHref ??
-    byName ??
-    byGuideHref ??
-    imageCandidates[0]?.item;
+    byProperty ?? byCoverId ?? byCoverHref ?? byName ?? byGuideHref ?? imageCandidates[0]?.item;
   const coverHref = asString(coverItem?.["@_href"]);
   let coverBuffer: Buffer | null = null;
   let contentType = coverItem?.["@_media-type"] || "application/octet-stream";

@@ -52,9 +52,7 @@ export function CatalogSidebar({
           <Sparkles className="h-4 w-4" aria-hidden="true" />
         </div>
         <div className="leading-tight">
-          <p className="font-display text-base font-semibold tracking-tight text-ink">
-            Kirjasto
-          </p>
+          <p className="font-display text-base font-semibold tracking-tight text-ink">Kirjasto</p>
           <p className="text-xs text-ink-muted">Local EPUB library</p>
         </div>
       </div>
@@ -68,11 +66,7 @@ export function CatalogSidebar({
             const isActive = active === item.id;
             const Icon = item.icon;
             const count =
-              item.id === "catalog"
-                ? totalBooks
-                : item.id === "continue"
-                  ? continueCount
-                  : null;
+              item.id === "catalog" ? totalBooks : item.id === "continue" ? continueCount : null;
             return (
               <li key={item.id}>
                 <button

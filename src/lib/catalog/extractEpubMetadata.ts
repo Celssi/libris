@@ -53,7 +53,9 @@ async function readZipEntry(epubPath: string, entryPath: string) {
 
 function parseContainerPath(containerXml: string) {
   const parsed = xmlParser.parse(containerXml) as {
-    container?: { rootfiles?: { rootfile?: { "@_full-path"?: string } | Array<{ "@_full-path"?: string }> } };
+    container?: {
+      rootfiles?: { rootfile?: { "@_full-path"?: string } | Array<{ "@_full-path"?: string }> };
+    };
   };
   const rootfiles = asArray(parsed.container?.rootfiles?.rootfile);
   const rootFilePath = rootfiles.find((item) => item?.["@_full-path"])?.["@_full-path"];
@@ -78,7 +80,9 @@ export async function extractEpubMetadata(epubPath: string): Promise<ExtractedMe
           creator?: unknown;
           language?: unknown;
           identifier?: unknown;
-          meta?: Array<{ "@_property"?: string; "#text"?: string }> | { "@_property"?: string; "#text"?: string };
+          meta?:
+            | Array<{ "@_property"?: string; "#text"?: string }>
+            | { "@_property"?: string; "#text"?: string };
         };
       };
     };
@@ -90,7 +94,9 @@ export async function extractEpubMetadata(epubPath: string): Promise<ExtractedMe
     const identifier = asString(metadata?.identifier);
 
     const metaEntries = asArray(metadata?.meta);
-    const calibreSeries = metaEntries.find((entry) => entry?.["@_property"] === "calibre:series")?.["#text"];
+    const calibreSeries = metaEntries.find((entry) => entry?.["@_property"] === "calibre:series")?.[
+      "#text"
+    ];
     const calibreSeriesIndex = metaEntries.find(
       (entry) => entry?.["@_property"] === "calibre:series_index",
     )?.["#text"];

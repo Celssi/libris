@@ -14,6 +14,7 @@ function createSchema(db: Database.Database) {
       file_path TEXT NOT NULL UNIQUE,
       title TEXT NOT NULL,
       author TEXT NOT NULL,
+      is_read INTEGER NOT NULL DEFAULT 0,
       language TEXT,
       identifier TEXT,
       folder_name TEXT,
@@ -51,6 +52,16 @@ function createSchema(db: Database.Database) {
     );
   `);
 
+  // Backfill schema for existing databases created before read-state support.
+  try {
+    db.exec("ALTER TABLE books ADD COLUMN is_read INTEGER NOT NULL DEFAULT 0;");
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    if (!message.includes("duplicate column name")) {
+      throw error;
+    }
+  }
+
   db.prepare(
     `
     INSERT INTO app_settings (id, library_dir, theme_mode)
@@ -73,9 +84,7 @@ export function getDb() {
 
 export function getAppSettings(): AppSettings {
   const row = getDb()
-    .prepare(
-      "SELECT library_dir, theme_mode, updated_at FROM app_settings WHERE id = 1",
-    )
+    .prepare("SELECT library_dir, theme_mode, updated_at FROM app_settings WHERE id = 1")
     .get() as { library_dir: string; theme_mode: "dark" | "light"; updated_at: string };
 
   return {
@@ -106,6 +115,7 @@ export function updateAppSettings(input: Partial<Pick<AppSettings, "libraryDir" 
 export function listBooks(filters: {
   search?: string;
   author?: string;
+  readStatus?: "all" | "read" | "unread";
   sort?: "recent" | "title" | "author" | "series";
 }) {
   const where: string[] = [];
@@ -122,6 +132,12 @@ export function listBooks(filters: {
   if (filters.author) {
     where.push("author = ?");
     params.push(filters.author);
+  }
+
+  if (filters.readStatus === "read") {
+    where.push("b.is_read = 1");
+  } else if (filters.readStatus === "unread") {
+    where.push("b.is_read = 0");
   }
 
   const whereClause = where.length > 0 ? `WHERE ${where.join(" AND ")}` : "";
@@ -143,8 +159,8 @@ export function listBooks(filters: {
             b.series_index COLLATE NOCASE ASC,
             b.title COLLATE NOCASE ASC,
             b.author COLLATE NOCASE ASC`
-      : filters.sort === "author"
-        ? `ORDER BY
+        : filters.sort === "author"
+          ? `ORDER BY
             b.author COLLATE NOCASE ASC,
             CASE
               WHEN b.series_name IS NULL OR TRIM(b.series_name) = '' THEN 1
@@ -158,7 +174,7 @@ export function listBooks(filters: {
             END ASC,
             b.series_index COLLATE NOCASE ASC,
             b.title COLLATE NOCASE ASC`
-        : "ORDER BY COALESCE(rp.updated_at, b.last_scanned_at) DESC, b.title COLLATE NOCASE ASC";
+          : "ORDER BY COALESCE(rp.updated_at, b.last_scanned_at) DESC, b.title COLLATE NOCASE ASC";
 
   const rows = getDb()
     .prepare(
@@ -168,6 +184,7 @@ export function listBooks(filters: {
         b.file_path,
         b.title,
         b.author,
+        b.is_read,
         b.language,
         b.identifier,
         b.folder_name,
@@ -190,6 +207,7 @@ export function listBooks(filters: {
     file_path: string;
     title: string;
     author: string;
+    is_read: number;
     language: string | null;
     identifier: string | null;
     folder_name: string | null;
@@ -208,6 +226,7 @@ export function listBooks(filters: {
     filePath: row.file_path,
     title: row.title,
     author: row.author,
+    isRead: Boolean(row.is_read),
     language: row.language,
     identifier: row.identifier,
     folderName: row.folder_name,
@@ -242,6 +261,7 @@ export function getBookById(id: string): LibraryBook | null {
         file_path,
         title,
         author,
+        is_read,
         language,
         identifier,
         folder_name,
@@ -260,6 +280,7 @@ export function getBookById(id: string): LibraryBook | null {
         file_path: string;
         title: string;
         author: string;
+        is_read: number;
         language: string | null;
         identifier: string | null;
         folder_name: string | null;
@@ -280,6 +301,7 @@ export function getBookById(id: string): LibraryBook | null {
     filePath: row.file_path,
     title: row.title,
     author: row.author,
+    isRead: Boolean(row.is_read),
     language: row.language,
     identifier: row.identifier,
     folderName: row.folder_name,
@@ -293,9 +315,7 @@ export function getBookById(id: string): LibraryBook | null {
 
 export function getProgress(bookId: string): ReadingProgress | null {
   const row = getDb()
-    .prepare(
-      "SELECT book_id, cfi, percentage, updated_at FROM reading_progress WHERE book_id = ?",
-    )
+    .prepare("SELECT book_id, cfi, percentage, updated_at FROM reading_progress WHERE book_id = ?")
     .get(bookId) as
     | { book_id: string; cfi: string; percentage: number | null; updated_at: string }
     | undefined;
@@ -333,6 +353,24 @@ export function upsertProgress(bookId: string, cfi: string, percentage: number |
 export function deleteProgress(bookId: string) {
   const result = getDb().prepare("DELETE FROM reading_progress WHERE book_id = ?").run(bookId);
   return result.changes > 0;
+}
+
+export function updateBookReadStatus(bookId: string, isRead: boolean) {
+  const result = getDb()
+    .prepare(
+      `
+      UPDATE books
+      SET is_read = ?
+      WHERE id = ?
+    `,
+    )
+    .run(isRead ? 1 : 0, bookId);
+
+  if (result.changes === 0) {
+    return null;
+  }
+
+  return getBookById(bookId);
 }
 
 export function recordScan(input: {

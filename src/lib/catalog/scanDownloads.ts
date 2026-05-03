@@ -32,10 +32,7 @@ async function walkForEpubs(dir: string): Promise<string[]> {
 }
 
 function makeBookId(filePath: string) {
-  return crypto
-    .createHash("sha1")
-    .update(path.normalize(filePath).toLowerCase())
-    .digest("hex");
+  return crypto.createHash("sha1").update(path.normalize(filePath).toLowerCase()).digest("hex");
 }
 
 export async function validateLibraryDir(libraryDir: string) {

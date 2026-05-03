@@ -1,4 +1,4 @@
- "use client";
+"use client";
 
 import { useEffect, useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
@@ -55,12 +55,13 @@ export function BookCover({
   useEffect(() => {
     setImageFailed(false);
   }, [coverUrl]);
-  const initials = title
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("") || "B";
+  const initials =
+    title
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase() ?? "")
+      .join("") || "B";
 
   const sizeClasses = {
     sm: "text-[10px]",
@@ -113,10 +114,7 @@ export function BookCover({
           {title}
         </p>
         <p
-          className={cn(
-            "uppercase tracking-wider opacity-70 line-clamp-1",
-            sizeClasses[size],
-          )}
+          className={cn("uppercase tracking-wider opacity-70 line-clamp-1", sizeClasses[size])}
           style={{ color: palette.accent }}
         >
           {author}

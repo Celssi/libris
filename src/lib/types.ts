@@ -3,6 +3,7 @@ export type LibraryBook = {
   filePath: string;
   title: string;
   author: string;
+  isRead: boolean;
   language: string | null;
   identifier: string | null;
   folderName: string | null;

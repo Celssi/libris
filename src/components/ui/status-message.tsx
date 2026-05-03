@@ -3,23 +3,20 @@ import { AlertCircle, CheckCircle2, Info, Loader2, X } from "lucide-react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
-const statusVariants = cva(
-  "flex items-start gap-3 rounded-lg border px-4 py-3 text-sm",
-  {
-    variants: {
-      tone: {
-        neutral: "border-rule bg-paper-sunk text-ink-soft",
-        info: "border-info-ink/15 bg-info-soft text-info-ink",
-        success: "border-success-ink/15 bg-success-soft text-success-ink",
-        danger: "border-danger-ink/15 bg-danger-soft text-danger-ink",
-        progress: "border-rule bg-paper-sunk text-ink-soft",
-      },
-    },
-    defaultVariants: {
-      tone: "neutral",
+const statusVariants = cva("flex items-start gap-3 rounded-lg border px-4 py-3 text-sm", {
+  variants: {
+    tone: {
+      neutral: "border-rule bg-paper-sunk text-ink-soft",
+      info: "border-info-ink/15 bg-info-soft text-info-ink",
+      success: "border-success-ink/15 bg-success-soft text-success-ink",
+      danger: "border-danger-ink/15 bg-danger-soft text-danger-ink",
+      progress: "border-rule bg-paper-sunk text-ink-soft",
     },
   },
-);
+  defaultVariants: {
+    tone: "neutral",
+  },
+});
 
 const iconMap = {
   neutral: Info,
@@ -30,8 +27,7 @@ const iconMap = {
 } as const;
 
 export interface StatusMessageProps
-  extends React.HTMLAttributes<HTMLDivElement>,
-    VariantProps<typeof statusVariants> {
+  extends React.HTMLAttributes<HTMLDivElement>, VariantProps<typeof statusVariants> {
   title?: string;
   onDismiss?: () => void;
   dismissLabel?: string;
@@ -54,10 +50,7 @@ export function StatusMessage({
       {...props}
     >
       <Icon
-        className={cn(
-          "mt-0.5 h-4 w-4 shrink-0",
-          tone === "progress" && "animate-spin",
-        )}
+        className={cn("mt-0.5 h-4 w-4 shrink-0", tone === "progress" && "animate-spin")}
         aria-hidden="true"
       />
       <div className="flex-1 space-y-0.5 leading-snug">

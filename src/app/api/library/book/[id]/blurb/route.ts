@@ -184,7 +184,10 @@ async function getBlurbFromSearch(title: string, author: string): Promise<string
   return null;
 }
 
-async function getOpenLibraryWorkKeyFromSearch(title: string, author: string): Promise<string | null> {
+async function getOpenLibraryWorkKeyFromSearch(
+  title: string,
+  author: string,
+): Promise<string | null> {
   const searchPairs: Array<{ title: string; author: string }> = [];
   const titleVariants = Array.from(new Set([title.trim(), normalizeLookupTitle(title)]));
   const authorVariants = Array.from(new Set([author.trim(), normalizeLookupAuthor(author)]));
@@ -233,16 +236,18 @@ async function fetchOpenLibraryRating(workKey: string): Promise<OpenLibraryRatin
   return { average, count };
 }
 
-function parseGoogleBookData(payload: {
-  items?: Array<{
-    volumeInfo?: {
-      averageRating?: number;
-      ratingsCount?: number;
-      infoLink?: string;
-      description?: string;
-    };
-  }>;
-} | null): GoogleBookData | null {
+function parseGoogleBookData(
+  payload: {
+    items?: Array<{
+      volumeInfo?: {
+        averageRating?: number;
+        ratingsCount?: number;
+        infoLink?: string;
+        description?: string;
+      };
+    }>;
+  } | null,
+): GoogleBookData | null {
   const first = payload?.items?.[0]?.volumeInfo;
   if (!first) {
     return null;
@@ -267,7 +272,9 @@ function parseGoogleBookData(payload: {
   };
 }
 
-async function getGoogleBookByIsbn(isbn: string): Promise<{ rating: GoogleRating | null; description: string | null }> {
+async function getGoogleBookByIsbn(
+  isbn: string,
+): Promise<{ rating: GoogleRating | null; description: string | null }> {
   const url = new URL("https://www.googleapis.com/books/v1/volumes");
   url.searchParams.set("q", `isbn:${isbn}`);
   url.searchParams.set("maxResults", "1");
@@ -391,11 +398,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
     const sanitized = googleBookFromSearch.description
       ? sanitizeBlurb(googleBookFromSearch.description)
       : null;
-    if (
-      !googleDescription &&
-      sanitized &&
-      looksEnglish(sanitized)
-    ) {
+    if (!googleDescription && sanitized && looksEnglish(sanitized)) {
       googleDescription = sanitized;
     }
   }

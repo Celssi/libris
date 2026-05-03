@@ -16,6 +16,7 @@ import type {
   CatalogSettings,
   FeedbackState,
   NavSection,
+  ReadStatusFilter,
   ScanResult,
   SortMode,
   ViewMode,
@@ -59,6 +60,7 @@ export function LibraryHome() {
   const [libraryDirInput, setLibraryDirInput] = useState("");
   const [search, setSearch] = useState("");
   const [author, setAuthor] = useState("");
+  const [readStatus, setReadStatus] = useState<ReadStatusFilter>("all");
   const [sort, setSort] = useState<SortMode>("author");
   const [viewMode, setViewMode] = useState<ViewMode>("grid");
   const [activeSection, setActiveSection] = useState<NavSection>("catalog");
@@ -72,6 +74,7 @@ export function LibraryHome() {
   const [validating, setValidating] = useState(false);
   const [savingSettings, setSavingSettings] = useState(false);
   const [clearingProgressId, setClearingProgressId] = useState<string | null>(null);
+  const [togglingReadId, setTogglingReadId] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [blurbBook, setBlurbBook] = useState<CatalogBook | null>(null);
   const [blurbText, setBlurbText] = useState<string | null>(null);
@@ -85,22 +88,24 @@ export function LibraryHome() {
   const [loadingBlurbBookId, setLoadingBlurbBookId] = useState<string | null>(null);
   const displayBlurbTitle = blurbBook ? stripReadingOrderPrefix(blurbBook.title) : "";
 
-
   const settingsRef = useRef<HTMLDivElement>(null);
 
   const fetchBooks = useCallback(
     async ({
       searchTerm,
       authorFilter,
+      readStatusFilter,
       sortMode,
     }: {
       searchTerm: string;
       authorFilter: string;
+      readStatusFilter: ReadStatusFilter;
       sortMode: SortMode;
     }) => {
       const params = new URLSearchParams();
       if (searchTerm.trim()) params.set("search", searchTerm.trim());
       if (authorFilter) params.set("author", authorFilter);
+      params.set("read", readStatusFilter);
       params.set("sort", sortMode);
 
       try {
@@ -111,7 +116,7 @@ export function LibraryHome() {
         const data = (await response.json()) as BooksResponse;
         setBooks(data.books);
         setAuthors(data.authors);
-        if (!searchTerm && !authorFilter) {
+        if (!searchTerm && !authorFilter && readStatusFilter === "all") {
           setTotalBooks(data.books.length);
         }
         setCatalogError(null);
@@ -129,9 +134,10 @@ export function LibraryHome() {
     return fetchBooks({
       searchTerm: search,
       authorFilter: author,
+      readStatusFilter: readStatus,
       sortMode: sort,
     });
-  }, [author, fetchBooks, search, sort]);
+  }, [author, fetchBooks, readStatus, search, sort]);
 
   const refreshTotalBooks = useCallback(async () => {
     try {
@@ -204,6 +210,7 @@ export function LibraryHome() {
         fetchBooks({
           searchTerm: "",
           authorFilter: "",
+          readStatusFilter: "all",
           sortMode: "author",
         }),
       ]);
@@ -222,6 +229,7 @@ export function LibraryHome() {
           await fetchBooks({
             searchTerm: "",
             authorFilter: "",
+            readStatusFilter: "all",
             sortMode: "author",
           });
           await refreshTotalBooks();
@@ -258,17 +266,14 @@ export function LibraryHome() {
     setSettingsOpen(true);
   }, []);
 
-  const handleNavigate = useCallback(
-    (section: NavSection) => {
-      if (section === "settings") {
-        setSettingsOpen(true);
-        return;
-      }
-      setActiveSection(section);
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    },
-    [],
-  );
+  const handleNavigate = useCallback((section: NavSection) => {
+    if (section === "settings") {
+      setSettingsOpen(true);
+      return;
+    }
+    setActiveSection(section);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }, []);
 
   useEffect(() => {
     if (!settingsOpen) return;
@@ -459,6 +464,43 @@ export function LibraryHome() {
     setGoogleInfoLink(null);
   }, []);
 
+  const toggleReadStatus = useCallback(
+    async (bookId: string, isRead: boolean) => {
+      setTogglingReadId(bookId);
+      try {
+        const response = await fetch(`/api/library/book/${bookId}/read`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ isRead }),
+        });
+        if (!response.ok) {
+          throw new Error(`Update failed with ${response.status}`);
+        }
+
+        setBooks((previous) => {
+          const updated = previous.map((book) => (book.id === bookId ? { ...book, isRead } : book));
+          if (readStatus === "read" && !isRead) {
+            return updated.filter((book) => book.id !== bookId);
+          }
+          if (readStatus === "unread" && isRead) {
+            return updated.filter((book) => book.id !== bookId);
+          }
+          return updated;
+        });
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "Unknown error";
+        setScanFeedback({
+          kind: "error",
+          title: "Could not update read status",
+          message,
+        });
+      } finally {
+        setTogglingReadId(null);
+      }
+    },
+    [readStatus],
+  );
+
   const visibleBooks = useMemo(() => {
     if (activeSection === "continue") {
       return books.filter((b) => b.progress !== null);
@@ -466,16 +508,14 @@ export function LibraryHome() {
     return books;
   }, [activeSection, books]);
 
-  const continueCount = useMemo(
-    () => books.filter((b) => b.progress !== null).length,
-    [books],
-  );
+  const continueCount = useMemo(() => books.filter((b) => b.progress !== null).length, [books]);
 
-  const filtersActive = Boolean(search.trim() || author);
+  const filtersActive = Boolean(search.trim() || author || readStatus !== "all");
 
   const clearFilters = useCallback(() => {
     setSearch("");
     setAuthor("");
+    setReadStatus("all");
   }, []);
 
   if (initialLoading) {
@@ -561,6 +601,8 @@ export function LibraryHome() {
                 author={author}
                 authors={authors}
                 onAuthorChange={setAuthor}
+                readStatus={readStatus}
+                onReadStatusChange={setReadStatus}
                 sort={sort}
                 onSortChange={setSort}
                 viewMode={viewMode}
@@ -592,6 +634,8 @@ export function LibraryHome() {
                 view={viewMode}
                 onClearProgress={clearProgress}
                 clearingProgressId={clearingProgressId}
+                onToggleRead={toggleReadStatus}
+                readToggleLoadingId={togglingReadId}
                 onShowInfo={openBookInfo}
                 infoLoadingId={loadingBlurbBookId}
               />
@@ -618,7 +662,10 @@ export function LibraryHome() {
           aria-label="Settings"
           onMouseDown={() => setSettingsOpen(false)}
         >
-          <div className="relative w-full max-w-3xl" onMouseDown={(event) => event.stopPropagation()}>
+          <div
+            className="relative w-full max-w-3xl"
+            onMouseDown={(event) => event.stopPropagation()}
+          >
             <button
               type="button"
               className="absolute right-4 top-4 z-10 rounded-md border border-rule-strong bg-paper px-3 py-1.5 text-sm font-medium text-ink-soft hover:bg-paper-sunk hover:text-ink"
@@ -664,7 +711,9 @@ export function LibraryHome() {
                 <p className="text-xs font-semibold uppercase tracking-[0.16em] text-ink-subtle">
                   Book details
                 </p>
-                <h2 className="mt-1 font-display text-3xl font-semibold leading-tight text-ink">{displayBlurbTitle}</h2>
+                <h2 className="mt-1 font-display text-3xl font-semibold leading-tight text-ink">
+                  {displayBlurbTitle}
+                </h2>
                 <p className="mt-1 text-base text-ink-muted">{blurbBook.author}</p>
               </div>
 
@@ -703,11 +752,14 @@ export function LibraryHome() {
                             <span className="font-normal text-ink-muted"> / 5</span>
                           </span>
                           <span className="text-ink-muted">
-                            ({googleRatingsCount ?? 0} {googleRatingsCount === 1 ? "rating" : "ratings"})
+                            ({googleRatingsCount ?? 0}{" "}
+                            {googleRatingsCount === 1 ? "rating" : "ratings"})
                           </span>
                         </p>
                       ) : (
-                        <p className="mt-2 text-ink-muted">Rating not available for this edition.</p>
+                        <p className="mt-2 text-ink-muted">
+                          Rating not available for this edition.
+                        </p>
                       )}
 
                       {openLibraryWorkKey ? (
@@ -750,10 +802,10 @@ export function LibraryHome() {
                     </div>
                   </div>
                 )}
-                </div>
               </div>
             </div>
           </div>
+        </div>
       ) : null}
     </main>
   );

@@ -52,10 +52,7 @@ export function CatalogEmpty({
       </div>
       <div className="flex flex-wrap items-center justify-center gap-2">
         <Button onClick={onScan} disabled={scanning}>
-          <RefreshCw
-            className={scanning ? "h-4 w-4 animate-spin" : "h-4 w-4"}
-            aria-hidden="true"
-          />
+          <RefreshCw className={scanning ? "h-4 w-4 animate-spin" : "h-4 w-4"} aria-hidden="true" />
           {scanning ? "Scanning..." : "Scan now"}
         </Button>
         <Button variant="outline" onClick={onOpenSettings}>

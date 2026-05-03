@@ -6,7 +6,9 @@
     "dev": "next dev -p 8888",
     "build": "next build",
     "start": "next start -p 8888",
-    "lint": "eslint"
+    "lint": "eslint",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1033.0",
@@ -35,7 +37,9 @@
     "@types/unzipper": "^0.10.11",
     "eslint": "^9",
     "eslint-config-next": "16.2.4",
+    "prettier": "^3.6.2",
     "postcss": "^8.5.10",
+    "prettier": "^3.8.3",
     "tailwindcss": "^4.2.3",
     "typescript": "^5"
   }

@@ -22,17 +22,13 @@ export function CatalogHeader({
   onOpenSettings,
 }: CatalogHeaderProps) {
   return (
-    <div
-      className="sticky top-0 z-20 border-b border-rule bg-paper/85 px-5 py-4 backdrop-blur md:px-8"
-    >
+    <div className="sticky top-0 z-20 border-b border-rule bg-paper/85 px-5 py-4 backdrop-blur md:px-8">
       <div className="flex items-center gap-3">
         <div className="flex items-center gap-2 lg:hidden">
           <div className="grid h-8 w-8 place-items-center rounded-md bg-accent text-white">
             <Sparkles className="h-4 w-4" aria-hidden="true" />
           </div>
-          <p className="font-display text-sm font-semibold tracking-tight text-ink">
-            Kirjasto
-          </p>
+          <p className="font-display text-sm font-semibold tracking-tight text-ink">Kirjasto</p>
         </div>
 
         <div className="relative flex-1">
@@ -56,10 +52,7 @@ export function CatalogHeader({
           aria-label="Scan library"
           className="hidden sm:inline-flex"
         >
-          <RefreshCw
-            className={cn("h-4 w-4", scanning && "animate-spin")}
-            aria-hidden="true"
-          />
+          <RefreshCw className={cn("h-4 w-4", scanning && "animate-spin")} aria-hidden="true" />
           {scanning ? "Scanning..." : "Scan library"}
         </Button>
 
@@ -70,17 +63,10 @@ export function CatalogHeader({
           aria-label="Scan library"
           className="sm:hidden"
         >
-          <RefreshCw
-            className={cn("h-4 w-4", scanning && "animate-spin")}
-            aria-hidden="true"
-          />
+          <RefreshCw className={cn("h-4 w-4", scanning && "animate-spin")} aria-hidden="true" />
         </Button>
 
-        <Button
-          variant="outline"
-          onClick={onOpenSettings}
-          className="hidden md:inline-flex"
-        >
+        <Button variant="outline" onClick={onOpenSettings} className="hidden md:inline-flex">
           Settings
         </Button>
       </div>

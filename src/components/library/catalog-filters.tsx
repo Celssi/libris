@@ -10,12 +10,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
-import type { SortMode, ViewMode } from "./types";
+import type { ReadStatusFilter, SortMode, ViewMode } from "./types";
 
 type CatalogFiltersProps = {
   author: string;
   authors: string[];
   onAuthorChange: (value: string) => void;
+  readStatus: ReadStatusFilter;
+  onReadStatusChange: (value: ReadStatusFilter) => void;
   sort: SortMode;
   onSortChange: (value: SortMode) => void;
   viewMode: ViewMode;
@@ -28,6 +30,8 @@ export function CatalogFilters({
   author,
   authors,
   onAuthorChange,
+  readStatus,
+  onReadStatusChange,
   sort,
   onSortChange,
   viewMode,
@@ -55,6 +59,21 @@ export function CatalogFilters({
                   {item}
                 </SelectItem>
               ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="w-full sm:w-[180px]">
+          <Select
+            value={readStatus}
+            onValueChange={(value) => onReadStatusChange(value as ReadStatusFilter)}
+          >
+            <SelectTrigger aria-label="Filter by read status">
+              <SelectValue placeholder="Read status" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All books</SelectItem>
+              <SelectItem value="read">Read</SelectItem>
+              <SelectItem value="unread">Unread</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -124,9 +143,7 @@ function ViewToggle({
       aria-pressed={active}
       className={cn(
         "h-8 gap-1.5 rounded-md px-2.5 text-xs",
-        active
-          ? "bg-paper-sunk text-ink hover:bg-paper-sunk"
-          : "text-ink-muted",
+        active ? "bg-paper-sunk text-ink hover:bg-paper-sunk" : "text-ink-muted",
       )}
     >
       {icon}

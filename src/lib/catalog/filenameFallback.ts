@@ -30,9 +30,7 @@ export function parseFilenameFallback(filePath: string): FallbackMetadata {
   const stem = path.basename(filePath, path.extname(filePath));
 
   // Common pattern: Author - Series 01 - Title
-  const primary = stem.match(
-    /^(.+?)\s+-\s+(?:(.+?)\s+(\d+(?:\.\d+)?|SS\d+)\s+-\s+)?(.+)$/,
-  );
+  const primary = stem.match(/^(.+?)\s+-\s+(?:(.+?)\s+(\d+(?:\.\d+)?|SS\d+)\s+-\s+)?(.+)$/);
 
   if (primary && primary[1] && primary[4] && looksLikeAuthorName(primary[1])) {
     return {

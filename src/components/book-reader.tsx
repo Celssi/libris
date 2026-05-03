@@ -10,17 +10,12 @@ import { StatusMessage } from "@/components/ui/status-message";
 import { stripReadingOrderPrefix } from "@/lib/title";
 import { cn } from "@/lib/utils";
 
-const ReactReader = dynamic(
-  () => import("react-reader").then((module) => module.ReactReader),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="grid h-full place-items-center text-sm text-ink-muted">
-        Preparing reader...
-      </div>
-    ),
-  },
-);
+const ReactReader = dynamic(() => import("react-reader").then((module) => module.ReactReader), {
+  ssr: false,
+  loading: () => (
+    <div className="grid h-full place-items-center text-sm text-ink-muted">Preparing reader...</div>
+  ),
+});
 
 type Book = {
   id: string;
@@ -304,7 +299,10 @@ export function BookReader({ id }: { id: string }) {
             </p>
           </div>
 
-          <SaveIndicator state={saveState} onRetry={() => location && void saveProgress(location)} />
+          <SaveIndicator
+            state={saveState}
+            onRetry={() => location && void saveProgress(location)}
+          />
         </div>
       </header>
 
@@ -327,13 +325,7 @@ export function BookReader({ id }: { id: string }) {
   );
 }
 
-function SaveIndicator({
-  state,
-  onRetry,
-}: {
-  state: SaveState;
-  onRetry: () => void;
-}) {
+function SaveIndicator({ state, onRetry }: { state: SaveState; onRetry: () => void }) {
   if (state.kind === "idle") return null;
 
   if (state.kind === "error") {
