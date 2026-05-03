@@ -1,0 +1,396 @@
+"use client";
+
+import Link from "next/link";
+import dynamic from "next/dynamic";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ArrowLeft, BookOpen, RefreshCw } from "lucide-react";
+import { ReactReaderStyle } from "react-reader";
+import { Button } from "@/components/ui/button";
+import { StatusMessage } from "@/components/ui/status-message";
+import { stripReadingOrderPrefix } from "@/lib/title";
+import { cn } from "@/lib/utils";
+
+const ReactReader = dynamic(
+  () => import("react-reader").then((module) => module.ReactReader),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="grid h-full place-items-center text-sm text-ink-muted">
+        Preparing reader...
+      </div>
+    ),
+  },
+);
+
+type Book = {
+  id: string;
+  title: string;
+  author: string;
+  seriesName?: string | null;
+  seriesIndex?: string | null;
+};
+
+type LoadState =
+  | { kind: "loading" }
+  | { kind: "ready"; book: Book }
+  | { kind: "not-found" }
+  | { kind: "error"; message: string };
+
+type SaveState =
+  | { kind: "idle" }
+  | { kind: "saving" }
+  | { kind: "saved" }
+  | { kind: "error"; message: string };
+
+const baseReaderStyles = {
+  ...ReactReaderStyle,
+  readerArea: {
+    ...ReactReaderStyle.readerArea,
+    maxWidth: 1200,
+    margin: "0 auto",
+  },
+  reader: {
+    ...ReactReaderStyle.reader,
+    left: 110,
+    right: 110,
+  },
+  tocArea: {
+    ...ReactReaderStyle.tocArea,
+    background: "#ece5db",
+  },
+  tocAreaButton: {
+    ...ReactReaderStyle.tocAreaButton,
+    color: "#4d4238",
+    borderBottom: "1px solid #d9ccba",
+    fontWeight: 500,
+  },
+  tocButtonBar: {
+    ...ReactReaderStyle.tocButtonBar,
+    background: "#8f7b64",
+  },
+};
+
+const readerEpubOptions = {
+  flow: "paginated" as const,
+  spread: "none" as const,
+  minSpreadWidth: 9_999,
+};
+
+export function BookReader({ id }: { id: string }) {
+  const [loadState, setLoadState] = useState<LoadState>({ kind: "loading" });
+  const [location, setLocation] = useState<string | null>(null);
+  const [readerData, setReaderData] = useState<ArrayBuffer | null>(null);
+  const [isDesktop, setIsDesktop] = useState(false);
+  const [saveState, setSaveState] = useState<SaveState>({ kind: "idle" });
+  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const loadBook = useCallback(async () => {
+    setLoadState({ kind: "loading" });
+    setReaderData(null);
+    try {
+      const [bookResponse, progressResponse, contentResponse] = await Promise.all([
+        fetch(`/api/library/book/${id}`),
+        fetch(`/api/library/book/${id}/progress`),
+        fetch(`/api/library/book/${id}/content`),
+      ]);
+
+      if (bookResponse.status === 404) {
+        setLoadState({ kind: "not-found" });
+        return;
+      }
+
+      if (!bookResponse.ok) {
+        throw new Error(`Book load failed (${bookResponse.status})`);
+      }
+      if (!contentResponse.ok) {
+        throw new Error(`Book content failed (${contentResponse.status})`);
+      }
+
+      const bookData = (await bookResponse.json()) as { book: Book };
+      const progressData = progressResponse.ok
+        ? ((await progressResponse.json()) as { progress: { cfi: string } | null })
+        : { progress: null };
+      const content = await contentResponse.arrayBuffer();
+      setReaderData(content);
+
+      setLocation(progressData.progress?.cfi ?? null);
+      setLoadState({ kind: "ready", book: bookData.book });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Unknown error";
+      setLoadState({ kind: "error", message });
+    }
+  }, [id]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      void loadBook();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [loadBook]);
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia("(min-width: 1024px)");
+    const updateDesktop = () => setIsDesktop(mediaQuery.matches);
+    updateDesktop();
+    mediaQuery.addEventListener("change", updateDesktop);
+    return () => mediaQuery.removeEventListener("change", updateDesktop);
+  }, []);
+
+  const readerStyles = useMemo(
+    () => ({
+      ...baseReaderStyles,
+      readerArea: {
+        ...baseReaderStyles.readerArea,
+        maxWidth: isDesktop ? 800 : "100%",
+        width: "100%",
+        marginLeft: "auto",
+        marginRight: "auto",
+      },
+      reader: {
+        ...baseReaderStyles.reader,
+        left: isDesktop ? 24 : 20,
+        right: isDesktop ? 24 : 20,
+        top: isDesktop ? 50 : 24,
+        bottom: isDesktop ? 20 : 16,
+      },
+      tocArea: {
+        ...baseReaderStyles.tocArea,
+        left: 0,
+        width: isDesktop ? 240 : baseReaderStyles.tocArea.width,
+      },
+      tocButton: {
+        ...baseReaderStyles.tocButton,
+        display: isDesktop ? "none" : "block",
+      },
+      tocBackground: {
+        ...baseReaderStyles.tocBackground,
+        display: isDesktop ? "none" : "block",
+      },
+    }),
+    [isDesktop],
+  );
+
+  useEffect(() => {
+    return () => {
+      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+    };
+  }, []);
+
+  const saveProgress = useCallback(
+    async (cfi: string) => {
+      setSaveState({ kind: "saving" });
+      try {
+        const response = await fetch(`/api/library/book/${id}/progress`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ cfi }),
+        });
+        if (!response.ok) {
+          throw new Error(`Save failed (${response.status})`);
+        }
+        setSaveState({ kind: "saved" });
+        if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = setTimeout(() => {
+          setSaveState({ kind: "idle" });
+        }, 1500);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "Unknown error";
+        setSaveState({ kind: "error", message });
+      }
+    },
+    [id],
+  );
+
+  if (loadState.kind === "loading") {
+    return (
+      <main className="grid min-h-screen place-items-center bg-paper text-ink">
+        <div className="flex items-center gap-3 rounded-lg border border-rule bg-paper-raised px-5 py-4 text-sm text-ink-soft shadow-paper">
+          <span className="inline-block h-2 w-2 animate-pulse-soft rounded-full bg-accent" />
+          Loading reader...
+        </div>
+      </main>
+    );
+  }
+
+  if (loadState.kind === "not-found") {
+    return (
+      <ReaderMessage
+        title="Book not found"
+        description="The book you tried to open is no longer in your library. It may have been removed or renamed. Re-scan your library to rebuild the catalog."
+        primaryAction={
+          <Button asChild>
+            <Link href="/">
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              Back to library
+            </Link>
+          </Button>
+        }
+      />
+    );
+  }
+
+  if (loadState.kind === "error") {
+    return (
+      <ReaderMessage
+        title="Could not open this book"
+        description={loadState.message}
+        tone="danger"
+        primaryAction={
+          <Button onClick={() => void loadBook()}>
+            <RefreshCw className="h-4 w-4" aria-hidden="true" />
+            Try again
+          </Button>
+        }
+        secondaryAction={
+          <Button asChild variant="outline">
+            <Link href="/">
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              Back
+            </Link>
+          </Button>
+        }
+      />
+    );
+  }
+
+  const { book } = loadState;
+  const displayTitle = stripReadingOrderPrefix(book.title);
+  if (!readerData) {
+    return (
+      <main className="grid min-h-screen place-items-center bg-paper text-ink">
+        <div className="flex items-center gap-3 rounded-lg border border-rule bg-paper-raised px-5 py-4 text-sm text-ink-soft shadow-paper">
+          <span className="inline-block h-2 w-2 animate-pulse-soft rounded-full bg-accent" />
+          Preparing reader...
+        </div>
+      </main>
+    );
+  }
+
+  return (
+    <main className="flex min-h-screen flex-col bg-paper text-ink">
+      <header className="border-b border-rule bg-paper-raised/85 backdrop-blur">
+        <div className="mx-auto flex w-full max-w-6xl items-center gap-3 px-4 py-3 md:px-6">
+          <Button asChild variant="ghost" size="sm" className="-ml-2">
+            <Link href="/" aria-label="Back to library">
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              <span className="hidden sm:inline">Library</span>
+            </Link>
+          </Button>
+
+          <div className="mx-3 hidden h-6 w-px bg-rule sm:block" aria-hidden="true" />
+
+          <div className="min-w-0 flex-1">
+            <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
+              <BookOpen className="h-3 w-3" aria-hidden="true" />
+              Reading
+            </p>
+            <h1
+              className="truncate font-display text-base font-medium leading-tight text-ink sm:text-lg"
+              title={displayTitle}
+            >
+              {displayTitle}
+            </h1>
+            <p className="truncate text-xs text-ink-muted" title={book.author}>
+              {book.author}
+              {book.seriesName ? (
+                <>
+                  {" · "}
+                  <span>
+                    {book.seriesName}
+                    {book.seriesIndex ? ` #${book.seriesIndex}` : ""}
+                  </span>
+                </>
+              ) : null}
+            </p>
+          </div>
+
+          <SaveIndicator state={saveState} onRetry={() => location && void saveProgress(location)} />
+        </div>
+      </header>
+
+      <section className="relative flex-1">
+        <div className="absolute inset-0">
+          <ReactReader
+            url={readerData}
+            readerStyles={readerStyles}
+            epubOptions={readerEpubOptions}
+            showToc
+            location={location}
+            locationChanged={(epubcfi: string) => {
+              setLocation(epubcfi);
+              void saveProgress(epubcfi);
+            }}
+          />
+        </div>
+      </section>
+    </main>
+  );
+}
+
+function SaveIndicator({
+  state,
+  onRetry,
+}: {
+  state: SaveState;
+  onRetry: () => void;
+}) {
+  if (state.kind === "idle") return null;
+
+  if (state.kind === "error") {
+    return (
+      <button
+        type="button"
+        onClick={onRetry}
+        className="rounded-md border border-danger-ink/20 bg-danger-soft px-2.5 py-1 text-[11px] font-medium text-danger-ink hover:bg-danger-soft/80"
+        title={state.message}
+      >
+        Progress save failed · retry
+      </button>
+    );
+  }
+
+  return (
+    <span
+      className={cn(
+        "hidden rounded-full px-2.5 py-1 text-[11px] font-medium tabular-nums sm:inline-flex",
+        state.kind === "saving"
+          ? "bg-paper-sunk text-ink-muted"
+          : "bg-success-soft text-success-ink",
+      )}
+    >
+      {state.kind === "saving" ? "Saving..." : "Saved"}
+    </span>
+  );
+}
+
+function ReaderMessage({
+  title,
+  description,
+  primaryAction,
+  secondaryAction,
+  tone = "neutral",
+}: {
+  title: string;
+  description: string;
+  primaryAction?: React.ReactNode;
+  secondaryAction?: React.ReactNode;
+  tone?: "neutral" | "danger";
+}) {
+  return (
+    <main className="grid min-h-screen place-items-center bg-paper px-6 py-16 text-ink">
+      <div className="w-full max-w-md space-y-4 text-center">
+        <StatusMessage
+          tone={tone === "danger" ? "danger" : "neutral"}
+          title={title}
+          className="text-left"
+        >
+          {description}
+        </StatusMessage>
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          {primaryAction}
+          {secondaryAction}
+        </div>
+      </div>
+    </main>
+  );
+}

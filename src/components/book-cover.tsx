@@ -1,0 +1,127 @@
+ "use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { cn } from "@/lib/utils";
+
+type BookCoverProps = {
+  title: string;
+  author: string;
+  bookId?: string;
+  cacheKey?: string | number;
+  seed?: string;
+  className?: string;
+  size?: "sm" | "md" | "lg";
+};
+
+const palettes = [
+  { bg: "#3c2a1a", ink: "#f5e7cf", accent: "#c8884a" },
+  { bg: "#24343b", ink: "#e3eef2", accent: "#a8c4d0" },
+  { bg: "#3a2431", ink: "#f1dbdf", accent: "#c27483" },
+  { bg: "#263324", ink: "#dceacd", accent: "#8ab07a" },
+  { bg: "#1e2438", ink: "#dde4f4", accent: "#8a99c9" },
+  { bg: "#4a2a1c", ink: "#f4dac7", accent: "#d79868" },
+  { bg: "#2e2c1d", ink: "#f0ebd5", accent: "#c4b97b" },
+  { bg: "#1f2b2a", ink: "#d8e7e5", accent: "#78b0a8" },
+];
+
+function hashSeed(input: string): number {
+  let hash = 0;
+  for (let i = 0; i < input.length; i += 1) {
+    hash = (hash * 31 + input.charCodeAt(i)) | 0;
+  }
+  return Math.abs(hash);
+}
+
+export function BookCover({
+  title,
+  author,
+  bookId,
+  cacheKey,
+  seed,
+  className,
+  size = "md",
+}: BookCoverProps) {
+  const [imageFailed, setImageFailed] = useState(false);
+  const key = seed ?? `${title}::${author}`;
+  const palette = palettes[hashSeed(key) % palettes.length];
+  const coverUrl = useMemo(() => {
+    if (!bookId) return null;
+    if (cacheKey === undefined || cacheKey === null) {
+      return `/api/library/book/${bookId}/cover`;
+    }
+    return `/api/library/book/${bookId}/cover?v=${encodeURIComponent(String(cacheKey))}`;
+  }, [bookId, cacheKey]);
+
+  useEffect(() => {
+    setImageFailed(false);
+  }, [coverUrl]);
+  const initials = title
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("") || "B";
+
+  const sizeClasses = {
+    sm: "text-[10px]",
+    md: "text-xs",
+    lg: "text-sm",
+  } as const;
+
+  const titleSize = {
+    sm: "text-[11px]",
+    md: "text-[13px]",
+    lg: "text-base",
+  } as const;
+
+  return (
+    <div
+      className={cn(
+        "relative flex aspect-[2/3] w-full flex-col justify-between overflow-hidden rounded-md p-3 shadow-[0_6px_18px_-10px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.08)]",
+        "font-display",
+        className,
+      )}
+      style={{
+        backgroundColor: palette.bg,
+        color: palette.ink,
+        backgroundImage: `radial-gradient(circle at 30% 10%, ${palette.accent}22, transparent 55%), linear-gradient(145deg, ${palette.bg} 0%, #0000002a 100%)`,
+      }}
+      aria-hidden="true"
+    >
+      {coverUrl && !imageFailed ? (
+        <img
+          src={coverUrl}
+          alt=""
+          className="absolute inset-0 h-full w-full object-cover object-center"
+          loading="lazy"
+          decoding="async"
+          onError={() => setImageFailed(true)}
+        />
+      ) : null}
+      <div
+        className="pointer-events-none absolute inset-y-3 left-1.5 w-px"
+        style={{ backgroundColor: `${palette.accent}55` }}
+      />
+      <div className={cn("uppercase tracking-[0.22em] opacity-80", sizeClasses[size])}>
+        {initials}
+      </div>
+      <div className="space-y-1">
+        <p
+          className={cn("font-medium leading-tight line-clamp-3", titleSize[size])}
+          style={{ color: palette.ink }}
+        >
+          {title}
+        </p>
+        <p
+          className={cn(
+            "uppercase tracking-wider opacity-70 line-clamp-1",
+            sizeClasses[size],
+          )}
+          style={{ color: palette.accent }}
+        >
+          {author}
+        </p>
+      </div>
+    </div>
+  );
+}

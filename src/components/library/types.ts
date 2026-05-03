@@ -1,0 +1,43 @@
+export type CatalogBook = {
+  id: string;
+  title: string;
+  author: string;
+  language: string | null;
+  identifier: string | null;
+  folderName: string | null;
+  seriesName: string | null;
+  seriesIndex: string | null;
+  mtimeMs: number;
+  lastScannedAt: string;
+  progress: {
+    cfi: string;
+    percentage: number | null;
+    updatedAt: string;
+  } | null;
+};
+
+export type CatalogSettings = {
+  libraryDir: string;
+  themeMode: "dark" | "light";
+  updatedAt: string;
+};
+
+export type ScanResult = {
+  scanned: number;
+  inserted: number;
+  updated: number;
+  skipped: number;
+  removed: number;
+  libraryDir: string;
+};
+
+export type SortMode = "recent" | "title" | "author" | "series";
+export type ViewMode = "grid" | "list";
+export type NavSection = "catalog" | "continue" | "settings";
+
+export type FeedbackState =
+  | { kind: "idle" }
+  | { kind: "info"; title: string; message?: string }
+  | { kind: "progress"; title: string; message?: string }
+  | { kind: "success"; title: string; message?: string }
+  | { kind: "error"; title: string; message?: string };
