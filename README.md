@@ -20,6 +20,29 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## HTTPS on the LAN (PWA / install app)
+
+Browsers only enable **service workers** and full **PWA install** on a **secure origin** (`https://`, or `http://localhost`). Plain `http://192.168.x.x:8888` is not enough.
+
+Use **`docker-compose.pi.https.yml`** with **`Caddyfile`** in the same folder on the Pi: Caddy terminates TLS (`tls internal`) and proxies to Libris on port 8888 inside the Docker network. Published ports are **80** and **443** (Libris **8888** is not exposed on the host).
+
+Manual:
+
+```bash
+cd /path/with/Caddyfile-and-compose
+sudo docker compose -f docker-compose.pi.https.yml up -d
+```
+
+Then open the site with `https://` and your Pi’s IP or hostname (for example `https://192.168.1.10/`). The certificate is signed by Caddy’s built-in CA; the browser will warn until you proceed once, or you install the CA on devices that allow it (see [Caddy’s `local` / internal PKI](https://caddyserver.com/docs/caddyfile/directives/tls#internal) and the `caddy_data` volume).
+
+Deploy script with HTTPS stack:
+
+```bash
+USE_PI_HTTPS=1 ./deploy-pi.sh
+```
+
+This uploads compose and `Caddyfile` to `REMOTE_LIBRIS_DIR` (default `~/libris-deploy` on the Pi).
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

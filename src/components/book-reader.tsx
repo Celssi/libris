@@ -1,11 +1,13 @@
 "use client";
 
+import type { Rendition } from "epubjs";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, BookOpen, RefreshCw } from "lucide-react";
 import { ReactReaderStyle } from "react-reader";
 import { Button } from "@/components/ui/button";
+import { ReaderTtsControls } from "@/components/reader-tts-controls";
 import { StatusMessage } from "@/components/ui/status-message";
 import { stripReadingOrderPrefix } from "@/lib/title";
 import { cn } from "@/lib/utils";
@@ -21,6 +23,7 @@ type Book = {
   id: string;
   title: string;
   author: string;
+  language: string | null;
   seriesName?: string | null;
   seriesIndex?: string | null;
 };
@@ -78,6 +81,12 @@ export function BookReader({ id }: { id: string }) {
   const [isDesktop, setIsDesktop] = useState(false);
   const [saveState, setSaveState] = useState<SaveState>({ kind: "idle" });
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const renditionRef = useRef<Rendition | null>(null);
+  const applyingTtsLocationRef = useRef(false);
+  const ttsActiveRef = useRef(false);
+  const stopTtsRef = useRef<(() => void) | null>(null);
+  /** Saved CFI to apply once epub.js rendition exists (fixes restore-on-refresh race). */
+  const pendingRestoreCfiRef = useRef<string | null>(null);
 
   const loadBook = useCallback(async () => {
     setLoadState({ kind: "loading" });
@@ -108,7 +117,9 @@ export function BookReader({ id }: { id: string }) {
       const content = await contentResponse.arrayBuffer();
       setReaderData(content);
 
-      setLocation(progressData.progress?.cfi ?? null);
+      const savedCfi = progressData.progress?.cfi ?? null;
+      pendingRestoreCfiRef.current = savedCfi;
+      setLocation(savedCfi);
       setLoadState({ kind: "ready", book: bookData.book });
     } catch (error) {
       const message = error instanceof Error ? error.message : "Unknown error";
@@ -196,6 +207,15 @@ export function BookReader({ id }: { id: string }) {
     [id],
   );
 
+  const applyProgressFromTts = useCallback(
+    (cfi: string) => {
+      applyingTtsLocationRef.current = true;
+      setLocation(cfi);
+      void saveProgress(cfi);
+    },
+    [saveProgress],
+  );
+
   if (loadState.kind === "loading") {
     return (
       <main className="grid min-h-screen place-items-center bg-paper text-ink">
@@ -264,7 +284,7 @@ export function BookReader({ id }: { id: string }) {
   return (
     <main className="flex min-h-screen flex-col bg-paper text-ink">
       <header className="border-b border-rule bg-paper-raised/85 backdrop-blur">
-        <div className="mx-auto flex w-full max-w-6xl items-center gap-3 px-4 py-3 md:px-6">
+        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-3 px-4 py-3 md:flex-nowrap md:px-6">
           <Button asChild variant="ghost" size="sm" className="-ml-2">
             <Link href="/" aria-label="Back to library">
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
@@ -274,18 +294,15 @@ export function BookReader({ id }: { id: string }) {
 
           <div className="mx-3 hidden h-6 w-px bg-rule sm:block" aria-hidden="true" />
 
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 basis-[min(100%,16rem)]">
             <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
               <BookOpen className="h-3 w-3" aria-hidden="true" />
               Reading
             </p>
-            <h1
-              className="truncate font-display text-base font-medium leading-tight text-ink sm:text-lg"
-              title={displayTitle}
-            >
+            <h1 className="break-words font-display text-base font-medium leading-snug text-ink sm:text-lg">
               {displayTitle}
             </h1>
-            <p className="truncate text-xs text-ink-muted" title={book.author}>
+            <p className="break-words text-xs leading-snug text-ink-muted">
               {book.author}
               {book.seriesName ? (
                 <>
@@ -299,10 +316,24 @@ export function BookReader({ id }: { id: string }) {
             </p>
           </div>
 
-          <SaveIndicator
-            state={saveState}
-            onRetry={() => location && void saveProgress(location)}
-          />
+          <div className="ml-auto flex w-full flex-col items-stretch gap-2 sm:w-auto sm:flex-row sm:items-center">
+            <ReaderTtsControls
+              bookLanguage={book.language}
+              location={location}
+              renditionRef={renditionRef}
+              applyProgressFromTts={applyProgressFromTts}
+              onRegisterStop={(fn) => {
+                stopTtsRef.current = fn;
+              }}
+              onTtsActiveChange={(active) => {
+                ttsActiveRef.current = active;
+              }}
+            />
+            <SaveIndicator
+              state={saveState}
+              onRetry={() => location && void saveProgress(location)}
+            />
+          </div>
         </div>
       </header>
 
@@ -314,7 +345,25 @@ export function BookReader({ id }: { id: string }) {
             epubOptions={readerEpubOptions}
             showToc
             location={location}
+            getRendition={(rendition) => {
+              renditionRef.current = rendition;
+              const cfi = pendingRestoreCfiRef.current;
+              if (!cfi) return;
+              void rendition.book.ready.then(async () => {
+                try {
+                  await rendition.display(cfi);
+                } catch {
+                  /* invalid or stale CFI */
+                } finally {
+                  pendingRestoreCfiRef.current = null;
+                }
+              });
+            }}
             locationChanged={(epubcfi: string) => {
+              if (ttsActiveRef.current && !applyingTtsLocationRef.current) {
+                stopTtsRef.current?.();
+              }
+              applyingTtsLocationRef.current = false;
               setLocation(epubcfi);
               void saveProgress(epubcfi);
             }}
