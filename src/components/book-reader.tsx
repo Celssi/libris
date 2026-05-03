@@ -7,9 +7,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, BookOpen, RefreshCw } from "lucide-react";
 import { ReactReaderStyle } from "react-reader";
 import { Button } from "@/components/ui/button";
+import { ReaderBookmarks } from "@/components/reader-bookmarks";
+import { ReaderThemeSwitcher } from "@/components/reader-theme-switcher";
 import { ReaderTtsControls } from "@/components/reader-tts-controls";
 import { StatusMessage } from "@/components/ui/status-message";
+import { useBookmarks } from "@/hooks/use-bookmarks";
 import { stripReadingOrderPrefix } from "@/lib/title";
+import type { ReaderTheme } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const ReactReader = dynamic(() => import("react-reader").then((module) => module.ReactReader), {
@@ -74,6 +78,45 @@ const readerEpubOptions = {
   minSpreadWidth: 9_999,
 };
 
+const epubThemeStyles: Record<ReaderTheme, Record<string, Record<string, string>>> = {
+  light: {
+    body: { color: "#1a1612 !important", background: "#faf8f0 !important" },
+    "a:link": { color: "#8f7b64 !important" },
+  },
+  dark: {
+    body: { color: "#d4d0c8 !important", background: "#1c1b1a !important" },
+    "a:link": { color: "#c9a96e !important" },
+  },
+  sepia: {
+    body: { color: "#3d3229 !important", background: "#f5ead0 !important" },
+    "a:link": { color: "#7a6040 !important" },
+  },
+};
+
+const readerAreaBg: Record<ReaderTheme, string> = {
+  light: "#faf8f0",
+  dark: "#1c1b1a",
+  sepia: "#f5ead0",
+};
+
+const tocTheme: Record<ReaderTheme, { bg: string; color: string; border: string; bar: string }> = {
+  light: { bg: "#ece5db", color: "#4d4238", border: "#d9ccba", bar: "#8f7b64" },
+  dark: { bg: "#2a2826", color: "#c4bfb8", border: "#3d3a37", bar: "#6b6257" },
+  sepia: { bg: "#ede0c4", color: "#4d3f2c", border: "#d9c9a6", bar: "#8a7656" },
+};
+
+const headerThemeClass: Record<ReaderTheme, string> = {
+  light: "bg-paper-raised/85 border-rule text-ink",
+  dark: "bg-[#242321]/90 border-[#3d3a37] text-[#d4d0c8]",
+  sepia: "bg-[#ede0c4]/90 border-[#d9c9a6] text-[#3d3229]",
+};
+
+const pageThemeClass: Record<ReaderTheme, string> = {
+  light: "bg-paper text-ink",
+  dark: "bg-[#1c1b1a] text-[#d4d0c8]",
+  sepia: "bg-[#f5ead0] text-[#3d3229]",
+};
+
 export function BookReader({ id }: { id: string }) {
   const [loadState, setLoadState] = useState<LoadState>({ kind: "loading" });
   const [location, setLocation] = useState<string | null>(null);
@@ -85,6 +128,10 @@ export function BookReader({ id }: { id: string }) {
   const applyingTtsLocationRef = useRef(false);
   const ttsActiveRef = useRef(false);
   const stopTtsRef = useRef<(() => void) | null>(null);
+  const ttsHighlightCfiRef = useRef<string | null>(null);
+  const [bookmarksOpen, setBookmarksOpen] = useState(false);
+  const bm = useBookmarks(id);
+  const [readerTheme, setReaderTheme] = useState<ReaderTheme>("light");
   /** Saved CFI to apply once epub.js rendition exists (fixes restore-on-refresh race). */
   const pendingRestoreCfiRef = useRef<string | null>(null);
 
@@ -92,11 +139,14 @@ export function BookReader({ id }: { id: string }) {
     setLoadState({ kind: "loading" });
     setReaderData(null);
     try {
-      const [bookResponse, progressResponse, contentResponse] = await Promise.all([
-        fetch(`/api/library/book/${id}`),
-        fetch(`/api/library/book/${id}/progress`),
-        fetch(`/api/library/book/${id}/content`),
-      ]);
+      const [bookResponse, progressResponse, contentResponse, settingsResponse] = await Promise.all(
+        [
+          fetch(`/api/library/book/${id}`),
+          fetch(`/api/library/book/${id}/progress`),
+          fetch(`/api/library/book/${id}/content`),
+          fetch("/api/library/settings"),
+        ],
+      );
 
       if (bookResponse.status === 404) {
         setLoadState({ kind: "not-found" });
@@ -116,6 +166,14 @@ export function BookReader({ id }: { id: string }) {
         : { progress: null };
       const content = await contentResponse.arrayBuffer();
       setReaderData(content);
+
+      if (settingsResponse.ok) {
+        const settings = (await settingsResponse.json()) as { readerTheme?: string };
+        const valid: ReaderTheme[] = ["light", "dark", "sepia"];
+        if (settings.readerTheme && valid.includes(settings.readerTheme as ReaderTheme)) {
+          setReaderTheme(settings.readerTheme as ReaderTheme);
+        }
+      }
 
       const savedCfi = progressData.progress?.cfi ?? null;
       pendingRestoreCfiRef.current = savedCfi;
@@ -142,6 +200,7 @@ export function BookReader({ id }: { id: string }) {
     return () => mediaQuery.removeEventListener("change", updateDesktop);
   }, []);
 
+  const toc = tocTheme[readerTheme];
   const readerStyles = useMemo(
     () => ({
       ...baseReaderStyles,
@@ -151,6 +210,8 @@ export function BookReader({ id }: { id: string }) {
         width: "100%",
         marginLeft: "auto",
         marginRight: "auto",
+        background: readerAreaBg[readerTheme],
+        transition: "background 0.2s ease",
       },
       reader: {
         ...baseReaderStyles.reader,
@@ -163,6 +224,16 @@ export function BookReader({ id }: { id: string }) {
         ...baseReaderStyles.tocArea,
         left: 0,
         width: isDesktop ? 240 : baseReaderStyles.tocArea.width,
+        background: toc.bg,
+      },
+      tocAreaButton: {
+        ...baseReaderStyles.tocAreaButton,
+        color: toc.color,
+        borderBottom: `1px solid ${toc.border}`,
+      },
+      tocButtonBar: {
+        ...baseReaderStyles.tocButtonBar,
+        background: toc.bar,
       },
       tocButton: {
         ...baseReaderStyles.tocButton,
@@ -173,7 +244,7 @@ export function BookReader({ id }: { id: string }) {
         display: isDesktop ? "none" : "block",
       },
     }),
-    [isDesktop],
+    [isDesktop, readerTheme, toc],
   );
 
   useEffect(() => {
@@ -214,6 +285,60 @@ export function BookReader({ id }: { id: string }) {
       void saveProgress(cfi);
     },
     [saveProgress],
+  );
+
+  const applyEpubTheme = useCallback((rendition: Rendition, theme: ReaderTheme) => {
+    for (const t of ["light", "dark", "sepia"] as const) {
+      rendition.themes.register(t, epubThemeStyles[t]);
+    }
+    rendition.themes.select(theme);
+  }, []);
+
+  const changeReaderTheme = useCallback(
+    (theme: ReaderTheme) => {
+      setReaderTheme(theme);
+      const rendition = renditionRef.current;
+      if (rendition) applyEpubTheme(rendition, theme);
+      void fetch("/api/library/settings", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ readerTheme: theme }),
+      });
+    },
+    [applyEpubTheme],
+  );
+
+  const clearTtsHighlight = useCallback(() => {
+    const rendition = renditionRef.current;
+    const prevCfi = ttsHighlightCfiRef.current;
+    if (rendition && prevCfi) {
+      try {
+        rendition.annotations.remove(prevCfi, "highlight");
+      } catch {
+        /* annotation may already be gone */
+      }
+    }
+    ttsHighlightCfiRef.current = null;
+  }, []);
+
+  const applyTtsHighlight = useCallback(
+    (_startCfi: string, endCfi: string) => {
+      const rendition = renditionRef.current;
+      if (!rendition) return;
+
+      clearTtsHighlight();
+
+      try {
+        rendition.annotations.highlight(endCfi, {}, undefined, "tts-highlight", {
+          fill: "rgba(250, 204, 21, 0.4)",
+          "fill-opacity": "0.4",
+        });
+        ttsHighlightCfiRef.current = endCfi;
+      } catch {
+        /* CFI may not be renderable in current view */
+      }
+    },
+    [clearTtsHighlight],
   );
 
   if (loadState.kind === "loading") {
@@ -282,8 +407,18 @@ export function BookReader({ id }: { id: string }) {
   }
 
   return (
-    <main className="flex min-h-screen flex-col bg-paper text-ink">
-      <header className="border-b border-rule bg-paper-raised/85 backdrop-blur">
+    <main
+      className={cn(
+        "flex min-h-screen flex-col transition-colors duration-200",
+        pageThemeClass[readerTheme],
+      )}
+    >
+      <header
+        className={cn(
+          "border-b backdrop-blur transition-colors duration-200",
+          headerThemeClass[readerTheme],
+        )}
+      >
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-3 px-4 py-3 md:flex-nowrap md:px-6">
           <Button asChild variant="ghost" size="sm" className="-ml-2">
             <Link href="/" aria-label="Back to library">
@@ -322,6 +457,8 @@ export function BookReader({ id }: { id: string }) {
               location={location}
               renditionRef={renditionRef}
               applyProgressFromTts={applyProgressFromTts}
+              onHighlight={applyTtsHighlight}
+              onHighlightClear={clearTtsHighlight}
               onRegisterStop={(fn) => {
                 stopTtsRef.current = fn;
               }}
@@ -329,6 +466,24 @@ export function BookReader({ id }: { id: string }) {
                 ttsActiveRef.current = active;
               }}
             />
+            <div className="relative">
+              <ReaderBookmarks
+                bookmarks={bm.bookmarks}
+                open={bookmarksOpen}
+                onToggle={() => setBookmarksOpen((prev) => !prev)}
+                onAdd={() => {
+                  if (location) {
+                    void bm.add(location, "");
+                  }
+                }}
+                onRemove={(bmId) => void bm.remove(bmId)}
+                onNavigate={(cfi) => {
+                  setLocation(cfi);
+                  setBookmarksOpen(false);
+                }}
+              />
+            </div>
+            <ReaderThemeSwitcher current={readerTheme} onChange={changeReaderTheme} />
             <SaveIndicator
               state={saveState}
               onRetry={() => location && void saveProgress(location)}
@@ -347,6 +502,14 @@ export function BookReader({ id }: { id: string }) {
             location={location}
             getRendition={(rendition) => {
               renditionRef.current = rendition;
+              rendition.themes.default({
+                ".tts-highlight": {
+                  "background-color": "rgba(250, 204, 21, 0.35) !important",
+                  "border-radius": "2px",
+                  transition: "background-color 0.2s ease",
+                },
+              });
+              applyEpubTheme(rendition, readerTheme);
               const cfi = pendingRestoreCfiRef.current;
               if (!cfi) return;
               void rendition.book.ready.then(async () => {

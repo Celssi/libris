@@ -4,6 +4,7 @@ import { getAppSettings, updateAppSettings } from "@/lib/db";
 const bodySchema = z.object({
   libraryDir: z.string().min(1).optional(),
   themeMode: z.enum(["dark", "light"]).optional(),
+  readerTheme: z.enum(["light", "dark", "sepia"]).optional(),
 });
 
 export async function GET() {

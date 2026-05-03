@@ -5,6 +5,7 @@ import { normalizeReaderText, takeSpeakableChunk } from "@/lib/tts/chunk-text";
 
 export type ExtractResult = {
   text: string;
+  startCfi: string;
   endCfi: string;
 };
 
@@ -119,6 +120,7 @@ export function extractNextSpeakableChunk(
     const endCfi = contents.cfiFromRange(endRange);
     return {
       text,
+      startCfi: startCfi,
       endCfi,
     };
   } catch {

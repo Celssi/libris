@@ -5,6 +5,11 @@ TLS files nginx expects (same names):
 
 Paths are gitignored (*.pem). Without them, nginx will not start.
 
+Valid PEM files must start with a line like:
+  -----BEGIN CERTIFICATE-----   (cert.pem)
+  -----BEGIN PRIVATE KEY-----   (key.pem)
+Check:  openssl x509 -in cert.pem -noout -subject
+
 Automated (recommended — OpenSSL with SANs for hostname + optional LAN IP):
 
   From repo root:

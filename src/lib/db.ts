@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import Database from "better-sqlite3";
 import { APP_DATA_DIR, DB_PATH, DEFAULT_LIBRARY_DIR } from "@/lib/constants";
-import type { AppSettings, LibraryBook, ReadingProgress } from "@/lib/types";
+import type { AppSettings, Bookmark, LibraryBook, ReadingProgress } from "@/lib/types";
 
 let dbInstance: Database.Database | null = null;
 
@@ -44,6 +44,15 @@ function createSchema(db: Database.Database) {
       FOREIGN KEY (book_id) REFERENCES books(id) ON DELETE CASCADE
     );
 
+    CREATE TABLE IF NOT EXISTS bookmarks (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      book_id TEXT NOT NULL,
+      cfi TEXT NOT NULL,
+      label TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (book_id) REFERENCES books(id) ON DELETE CASCADE
+    );
+
     CREATE TABLE IF NOT EXISTS app_settings (
       id INTEGER PRIMARY KEY CHECK (id = 1),
       library_dir TEXT NOT NULL,
@@ -52,13 +61,22 @@ function createSchema(db: Database.Database) {
     );
   `);
 
-  // Backfill schema for existing databases created before read-state support.
-  try {
-    db.exec("ALTER TABLE books ADD COLUMN is_read INTEGER NOT NULL DEFAULT 0;");
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "";
-    if (!message.includes("duplicate column name")) {
-      throw error;
+  const backfillColumns: Array<{ table: string; sql: string }> = [
+    { table: "books", sql: "ALTER TABLE books ADD COLUMN is_read INTEGER NOT NULL DEFAULT 0;" },
+    {
+      table: "app_settings",
+      sql: "ALTER TABLE app_settings ADD COLUMN reader_theme TEXT NOT NULL DEFAULT 'light';",
+    },
+  ];
+
+  for (const col of backfillColumns) {
+    try {
+      db.exec(col.sql);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "";
+      if (!message.includes("duplicate column name")) {
+        throw error;
+      }
     }
   }
 
@@ -84,30 +102,46 @@ export function getDb() {
 
 export function getAppSettings(): AppSettings {
   const row = getDb()
-    .prepare("SELECT library_dir, theme_mode, updated_at FROM app_settings WHERE id = 1")
-    .get() as { library_dir: string; theme_mode: "dark" | "light"; updated_at: string };
+    .prepare(
+      "SELECT library_dir, theme_mode, reader_theme, updated_at FROM app_settings WHERE id = 1",
+    )
+    .get() as {
+    library_dir: string;
+    theme_mode: "dark" | "light";
+    reader_theme: string;
+    updated_at: string;
+  };
+
+  const validReaderThemes = ["light", "dark", "sepia"];
+  const readerTheme = validReaderThemes.includes(row.reader_theme)
+    ? (row.reader_theme as AppSettings["readerTheme"])
+    : "light";
 
   return {
     libraryDir: row.library_dir,
     themeMode: row.theme_mode,
+    readerTheme,
     updatedAt: row.updated_at,
   };
 }
 
-export function updateAppSettings(input: Partial<Pick<AppSettings, "libraryDir" | "themeMode">>) {
+export function updateAppSettings(
+  input: Partial<Pick<AppSettings, "libraryDir" | "themeMode" | "readerTheme">>,
+) {
   const current = getAppSettings();
   const libraryDir = input.libraryDir ?? current.libraryDir;
   const themeMode = input.themeMode ?? current.themeMode;
+  const readerTheme = input.readerTheme ?? current.readerTheme;
 
   getDb()
     .prepare(
       `
       UPDATE app_settings
-      SET library_dir = ?, theme_mode = ?, updated_at = CURRENT_TIMESTAMP
+      SET library_dir = ?, theme_mode = ?, reader_theme = ?, updated_at = CURRENT_TIMESTAMP
       WHERE id = 1
     `,
     )
-    .run(libraryDir, themeMode);
+    .run(libraryDir, themeMode, readerTheme);
 
   return getAppSettings();
 }
@@ -403,4 +437,57 @@ export function recordScan(input: {
       input.skippedCount,
       input.removedCount,
     );
+}
+
+export function listBookmarks(bookId: string): Bookmark[] {
+  const rows = getDb()
+    .prepare(
+      "SELECT id, book_id, cfi, label, created_at FROM bookmarks WHERE book_id = ? ORDER BY created_at DESC",
+    )
+    .all(bookId) as Array<{
+    id: number;
+    book_id: string;
+    cfi: string;
+    label: string;
+    created_at: string;
+  }>;
+
+  return rows.map((row) => ({
+    id: row.id,
+    bookId: row.book_id,
+    cfi: row.cfi,
+    label: row.label,
+    createdAt: row.created_at,
+  }));
+}
+
+export function createBookmark(bookId: string, cfi: string, label: string): Bookmark {
+  const result = getDb()
+    .prepare("INSERT INTO bookmarks (book_id, cfi, label) VALUES (?, ?, ?)")
+    .run(bookId, cfi, label);
+
+  const row = getDb()
+    .prepare("SELECT id, book_id, cfi, label, created_at FROM bookmarks WHERE id = ?")
+    .get(result.lastInsertRowid) as {
+    id: number;
+    book_id: string;
+    cfi: string;
+    label: string;
+    created_at: string;
+  };
+
+  return {
+    id: row.id,
+    bookId: row.book_id,
+    cfi: row.cfi,
+    label: row.label,
+    createdAt: row.created_at,
+  };
+}
+
+export function deleteBookmark(bookmarkId: number, bookId: string): boolean {
+  const result = getDb()
+    .prepare("DELETE FROM bookmarks WHERE id = ? AND book_id = ?")
+    .run(bookmarkId, bookId);
+  return result.changes > 0;
 }

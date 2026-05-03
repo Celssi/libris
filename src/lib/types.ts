@@ -21,9 +21,12 @@ export type ReadingProgress = {
   updatedAt: string;
 };
 
+export type ReaderTheme = "light" | "dark" | "sepia";
+
 export type AppSettings = {
   libraryDir: string;
   themeMode: "dark" | "light";
+  readerTheme: ReaderTheme;
   updatedAt: string;
 };
 
@@ -34,4 +37,12 @@ export type ScanSummary = {
   skipped: number;
   removed: number;
   libraryDir: string;
+};
+
+export type Bookmark = {
+  id: number;
+  bookId: string;
+  cfi: string;
+  label: string;
+  createdAt: string;
 };

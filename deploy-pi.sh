@@ -2,6 +2,11 @@
 #
 # Deploy ARM64 image + compose to a Raspberry Pi (expect/rsync).
 #
+# Image transfer uses: docker save IMAGE | ssh … docker load
+# (no giant libris-pi.tar on your Mac or Pi home — avoids disk-full scp failures).
+# Pi user must be able to run docker load: add to docker group — sudo usermod -aG docker $USER
+# (then re-login). Remote docker compose still uses sudo when needed for mkdir on library paths.
+#
 # Usage (from this repo’s libris/ directory):
 #   ./deploy-pi.sh
 #   PI_HOST=vadelma.local PI_USER=you PI_PASSWORD=… ./deploy-pi.sh
@@ -22,8 +27,6 @@ BOOKS_DIR="${BOOKS_DIR:-/Users/laurimukkala/Dropbox/Lauri/Kirjat}"
 REMOTE_BOOKS_DIR="${REMOTE_BOOKS_DIR:-/mnt/ssd/Kirjat}"
 
 IMAGE_NAME="${IMAGE_NAME:-libris:pi}"
-IMAGE_TAR_LOCAL="${IMAGE_TAR_LOCAL:-/tmp/libris-pi.tar}"
-IMAGE_TAR_REMOTE="${IMAGE_TAR_REMOTE:-/home/${PI_USER}/libris-pi.tar}"
 REMOTE_COMPOSE_PATH="${REMOTE_COMPOSE_PATH:-/home/${PI_USER}/docker-compose.libris.yml}"
 # HTTPS deploy uses REMOTE_LIBRIS_DIR (compose + nginx/). Set USE_PI_HTTPS=0 to skip.
 REMOTE_LIBRIS_DIR="${REMOTE_LIBRIS_DIR:-/home/${PI_USER}/libris-deploy}"
@@ -99,9 +102,6 @@ main() {
   echo "==> Building ARM64 image: ${IMAGE_NAME}"
   docker buildx build --platform linux/arm64 -t "${IMAGE_NAME}" --load "${PROJECT_ROOT}"
 
-  echo "==> Saving image archive: ${IMAGE_TAR_LOCAL}"
-  docker save -o "${IMAGE_TAR_LOCAL}" "${IMAGE_NAME}"
-
   if [[ "${USE_PI_HTTPS}" != "0" ]]; then
     echo "==> Uploading compose + nginx to ${REMOTE_LIBRIS_DIR}"
     expect_run "ssh \"${PI_USER}@${PI_HOST}\" \"mkdir -p '${REMOTE_LIBRIS_DIR}'\""
@@ -112,14 +112,14 @@ main() {
     expect_run "scp \"${COMPOSE_SOURCE_PATH}\" \"${PI_USER}@${PI_HOST}:${REMOTE_COMPOSE_PATH}\""
   fi
 
-  echo "==> Uploading image archive to Pi"
-  expect_run "scp \"${IMAGE_TAR_LOCAL}\" \"${PI_USER}@${PI_HOST}:${IMAGE_TAR_REMOTE}\""
+  echo "==> Streaming image to Pi (docker save | ssh docker load — no huge .tar on disk)"
+  expect_run "docker save \"${IMAGE_NAME}\" | ssh \"${PI_USER}@${PI_HOST}\" \"docker load\""
 
-  echo "==> Deploying image and restarting Libris on Pi"
+  echo "==> Creating dirs and restarting Libris on Pi"
   if [[ "${USE_PI_HTTPS}" != "0" ]]; then
-    expect_run "ssh \"${PI_USER}@${PI_HOST}\" \"echo '${PI_PASSWORD}' | sudo -S mkdir -p '${REMOTE_BOOKS_DIR}' '/home/${PI_USER}/libris-data' '${REMOTE_LIBRIS_DIR}' && echo '${PI_PASSWORD}' | sudo -S chown -R ${PI_USER}:${PI_USER} '${REMOTE_BOOKS_DIR}' '/home/${PI_USER}/libris-data' '${REMOTE_LIBRIS_DIR}' && echo '${PI_PASSWORD}' | sudo -S docker load -i '${IMAGE_TAR_REMOTE}' && echo '${PI_PASSWORD}' | sudo -S docker compose -f '${REMOTE_LIBRIS_DIR}/docker-compose.yml' up -d && rm -f '${IMAGE_TAR_REMOTE}'\""
+    expect_run "ssh \"${PI_USER}@${PI_HOST}\" \"echo '${PI_PASSWORD}' | sudo -S mkdir -p '${REMOTE_BOOKS_DIR}' '/home/${PI_USER}/libris-data' '${REMOTE_LIBRIS_DIR}' && echo '${PI_PASSWORD}' | sudo -S chown -R ${PI_USER}:${PI_USER} '${REMOTE_BOOKS_DIR}' '/home/${PI_USER}/libris-data' '${REMOTE_LIBRIS_DIR}' && ( echo '${PI_PASSWORD}' | sudo -S docker rm -f libris libris-nginx 2>/dev/null || true ) && echo '${PI_PASSWORD}' | sudo -S docker compose -f '${REMOTE_LIBRIS_DIR}/docker-compose.yml' up -d\""
   else
-    expect_run "ssh \"${PI_USER}@${PI_HOST}\" \"echo '${PI_PASSWORD}' | sudo -S mkdir -p '${REMOTE_BOOKS_DIR}' '/home/${PI_USER}/libris-data' && echo '${PI_PASSWORD}' | sudo -S chown -R ${PI_USER}:${PI_USER} '${REMOTE_BOOKS_DIR}' '/home/${PI_USER}/libris-data' && echo '${PI_PASSWORD}' | sudo -S docker load -i '${IMAGE_TAR_REMOTE}' && echo '${PI_PASSWORD}' | sudo -S docker compose -f '${REMOTE_COMPOSE_PATH}' up -d && rm -f '${IMAGE_TAR_REMOTE}'\""
+    expect_run "ssh \"${PI_USER}@${PI_HOST}\" \"echo '${PI_PASSWORD}' | sudo -S mkdir -p '${REMOTE_BOOKS_DIR}' '/home/${PI_USER}/libris-data' && echo '${PI_PASSWORD}' | sudo -S chown -R ${PI_USER}:${PI_USER} '${REMOTE_BOOKS_DIR}' '/home/${PI_USER}/libris-data' && echo '${PI_PASSWORD}' | sudo -S docker compose -f '${REMOTE_COMPOSE_PATH}' up -d\""
   fi
 
   echo "==> Syncing books to Pi (changed files only)"
@@ -134,7 +134,8 @@ main() {
 
   echo "Deployment and book sync completed."
   if [[ "${USE_PI_HTTPS}" != "0" ]]; then
-    echo "HTTPS (nginx): https://${PI_HOST}:8888/ — requires nginx/certs/cert.pem and key.pem on the Pi (see nginx/certs/README.txt)."
+    echo "HTTPS (nginx): https://${PI_HOST}:8888/"
+    echo "  On the Pi, run: docker ps  → expect libris-nginx on :8888. If only libris exposes :8888, TLS is not active (see README troubleshooting)."
   else
     echo "HTTP stack: open http://${PI_HOST}:8888/"
   fi

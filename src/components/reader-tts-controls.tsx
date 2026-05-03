@@ -28,6 +28,8 @@ export type ReaderTtsControlsProps = {
   location: string | null;
   renditionRef: React.RefObject<Rendition | null>;
   applyProgressFromTts: (cfi: string) => void;
+  onHighlight?: (startCfi: string, endCfi: string) => void;
+  onHighlightClear?: () => void;
   /** Register a global stop fn so parent can stop TTS when the user turns pages manually */
   onRegisterStop?: (stop: () => void) => void;
   onTtsActiveChange?: (active: boolean) => void;
@@ -38,6 +40,8 @@ export function ReaderTtsControls({
   location,
   renditionRef,
   applyProgressFromTts,
+  onHighlight,
+  onHighlightClear,
   onRegisterStop,
   onTtsActiveChange,
 }: ReaderTtsControlsProps) {
@@ -64,8 +68,9 @@ export function ReaderTtsControls({
     pausedRef.current = false;
     setPhase("idle");
     setStatusLine(null);
+    onHighlightClear?.();
     onTtsActiveChange?.(false);
-  }, [onTtsActiveChange]);
+  }, [onHighlightClear, onTtsActiveChange]);
 
   useEffect(() => {
     onRegisterStop?.(stop);
@@ -122,6 +127,9 @@ export function ReaderTtsControls({
             await new Promise((r) => setTimeout(r, 80));
           }
         },
+        onHighlight: (startCfi, endCfi) => {
+          onHighlight?.(startCfi, endCfi);
+        },
         onProgressCfi: (cfi) => {
           applyProgressFromTts(cfi);
         },
@@ -162,6 +170,7 @@ export function ReaderTtsControls({
     applyProgressFromTts,
     bookLanguage,
     location,
+    onHighlight,
     onTtsActiveChange,
     renditionRef,
     speechLang,

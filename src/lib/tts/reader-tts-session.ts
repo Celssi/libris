@@ -30,17 +30,32 @@ export type ReaderTtsSessionOptions = {
   onLoadProgress?: (p: KokoroLoadProgress) => void;
   shouldContinue: () => boolean;
   signal: AbortSignal;
+  /** Called when a new chunk begins playing, with range CFIs for visual highlighting */
+  onHighlight?: (startCfi: string, endCfi: string) => void;
   /** Called between chunks when the user pauses (blocks until resumed or stopped) */
   waitWhilePaused?: () => Promise<void>;
 };
 
-function waitForRelocated(rendition: Rendition): Promise<void> {
+function waitForRelocated(rendition: Rendition, signal: AbortSignal): Promise<void> {
   return new Promise((resolve) => {
-    const handler = () => {
-      rendition.off("relocated", handler);
+    const cleanup = () => {
+      rendition.off("relocated", onRelocated);
+      signal.removeEventListener("abort", onAbort);
+    };
+    const onRelocated = () => {
+      cleanup();
       resolve();
     };
-    rendition.on("relocated", handler);
+    const onAbort = () => {
+      cleanup();
+      resolve();
+    };
+    if (signal.aborted) {
+      resolve();
+      return;
+    }
+    rendition.on("relocated", onRelocated);
+    signal.addEventListener("abort", onAbort);
   });
 }
 
@@ -84,6 +99,7 @@ export async function runReaderTtsSession(options: ReaderTtsSessionOptions): Pro
     onProgressCfi,
     onStatus,
     onLoadProgress,
+    onHighlight,
     shouldContinue,
     signal,
     waitWhilePaused,
@@ -125,7 +141,7 @@ export async function runReaderTtsSession(options: ReaderTtsSessionOptions): Pro
         onStatus?.({ phase: "ready", message: "End of book" });
         break;
       }
-      await waitForRelocated(rendition);
+      await waitForRelocated(rendition, signal);
       const loc = rendition.location?.start?.cfi;
       if (!loc) break;
       cfi = loc;
@@ -134,6 +150,8 @@ export async function runReaderTtsSession(options: ReaderTtsSessionOptions): Pro
     }
 
     if (signal.aborted) break;
+
+    onHighlight?.(chunk.startCfi, chunk.endCfi);
 
     try {
       await playExtractedChunk({

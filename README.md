@@ -49,7 +49,59 @@ Deploy script (**HTTPS by default**):
 
 This uploads **`docker-compose.pi.https.yml`** and the **`nginx/`** directory to **`REMOTE_LIBRIS_DIR`** (default **`~/libris-deploy`** on the Pi). Ensure **`nginx/certs/cert.pem`** and **`key.pem`** exist before **`docker compose up`** (create on the Pi after first upload, or keep them locally — `*.pem` is gitignored — so **`scp -r`** includes them).
 
+The image is pushed with **`docker save … | ssh … docker load`** (no multi‑GB **`libris-pi.tar`** on your Mac or Pi home — avoids **`scp` disk-full** errors). On the Pi, your SSH user must be able to run **`docker load`**, typically by joining the **docker** group: **`sudo usermod -aG docker $USER`** then log out and back in.
+
 For **HTTP only** (port 8888, no TLS proxy): **`USE_PI_HTTPS=0 ./deploy-pi.sh`**.
+
+### Troubleshooting `ERR_SSL_PROTOCOL_ERROR` / `packet length too long`
+
+That means the browser (or `curl https`) spoke TLS to a port that answered with **plain HTTP** — usually **Libris alone** is bound to **8888**, not **nginx**.
+
+After a correct HTTPS deploy, **`docker ps`** must include **`libris-nginx`** mapping **`8888`**. If you only see **`libris`** with **`0.0.0.0:8888`**, you are on the **HTTP-only** stack (`docker-compose.pi.yml`), not nginx TLS.
+
+**Fix on the Pi:**
+
+1. Put **`cert.pem`** and **`key.pem`** in **`~/libris-deploy/nginx/certs/`** (generate on your Mac: **`./scripts/generate-libris-certs.sh vadelma.local <LAN-IP>`** then redeploy, or create with OpenSSL on the Pi — see **`nginx/certs/README.txt`**).
+2. If Docker says **`The container name "/libris" is already in use`**, an older HTTP-only stack still holds that name. Remove it, then bring the HTTPS stack up (future **`deploy-pi.sh`** runs do this automatically):
+
+```bash
+sudo docker rm -f libris libris-nginx
+```
+
+3. Stop any old compose that grabbed **8888**, then start the HTTPS stack from **`~/libris-deploy`**:
+
+```bash
+cd /home/celssi/libris-deploy
+docker compose -f docker-compose.yml down
+docker compose up -d
+docker ps
+```
+
+You should see **`libris-nginx`** and **`libris`** (Libris should **not** publish **8888** to the host — only nginx should).
+
+4. Open **`https://vadelma.local:8888/`** (not port 443 unless you added something else).
+
+### Troubleshooting `ERR_CONNECTION_REFUSED` + nginx `no start line` / `Expecting: TRUSTED CERTIFICATE`
+
+If **`docker logs libris-nginx`** shows **`cannot load certificate`** / **`PEM_read_bio_X509_AUX`**, **`cert.pem`** is not a valid PEM file (empty, wrong file, or text like **`README.txt`** saved as **`.pem`**). Nginx then exits; nothing listens on **8888** → **connection refused** even from **`127.0.0.1`**.
+
+**Fix on the Pi** (regenerate, then restart nginx):
+
+```bash
+cd ~/libris-deploy/nginx/certs
+openssl req -x509 -nodes -days 825 -newkey rsa:2048 \
+  -keyout key.pem -out cert.pem \
+  -subj "/CN=vadelma.local"
+chmod 600 key.pem
+head -1 cert.pem   # should be: -----BEGIN CERTIFICATE-----
+cd ~/libris-deploy && docker compose restart nginx
+```
+
+Or on your Mac, from the **`libris`** repo: **`./scripts/generate-libris-certs.sh vadelma.local 192.168.50.250`**, then **`./deploy-pi.sh`** so **`scp`** copies real **`.pem`** files (not empty placeholders).
+
+### Troubleshooting `permission denied` during `docker load` on the Pi
+
+If streaming fails with connecting to the Docker socket, add your user to the **docker** group (see deploy section above) or run **`newgrp docker`** in the SSH session once.
 
 ## Learn More
 
