@@ -1,7 +1,7 @@
 "use client";
 
 import type { Rendition } from "epubjs";
-import { Loader2, Pause, Play, Square, Volume2 } from "lucide-react";
+import { Loader2, Pause, Play, Square } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -23,16 +23,18 @@ import {
   type KokoroVoiceId,
 } from "@/lib/tts/voice-map";
 
+export type TtsPhase = "idle" | "loading" | "playing" | "paused" | "error";
+
 export type ReaderTtsControlsProps = {
   bookLanguage: string | null;
   location: string | null;
   renditionRef: React.RefObject<Rendition | null>;
   applyProgressFromTts: (cfi: string) => void;
-  onHighlight?: (startCfi: string, endCfi: string) => void;
-  onHighlightClear?: () => void;
   /** Register a global stop fn so parent can stop TTS when the user turns pages manually */
   onRegisterStop?: (stop: () => void) => void;
   onTtsActiveChange?: (active: boolean) => void;
+  /** Called whenever phase or status message changes — lets parent render status elsewhere */
+  onStatusChange?: (phase: TtsPhase, statusLine: string | null) => void;
 };
 
 export function ReaderTtsControls({
@@ -40,15 +42,18 @@ export function ReaderTtsControls({
   location,
   renditionRef,
   applyProgressFromTts,
-  onHighlight,
-  onHighlightClear,
   onRegisterStop,
   onTtsActiveChange,
+  onStatusChange,
 }: ReaderTtsControlsProps) {
   const [voice, setVoice] = useState<KokoroVoiceId>(() => defaultVoiceForLanguage(bookLanguage));
   const [speed, setSpeed] = useState(1);
-  const [phase, setPhase] = useState<"idle" | "loading" | "playing" | "paused" | "error">("idle");
+  const [phase, setPhase] = useState<TtsPhase>("idle");
   const [statusLine, setStatusLine] = useState<string | null>(null);
+
+  useEffect(() => {
+    onStatusChange?.(phase, statusLine);
+  }, [onStatusChange, phase, statusLine]);
 
   const shouldContinueRef = useRef(false);
   const abortRef = useRef<AbortController | null>(null);
@@ -68,9 +73,8 @@ export function ReaderTtsControls({
     pausedRef.current = false;
     setPhase("idle");
     setStatusLine(null);
-    onHighlightClear?.();
     onTtsActiveChange?.(false);
-  }, [onHighlightClear, onTtsActiveChange]);
+  }, [onTtsActiveChange]);
 
   useEffect(() => {
     onRegisterStop?.(stop);
@@ -127,9 +131,6 @@ export function ReaderTtsControls({
             await new Promise((r) => setTimeout(r, 80));
           }
         },
-        onHighlight: (startCfi, endCfi) => {
-          onHighlight?.(startCfi, endCfi);
-        },
         onProgressCfi: (cfi) => {
           applyProgressFromTts(cfi);
         },
@@ -170,7 +171,6 @@ export function ReaderTtsControls({
     applyProgressFromTts,
     bookLanguage,
     location,
-    onHighlight,
     onTtsActiveChange,
     renditionRef,
     speechLang,
@@ -183,34 +183,34 @@ export function ReaderTtsControls({
   const canPause = phase === "playing" || phase === "paused";
 
   return (
-    <div className="flex flex-col items-end gap-1 sm:flex-row sm:items-center sm:gap-2">
-      <div className="flex flex-wrap items-center justify-end gap-1.5">
-        <Select value={voice} onValueChange={(v) => setVoice(v as KokoroVoiceId)} disabled={busy}>
-          <SelectTrigger className="h-8 w-[132px] border-rule bg-paper text-[11px] text-ink-soft">
-            <SelectValue placeholder="Voice" />
-          </SelectTrigger>
-          <SelectContent>
-            {KOKORO_VOICE_OPTIONS.map((id) => (
-              <SelectItem key={id} value={id}>
-                {id.replace(/_/g, " ")}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+    <div className="flex flex-wrap items-center gap-1.5 sm:flex-nowrap">
+      <Select value={voice} onValueChange={(v) => setVoice(v as KokoroVoiceId)} disabled={busy}>
+        <SelectTrigger className="h-8 w-[132px] border-rule bg-paper text-[11px] text-ink-soft">
+          <SelectValue placeholder="Voice" />
+        </SelectTrigger>
+        <SelectContent>
+          {KOKORO_VOICE_OPTIONS.map((id) => (
+            <SelectItem key={id} value={id}>
+              {id.replace(/_/g, " ")}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
 
-        <Select value={String(speed)} onValueChange={(v) => setSpeed(Number(v))} disabled={busy}>
-          <SelectTrigger className="h-8 w-[88px] border-rule bg-paper text-[11px] text-ink-soft">
-            <SelectValue placeholder="Speed" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="0.75">0.75×</SelectItem>
-            <SelectItem value="1">1×</SelectItem>
-            <SelectItem value="1.1">1.1×</SelectItem>
-            <SelectItem value="1.25">1.25×</SelectItem>
-            <SelectItem value="1.5">1.5×</SelectItem>
-          </SelectContent>
-        </Select>
+      <Select value={String(speed)} onValueChange={(v) => setSpeed(Number(v))} disabled={busy}>
+        <SelectTrigger className="h-8 w-[88px] border-rule bg-paper text-[11px] text-ink-soft">
+          <SelectValue placeholder="Speed" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="0.75">0.75×</SelectItem>
+          <SelectItem value="1">1×</SelectItem>
+          <SelectItem value="1.1">1.1×</SelectItem>
+          <SelectItem value="1.25">1.25×</SelectItem>
+          <SelectItem value="1.5">1.5×</SelectItem>
+        </SelectContent>
+      </Select>
 
+      <div className="flex items-center gap-1.5">
         <Button
           type="button"
           size="sm"
@@ -258,33 +258,6 @@ export function ReaderTtsControls({
           <Square className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span className="hidden sm:inline">Stop</span>
         </Button>
-      </div>
-
-      <div
-        className={cn(
-          "flex min-h-[1.25rem] max-w-[220px] items-center gap-1 text-[10px] text-ink-muted sm:max-w-[280px]",
-          phase === "error" && "text-danger-ink",
-        )}
-      >
-        {phase === "loading" ? (
-          <>
-            <Loader2
-              className="h-3.5 w-3.5 shrink-0 animate-spin text-ink-muted"
-              aria-hidden="true"
-            />
-            <span className="sr-only">Loading text-to-speech model</span>
-          </>
-        ) : (
-          <>
-            <Volume2 className="h-3 w-3 shrink-0 opacity-70" aria-hidden="true" />
-            <span className="truncate" title={statusLine ?? ""}>
-              {phase === "playing" && (statusLine ?? "Playing")}
-              {phase === "paused" && (statusLine ?? "Paused")}
-              {phase === "idle" && (statusLine ?? "Read-aloud")}
-              {phase === "error" && (statusLine ?? "Error")}
-            </span>
-          </>
-        )}
       </div>
     </div>
   );

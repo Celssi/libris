@@ -1,6 +1,6 @@
 import type { Rendition } from "epubjs";
 
-import { extractNextSpeakableChunk } from "@/lib/tts/epub-extract";
+import { extractNextSpeakableChunk, type ExtractResult } from "@/lib/tts/epub-extract";
 import {
   loadKokoroModel,
   playAudioBlob,
@@ -30,8 +30,6 @@ export type ReaderTtsSessionOptions = {
   onLoadProgress?: (p: KokoroLoadProgress) => void;
   shouldContinue: () => boolean;
   signal: AbortSignal;
-  /** Called when a new chunk begins playing, with range CFIs for visual highlighting */
-  onHighlight?: (startCfi: string, endCfi: string) => void;
   /** Called between chunks when the user pauses (blocks until resumed or stopped) */
   waitWhilePaused?: () => Promise<void>;
 };
@@ -59,31 +57,23 @@ function waitForRelocated(rendition: Rendition, signal: AbortSignal): Promise<vo
   });
 }
 
-async function playExtractedChunk(options: {
-  text: string;
-  engine: TtsEngineMode;
-  kokoro: Awaited<ReturnType<typeof loadKokoroModel>> | null;
-  voice: string;
-  speed: number;
-  speechLang: string;
-  signal: AbortSignal;
-  onStatus?: ReaderTtsSessionOptions["onStatus"];
-}): Promise<void> {
-  const { text, engine, kokoro, voice, speed, speechLang, signal, onStatus } = options;
-
-  if (engine === "kokoro" && kokoro) {
-    onStatus?.({ phase: "synthesizing" });
-    const blob = await synthesizeToBlob(kokoro, text, { voice, speed });
-    if (signal.aborted) return;
-    onStatus?.({ phase: "playing" });
-    await playAudioBlob(blob, signal);
-  } else {
-    onStatus?.({ phase: "playing" });
-    await speakWebSpeech(text, {
-      lang: speechLang,
-      rate: speed,
-    });
+async function advancePage(
+  rendition: Rendition,
+  signal: AbortSignal,
+  onProgressCfi: (cfi: string) => void,
+  onStatus?: ReaderTtsSessionOptions["onStatus"],
+): Promise<string | null> {
+  try {
+    await rendition.next();
+  } catch {
+    onStatus?.({ phase: "ready", message: "End of book" });
+    return null;
   }
+  await waitForRelocated(rendition, signal);
+  const loc = rendition.location?.start?.cfi;
+  if (!loc) return null;
+  onProgressCfi(loc);
+  return loc;
 }
 
 /**
@@ -99,7 +89,6 @@ export async function runReaderTtsSession(options: ReaderTtsSessionOptions): Pro
     onProgressCfi,
     onStatus,
     onLoadProgress,
-    onHighlight,
     shouldContinue,
     signal,
     waitWhilePaused,
@@ -121,55 +110,184 @@ export async function runReaderTtsSession(options: ReaderTtsSessionOptions): Pro
     }
   }
 
-  const maxChapterTurns = 500;
+  if (engine === "kokoro" && kokoro) {
+    await runKokoroPipelined({
+      rendition,
+      kokoro,
+      voice,
+      speed,
+      startCfi: cfi,
+      onProgressCfi,
+      onStatus,
+      shouldContinue,
+      signal,
+      waitWhilePaused,
+    });
+  } else {
+    await runWebSpeechSequential({
+      rendition,
+      speechLang,
+      speed,
+      startCfi: cfi,
+      onProgressCfi,
+      onStatus,
+      shouldContinue,
+      signal,
+      waitWhilePaused,
+    });
+  }
+}
+
+type Lookahead = { blobPromise: Promise<Blob>; chunk: ExtractResult };
+
+async function runKokoroPipelined(options: {
+  rendition: Rendition;
+  kokoro: Awaited<ReturnType<typeof loadKokoroModel>>;
+  voice: string;
+  speed: number;
+  startCfi: string;
+  onProgressCfi: (cfi: string) => void;
+  onStatus?: ReaderTtsSessionOptions["onStatus"];
+  shouldContinue: () => boolean;
+  signal: AbortSignal;
+  waitWhilePaused?: () => Promise<void>;
+}): Promise<void> {
+  const {
+    rendition,
+    kokoro,
+    voice,
+    speed,
+    onProgressCfi,
+    onStatus,
+    shouldContinue,
+    signal,
+    waitWhilePaused,
+  } = options;
+
+  let cfi = options.startCfi;
+  let lookahead: Lookahead | null = null;
+  const maxTurns = 500;
+  let turns = 0;
+
+  function startSynthesis(chunk: ExtractResult): Lookahead {
+    return {
+      blobPromise: synthesizeToBlob(kokoro, chunk.text, { voice, speed }),
+      chunk,
+    };
+  }
+
+  while (shouldContinue() && !signal.aborted) {
+    await waitWhilePaused?.();
+    if (++turns > maxTurns) {
+      onStatus?.({ phase: "error", message: "TTS stopped: too many page turns" });
+      break;
+    }
+
+    let currentBlob: Blob;
+    let currentChunk: ExtractResult;
+
+    if (lookahead) {
+      onStatus?.({ phase: "synthesizing" });
+      try {
+        currentBlob = await lookahead.blobPromise;
+      } catch (e) {
+        if (signal.aborted) break;
+        throw e;
+      }
+      currentChunk = lookahead.chunk;
+      lookahead = null;
+    } else {
+      const chunk = extractNextSpeakableChunk(rendition, cfi, { maxChars: 1200 });
+      if (!chunk || !chunk.text.trim()) {
+        const nextCfi = await advancePage(rendition, signal, onProgressCfi, onStatus);
+        if (!nextCfi) break;
+        cfi = nextCfi;
+        continue;
+      }
+      onStatus?.({ phase: "synthesizing" });
+      try {
+        currentBlob = await synthesizeToBlob(kokoro, chunk.text, { voice, speed });
+      } catch (e) {
+        if (signal.aborted) break;
+        throw e;
+      }
+      currentChunk = chunk;
+    }
+
+    if (signal.aborted) break;
+
+    // Pre-synthesize the next chunk while current one plays
+    const nextCfi = currentChunk.endCfi;
+    const nextChunk = extractNextSpeakableChunk(rendition, nextCfi, { maxChars: 1200 });
+    if (nextChunk?.text.trim()) {
+      lookahead = startSynthesis(nextChunk);
+    }
+
+    onStatus?.({ phase: "playing" });
+    try {
+      await playAudioBlob(currentBlob, signal);
+    } catch (e) {
+      if (signal.aborted || (e instanceof DOMException && e.name === "AbortError")) break;
+      onStatus?.({ phase: "error", message: e instanceof Error ? e.message : "Playback failed" });
+      throw e;
+    }
+
+    if (signal.aborted) break;
+
+    cfi = currentChunk.endCfi;
+    onProgressCfi(cfi);
+  }
+}
+
+async function runWebSpeechSequential(options: {
+  rendition: Rendition;
+  speechLang: string;
+  speed: number;
+  startCfi: string;
+  onProgressCfi: (cfi: string) => void;
+  onStatus?: ReaderTtsSessionOptions["onStatus"];
+  shouldContinue: () => boolean;
+  signal: AbortSignal;
+  waitWhilePaused?: () => Promise<void>;
+}): Promise<void> {
+  const {
+    rendition,
+    speechLang,
+    speed,
+    onProgressCfi,
+    onStatus,
+    shouldContinue,
+    signal,
+    waitWhilePaused,
+  } = options;
+
+  let cfi = options.startCfi;
+  const maxTurns = 500;
   let turns = 0;
 
   while (shouldContinue() && !signal.aborted) {
     await waitWhilePaused?.();
-
-    if (++turns > maxChapterTurns) {
+    if (++turns > maxTurns) {
       onStatus?.({ phase: "error", message: "TTS stopped: too many page turns" });
       break;
     }
 
     const chunk = extractNextSpeakableChunk(rendition, cfi, { maxChars: 1200 });
-
     if (!chunk || !chunk.text.trim()) {
-      try {
-        await rendition.next();
-      } catch {
-        onStatus?.({ phase: "ready", message: "End of book" });
-        break;
-      }
-      await waitForRelocated(rendition, signal);
-      const loc = rendition.location?.start?.cfi;
-      if (!loc) break;
-      cfi = loc;
-      onProgressCfi(cfi);
+      const nextCfi = await advancePage(rendition, signal, onProgressCfi, onStatus);
+      if (!nextCfi) break;
+      cfi = nextCfi;
       continue;
     }
 
     if (signal.aborted) break;
 
-    onHighlight?.(chunk.startCfi, chunk.endCfi);
-
+    onStatus?.({ phase: "playing" });
     try {
-      await playExtractedChunk({
-        text: chunk.text,
-        engine,
-        kokoro,
-        voice,
-        speed,
-        speechLang,
-        signal,
-        onStatus,
-      });
+      await speakWebSpeech(chunk.text, { lang: speechLang, rate: speed });
     } catch (e) {
       if (signal.aborted || (e instanceof DOMException && e.name === "AbortError")) break;
-      onStatus?.({
-        phase: "error",
-        message: e instanceof Error ? e.message : "Playback failed",
-      });
+      onStatus?.({ phase: "error", message: e instanceof Error ? e.message : "Playback failed" });
       throw e;
     }
 

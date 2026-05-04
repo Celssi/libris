@@ -115,8 +115,8 @@ export function extractNextSpeakableChunk(
 
   try {
     const endRange = doc.createRange();
-    endRange.setStart(startRange.startContainer, startRange.startOffset);
-    endRange.setEnd(endBoundary.node, endBoundary.offset);
+    endRange.setStart(endBoundary.node, endBoundary.offset);
+    endRange.collapse(true);
     const endCfi = contents.cfiFromRange(endRange);
     return {
       text,

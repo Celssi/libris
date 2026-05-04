@@ -4,7 +4,7 @@ import type { Rendition } from "epubjs";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, BookOpen, RefreshCw } from "lucide-react";
+import { ArrowLeft, BookOpen, Loader2, RefreshCw, Volume2 } from "lucide-react";
 import { ReactReaderStyle } from "react-reader";
 import { Button } from "@/components/ui/button";
 import { ReaderBookmarks } from "@/components/reader-bookmarks";
@@ -14,6 +14,7 @@ import { StatusMessage } from "@/components/ui/status-message";
 import { useBookmarks } from "@/hooks/use-bookmarks";
 import { stripReadingOrderPrefix } from "@/lib/title";
 import type { ReaderTheme } from "@/lib/types";
+import type { TtsPhase } from "@/components/reader-tts-controls";
 import { cn } from "@/lib/utils";
 
 const ReactReader = dynamic(() => import("react-reader").then((module) => module.ReactReader), {
@@ -125,13 +126,13 @@ export function BookReader({ id }: { id: string }) {
   const [saveState, setSaveState] = useState<SaveState>({ kind: "idle" });
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const renditionRef = useRef<Rendition | null>(null);
-  const applyingTtsLocationRef = useRef(false);
   const ttsActiveRef = useRef(false);
   const stopTtsRef = useRef<(() => void) | null>(null);
-  const ttsHighlightCfiRef = useRef<string | null>(null);
   const [bookmarksOpen, setBookmarksOpen] = useState(false);
   const bm = useBookmarks(id);
   const [readerTheme, setReaderTheme] = useState<ReaderTheme>("light");
+  const [ttsPhase, setTtsPhase] = useState<TtsPhase>("idle");
+  const [ttsStatusLine, setTtsStatusLine] = useState<string | null>(null);
   /** Saved CFI to apply once epub.js rendition exists (fixes restore-on-refresh race). */
   const pendingRestoreCfiRef = useRef<string | null>(null);
 
@@ -280,18 +281,13 @@ export function BookReader({ id }: { id: string }) {
 
   const applyProgressFromTts = useCallback(
     (cfi: string) => {
-      applyingTtsLocationRef.current = true;
-      setLocation(cfi);
       void saveProgress(cfi);
     },
     [saveProgress],
   );
 
   const applyEpubTheme = useCallback((rendition: Rendition, theme: ReaderTheme) => {
-    for (const t of ["light", "dark", "sepia"] as const) {
-      rendition.themes.register(t, epubThemeStyles[t]);
-    }
-    rendition.themes.select(theme);
+    rendition.themes.default(epubThemeStyles[theme]);
   }, []);
 
   const changeReaderTheme = useCallback(
@@ -308,38 +304,10 @@ export function BookReader({ id }: { id: string }) {
     [applyEpubTheme],
   );
 
-  const clearTtsHighlight = useCallback(() => {
+  useEffect(() => {
     const rendition = renditionRef.current;
-    const prevCfi = ttsHighlightCfiRef.current;
-    if (rendition && prevCfi) {
-      try {
-        rendition.annotations.remove(prevCfi, "highlight");
-      } catch {
-        /* annotation may already be gone */
-      }
-    }
-    ttsHighlightCfiRef.current = null;
-  }, []);
-
-  const applyTtsHighlight = useCallback(
-    (_startCfi: string, endCfi: string) => {
-      const rendition = renditionRef.current;
-      if (!rendition) return;
-
-      clearTtsHighlight();
-
-      try {
-        rendition.annotations.highlight(endCfi, {}, undefined, "tts-highlight", {
-          fill: "rgba(250, 204, 21, 0.4)",
-          "fill-opacity": "0.4",
-        });
-        ttsHighlightCfiRef.current = endCfi;
-      } catch {
-        /* CFI may not be renderable in current view */
-      }
-    },
-    [clearTtsHighlight],
-  );
+    if (rendition) applyEpubTheme(rendition, readerTheme);
+  }, [applyEpubTheme, readerTheme]);
 
   if (loadState.kind === "loading") {
     return (
@@ -415,7 +383,7 @@ export function BookReader({ id }: { id: string }) {
     >
       <header
         className={cn(
-          "border-b backdrop-blur transition-colors duration-200",
+          "relative z-10 border-b backdrop-blur transition-colors duration-200",
           headerThemeClass[readerTheme],
         )}
       >
@@ -427,17 +395,17 @@ export function BookReader({ id }: { id: string }) {
             </Link>
           </Button>
 
-          <div className="mx-3 hidden h-6 w-px bg-rule sm:block" aria-hidden="true" />
+          <div className="mx-3 hidden h-6 w-px bg-current opacity-15 sm:block" aria-hidden="true" />
 
           <div className="min-w-0 flex-1 basis-[min(100%,16rem)]">
-            <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
+            <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] opacity-60">
               <BookOpen className="h-3 w-3" aria-hidden="true" />
               Reading
             </p>
-            <h1 className="break-words font-display text-base font-medium leading-snug text-ink sm:text-lg">
+            <h1 className="break-words font-display text-base font-medium leading-snug sm:text-lg">
               {displayTitle}
             </h1>
-            <p className="break-words text-xs leading-snug text-ink-muted">
+            <p className="break-words text-xs leading-snug opacity-60">
               {book.author}
               {book.seriesName ? (
                 <>
@@ -451,39 +419,44 @@ export function BookReader({ id }: { id: string }) {
             </p>
           </div>
 
-          <div className="ml-auto flex w-full flex-col items-stretch gap-2 sm:w-auto sm:flex-row sm:items-center">
+          <div className="ml-auto flex flex-wrap items-center justify-end gap-x-2 gap-y-1.5 sm:flex-nowrap">
             <ReaderTtsControls
               bookLanguage={book.language}
               location={location}
               renditionRef={renditionRef}
               applyProgressFromTts={applyProgressFromTts}
-              onHighlight={applyTtsHighlight}
-              onHighlightClear={clearTtsHighlight}
               onRegisterStop={(fn) => {
                 stopTtsRef.current = fn;
               }}
               onTtsActiveChange={(active) => {
                 ttsActiveRef.current = active;
               }}
+              onStatusChange={(phase, line) => {
+                setTtsPhase(phase);
+                setTtsStatusLine(line);
+              }}
             />
-            <div className="relative">
-              <ReaderBookmarks
-                bookmarks={bm.bookmarks}
-                open={bookmarksOpen}
-                onToggle={() => setBookmarksOpen((prev) => !prev)}
-                onAdd={() => {
-                  if (location) {
-                    void bm.add(location, "");
-                  }
-                }}
-                onRemove={(bmId) => void bm.remove(bmId)}
-                onNavigate={(cfi) => {
-                  setLocation(cfi);
-                  setBookmarksOpen(false);
-                }}
-              />
+            <div className="flex items-center gap-2">
+              <div className="relative">
+                <ReaderBookmarks
+                  bookmarks={bm.bookmarks}
+                  open={bookmarksOpen}
+                  onToggle={() => setBookmarksOpen((prev) => !prev)}
+                  onAdd={(label) => {
+                    if (location) {
+                      void bm.add(location, label);
+                    }
+                  }}
+                  onRemove={(bmId) => void bm.remove(bmId)}
+                  onNavigate={(cfi) => {
+                    setLocation(cfi);
+                    setBookmarksOpen(false);
+                  }}
+                />
+              </div>
+              <ReaderThemeSwitcher current={readerTheme} onChange={changeReaderTheme} />
             </div>
-            <ReaderThemeSwitcher current={readerTheme} onChange={changeReaderTheme} />
+            <TtsStatusDisplay phase={ttsPhase} statusLine={ttsStatusLine} />
             <SaveIndicator
               state={saveState}
               onRetry={() => location && void saveProgress(location)}
@@ -502,13 +475,6 @@ export function BookReader({ id }: { id: string }) {
             location={location}
             getRendition={(rendition) => {
               renditionRef.current = rendition;
-              rendition.themes.default({
-                ".tts-highlight": {
-                  "background-color": "rgba(250, 204, 21, 0.35) !important",
-                  "border-radius": "2px",
-                  transition: "background-color 0.2s ease",
-                },
-              });
               applyEpubTheme(rendition, readerTheme);
               const cfi = pendingRestoreCfiRef.current;
               if (!cfi) return;
@@ -523,10 +489,9 @@ export function BookReader({ id }: { id: string }) {
               });
             }}
             locationChanged={(epubcfi: string) => {
-              if (ttsActiveRef.current && !applyingTtsLocationRef.current) {
+              if (ttsActiveRef.current) {
                 stopTtsRef.current?.();
               }
-              applyingTtsLocationRef.current = false;
               setLocation(epubcfi);
               void saveProgress(epubcfi);
             }}
@@ -534,6 +499,31 @@ export function BookReader({ id }: { id: string }) {
         </div>
       </section>
     </main>
+  );
+}
+
+function TtsStatusDisplay({ phase, statusLine }: { phase: TtsPhase; statusLine: string | null }) {
+  return (
+    <div
+      className={cn(
+        "flex min-h-[1.25rem] max-w-[200px] items-center gap-1 text-[10px] text-ink-muted",
+        phase === "error" && "text-danger-ink",
+      )}
+    >
+      {phase === "loading" ? (
+        <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" aria-hidden="true" />
+      ) : (
+        <>
+          <Volume2 className="h-3 w-3 shrink-0 opacity-70" aria-hidden="true" />
+          <span className="truncate" title={statusLine ?? ""}>
+            {phase === "playing" && (statusLine ?? "Playing")}
+            {phase === "paused" && (statusLine ?? "Paused")}
+            {phase === "idle" && "Read-aloud"}
+            {phase === "error" && (statusLine ?? "Error")}
+          </span>
+        </>
+      )}
+    </div>
   );
 }
 
