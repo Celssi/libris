@@ -9,26 +9,21 @@ import type { ScanSummary } from "@/lib/types";
 
 async function walkForEpubs(dir: string): Promise<string[]> {
   const items = await fs.readdir(dir, { withFileTypes: true });
-  const files: string[] = [];
+  const filePaths: string[] = [];
 
   for (const item of items) {
+    if (!item.isFile()) continue;
     const fullPath = path.join(dir, item.name);
-
-    if (item.isDirectory()) {
-      files.push(...(await walkForEpubs(fullPath)));
-      continue;
-    }
-
-    if (
-      item.isFile() &&
-      fullPath.toLowerCase().endsWith(".epub") &&
-      !fullPath.toLowerCase().endsWith(".epub.part")
-    ) {
-      files.push(fullPath);
+    const lower = fullPath.toLowerCase();
+    if (lower.endsWith(".epub") && !lower.endsWith(".epub.part")) {
+      filePaths.push(fullPath);
     }
   }
 
-  return files;
+  const subdirs = items.filter((item) => item.isDirectory());
+  const nested = await Promise.all(subdirs.map((item) => walkForEpubs(path.join(dir, item.name))));
+
+  return [...filePaths, ...nested.flat()];
 }
 
 function makeBookId(filePath: string) {
@@ -52,7 +47,7 @@ export async function validateLibraryDir(libraryDir: string) {
   }
 }
 
-export function resolveLibraryDir() {
+function resolveLibraryDir() {
   const settings = getAppSettings();
   return settings.libraryDir || DEFAULT_LIBRARY_DIR;
 }
@@ -126,7 +121,9 @@ export async function scanLibrary(libraryDirInput?: string): Promise<ScanSummary
     WHERE id = ?
   `);
 
-  for (const filePath of epubs) {
+  const SCAN_BATCH_SIZE = 8;
+
+  async function processEpub(filePath: string) {
     const normalizedPath = path.resolve(filePath);
     discoveredPaths.add(normalizedPath);
     const id = makeBookId(normalizedPath);
@@ -152,11 +149,11 @@ export async function scanLibrary(libraryDirInput?: string): Promise<ScanSummary
           id,
         );
         updated += 1;
-        continue;
+        return;
       }
 
       skipped += 1;
-      continue;
+      return;
     }
 
     const metadata = await extractEpubMetadata(normalizedPath);
@@ -182,9 +179,15 @@ export async function scanLibrary(libraryDirInput?: string): Promise<ScanSummary
     }
   }
 
+  for (let index = 0; index < epubs.length; index += SCAN_BATCH_SIZE) {
+    const batch = epubs.slice(index, index + SCAN_BATCH_SIZE);
+    await Promise.all(batch.map((filePath) => processEpub(filePath)));
+  }
+
   let removed = 0;
+  const discoveredSet = discoveredPaths;
   for (const row of existingRows) {
-    if (discoveredPaths.has(path.resolve(row.file_path))) {
+    if (discoveredSet.has(path.resolve(row.file_path))) {
       continue;
     }
     db.prepare("DELETE FROM books WHERE id = ?").run(row.id);

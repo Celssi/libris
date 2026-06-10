@@ -13,10 +13,11 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
 }
 
 export async function PUT(request: Request, context: { params: Promise<{ id: string }> }) {
-  const { id } = await context.params;
-  const json = await request.json();
+  const [{ id }, json] = await Promise.all([context.params, request.json()]);
   const input = bodySchema.parse(json);
-  const progress = upsertProgress(id, input.cfi, input.percentage ?? null);
+  const percentage =
+    input.percentage !== undefined ? input.percentage : (getProgress(id)?.percentage ?? null);
+  const progress = upsertProgress(id, input.cfi, percentage);
   return Response.json({ progress });
 }
 

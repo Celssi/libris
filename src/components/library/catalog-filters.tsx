@@ -101,11 +101,8 @@ export function CatalogFilters({
         </p>
       </div>
 
-      <div
-        role="group"
-        aria-label="View mode"
-        className="flex items-center gap-1 rounded-lg border border-rule bg-paper-raised p-1"
-      >
+      <fieldset className="flex items-center gap-1 rounded-lg border border-rule bg-paper-raised p-1">
+        <legend className="sr-only">View mode</legend>
         <ViewToggle
           active={viewMode === "grid"}
           onClick={() => onViewModeChange("grid")}
@@ -118,7 +115,7 @@ export function CatalogFilters({
           icon={<List className="h-4 w-4" aria-hidden="true" />}
           label="List"
         />
-      </div>
+      </fieldset>
     </div>
   );
 }

@@ -1,6 +1,5 @@
 "use client";
 
-import { forwardRef } from "react";
 import { FolderCheck, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,21 +16,20 @@ type SettingsPanelProps = {
   feedback: FeedbackState;
   validating: boolean;
   saving: boolean;
+  ref?: React.Ref<HTMLDivElement>;
 };
 
-export const SettingsPanel = forwardRef<HTMLDivElement, SettingsPanelProps>(function SettingsPanel(
-  {
-    settings,
-    libraryDirInput,
-    onLibraryDirChange,
-    onValidate,
-    onSave,
-    feedback,
-    validating,
-    saving,
-  },
+export function SettingsPanel({
+  settings,
+  libraryDirInput,
+  onLibraryDirChange,
+  onValidate,
+  onSave,
+  feedback,
+  validating,
+  saving,
   ref,
-) {
+}: SettingsPanelProps) {
   const lastUpdated = settings?.updatedAt
     ? new Date(settings.updatedAt.replace(" ", "T") + "Z").toLocaleString()
     : null;
@@ -119,4 +117,4 @@ export const SettingsPanel = forwardRef<HTMLDivElement, SettingsPanelProps>(func
       </CardContent>
     </Card>
   );
-});
+}

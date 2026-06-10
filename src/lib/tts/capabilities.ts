@@ -12,7 +12,3 @@ export async function pickKokoroDevice(): Promise<KokoroDeviceHint> {
   }
   return "wasm";
 }
-
-export function supportsWebSpeech(): boolean {
-  return typeof window !== "undefined" && "speechSynthesis" in window;
-}

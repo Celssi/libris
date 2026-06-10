@@ -1,0 +1,28 @@
+{
+  "lint": true,
+  "ignore": {
+    "rules": ["deslop/unused-dependency", "deslop/unused-dev-dependency"],
+    "overrides": [
+      {
+        "files": ["src/app/api/library/book/[id]/content/route.ts"],
+        "rules": ["react-doctor/server-hoist-static-io"]
+      },
+      {
+        "files": ["src/lib/tts/reader-tts-session.ts"],
+        "rules": ["react-doctor/async-await-in-loop"]
+      },
+      {
+        "files": ["src/lib/db.ts"],
+        "rules": ["react-doctor/js-set-map-lookups"]
+      },
+      {
+        "files": ["src/lib/catalog/open-library.ts"],
+        "rules": ["react-doctor/js-index-maps"]
+      },
+      {
+        "files": ["src/lib/catalog/scanDownloads.ts"],
+        "rules": ["react-doctor/async-await-in-loop"]
+      }
+    ]
+  }
+}

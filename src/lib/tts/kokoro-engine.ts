@@ -20,8 +20,7 @@ export function loadKokoroModel(onProgress?: (p: KokoroLoadProgress) => void): P
       env.backends.onnx.logLevel = "error";
     }
 
-    const { KokoroTTS } = await import("kokoro-js");
-    const device = await pickKokoroDevice();
+    const [{ KokoroTTS }, device] = await Promise.all([import("kokoro-js"), pickKokoroDevice()]);
     const dtype = device === "webgpu" ? "fp32" : "q8";
 
     return KokoroTTS.from_pretrained(MODEL_ID, {
@@ -39,11 +38,6 @@ export function loadKokoroModel(onProgress?: (p: KokoroLoadProgress) => void): P
 
   return loadPromise;
 }
-
-export function resetKokoroModelCacheForTests(): void {
-  loadPromise = null;
-}
-
 export async function synthesizeToBlob(
   tts: KokoroTTS,
   text: string,

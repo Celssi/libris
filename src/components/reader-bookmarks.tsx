@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Bookmark, Check, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Bookmark as BookmarkType } from "@/lib/types";
@@ -40,22 +40,22 @@ export function ReaderBookmarks({
   const [adding, setAdding] = useState(false);
   const [newLabel, setNewLabel] = useState("");
 
+  const handleOutsideClick = useEffectEvent(() => {
+    onToggle();
+    setAdding(false);
+    setNewLabel("");
+  });
+
   useEffect(() => {
     if (!open) return;
     const handler = (e: MouseEvent) => {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        onToggle();
-        setAdding(false);
-        setNewLabel("");
+        handleOutsideClick();
       }
     };
     document.addEventListener("mousedown", handler);
     return () => document.removeEventListener("mousedown", handler);
-  }, [open, onToggle]);
-
-  useEffect(() => {
-    if (adding) inputRef.current?.focus();
-  }, [adding]);
+  }, [open]);
 
   const submitBookmark = () => {
     onAdd(newLabel.trim());
@@ -67,6 +67,7 @@ export function ReaderBookmarks({
     setAdding(true);
     setNewLabel("");
     if (!open) onToggle();
+    requestAnimationFrame(() => inputRef.current?.focus());
   };
 
   return (
@@ -109,9 +110,11 @@ export function ReaderBookmarks({
             <div className="flex items-center gap-1.5 border-b border-rule px-3 py-2">
               <input
                 ref={inputRef}
+                id="bookmark-name-input"
                 type="text"
                 className="min-w-0 flex-1 rounded border border-rule bg-paper px-2 py-1 text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
                 placeholder="Bookmark name"
+                aria-label="Bookmark name"
                 value={newLabel}
                 onChange={(e) => setNewLabel(e.target.value)}
                 onKeyDown={(e) => {

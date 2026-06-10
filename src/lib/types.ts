@@ -23,10 +23,14 @@ export type ReadingProgress = {
 
 export type ReaderTheme = "light" | "dark" | "sepia";
 
+export type ReaderFontFamily = "serif" | "sans-serif" | "monospace";
+
 export type AppSettings = {
   libraryDir: string;
   themeMode: "dark" | "light";
   readerTheme: ReaderTheme;
+  readerFontSize: number;
+  readerFontFamily: ReaderFontFamily;
   updatedAt: string;
 };
 

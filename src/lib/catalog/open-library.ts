@@ -7,6 +7,11 @@ export type OpenLibraryRating = {
   count: number;
 };
 
+type SearchDoc = {
+  key?: string;
+  first_sentence?: string | Array<string>;
+};
+
 function normalizeDescription(value: OpenLibraryDescription): string | null {
   if (!value) return null;
   if (typeof value === "string") {
@@ -17,11 +22,39 @@ function normalizeDescription(value: OpenLibraryDescription): string | null {
   return nested && nested.length > 0 ? nested : null;
 }
 
+function firstSentenceFromDoc(doc: SearchDoc): string | null {
+  if (typeof doc.first_sentence === "string" && doc.first_sentence.trim().length > 0) {
+    return doc.first_sentence.trim();
+  }
+  if (Array.isArray(doc.first_sentence)) {
+    const sentence = doc.first_sentence.find(
+      (entry) => typeof entry === "string" && entry.trim().length > 0,
+    );
+    if (sentence) return sentence.trim();
+  }
+  return null;
+}
+
 async function fetchWorkDescription(workKey: string): Promise<string | null> {
   const work = await fetchJson<{ description?: OpenLibraryDescription }>(
     `https://openlibrary.org${workKey}.json`,
   );
   return normalizeDescription(work?.description);
+}
+
+async function firstBlurbFromDocs(docs: SearchDoc[]): Promise<string | null> {
+  for (const doc of docs) {
+    const sentence = firstSentenceFromDoc(doc);
+    if (sentence) return sentence;
+  }
+
+  const workKeys = docs
+    .map((doc) => doc.key)
+    .filter((key): key is string => typeof key === "string");
+  if (workKeys.length === 0) return null;
+
+  const descriptions = await Promise.all(workKeys.map((key) => fetchWorkDescription(key)));
+  return descriptions.find((description) => description !== null) ?? null;
 }
 
 export async function getWorkKeyByIsbn(isbn: string): Promise<string | null> {
@@ -49,53 +82,35 @@ export async function getBlurbFromIsbn(isbn: string): Promise<string | null> {
 }
 
 export async function getBlurbFromSearch(title: string, author: string): Promise<string | null> {
-  for (const pair of buildSearchPairs(title, author)) {
-    const searchUrl = new URL("https://openlibrary.org/search.json");
-    searchUrl.searchParams.set("title", pair.title);
-    if (pair.author.length > 0) searchUrl.searchParams.set("author", pair.author);
-    searchUrl.searchParams.set("limit", "3");
+  const blurbs = await Promise.all(
+    buildSearchPairs(title, author).map(async (pair) => {
+      const searchUrl = new URL("https://openlibrary.org/search.json");
+      searchUrl.searchParams.set("title", pair.title);
+      if (pair.author.length > 0) searchUrl.searchParams.set("author", pair.author);
+      searchUrl.searchParams.set("limit", "3");
 
-    const search = await fetchJson<{
-      docs?: Array<{ key?: string; first_sentence?: string | Array<string> }>;
-    }>(searchUrl.toString());
+      const search = await fetchJson<{ docs?: SearchDoc[] }>(searchUrl.toString());
+      return firstBlurbFromDocs(search?.docs ?? []);
+    }),
+  );
 
-    const docs = search?.docs ?? [];
-    for (const doc of docs) {
-      if (typeof doc.first_sentence === "string" && doc.first_sentence.trim().length > 0) {
-        return doc.first_sentence.trim();
-      }
-      if (Array.isArray(doc.first_sentence)) {
-        const sentence = doc.first_sentence.find(
-          (entry) => typeof entry === "string" && entry.trim().length > 0,
-        );
-        if (sentence) return sentence.trim();
-      }
-      if (doc.key) {
-        const workDescription = await fetchWorkDescription(doc.key);
-        if (workDescription) return workDescription;
-      }
-    }
-  }
-
-  return null;
+  return blurbs.find((blurb): blurb is string => Boolean(blurb)) ?? null;
 }
 
 export async function getWorkKeyFromSearch(title: string, author: string): Promise<string | null> {
-  for (const pair of buildSearchPairs(title, author)) {
-    const searchUrl = new URL("https://openlibrary.org/search.json");
-    searchUrl.searchParams.set("title", pair.title);
-    if (pair.author.length > 0) searchUrl.searchParams.set("author", pair.author);
-    searchUrl.searchParams.set("limit", "1");
+  const results = await Promise.all(
+    buildSearchPairs(title, author).map(async (pair) => {
+      const searchUrl = new URL("https://openlibrary.org/search.json");
+      searchUrl.searchParams.set("title", pair.title);
+      if (pair.author.length > 0) searchUrl.searchParams.set("author", pair.author);
+      searchUrl.searchParams.set("limit", "1");
 
-    const search = await fetchJson<{
-      docs?: Array<{ key?: string }>;
-    }>(searchUrl.toString());
+      const search = await fetchJson<{ docs?: Array<{ key?: string }> }>(searchUrl.toString());
+      return search?.docs?.find((doc) => typeof doc?.key === "string")?.key ?? null;
+    }),
+  );
 
-    const workKey = search?.docs?.find((doc) => typeof doc?.key === "string")?.key;
-    if (workKey) return workKey;
-  }
-
-  return null;
+  return results.find((workKey): workKey is string => Boolean(workKey)) ?? null;
 }
 
 export async function fetchRating(workKey: string): Promise<OpenLibraryRating | null> {

@@ -67,6 +67,14 @@ function createSchema(db: Database.Database) {
       table: "app_settings",
       sql: "ALTER TABLE app_settings ADD COLUMN reader_theme TEXT NOT NULL DEFAULT 'light';",
     },
+    {
+      table: "app_settings",
+      sql: "ALTER TABLE app_settings ADD COLUMN reader_font_size INTEGER NOT NULL DEFAULT 100;",
+    },
+    {
+      table: "app_settings",
+      sql: "ALTER TABLE app_settings ADD COLUMN reader_font_family TEXT NOT NULL DEFAULT 'serif';",
+    },
   ];
 
   for (const col of backfillColumns) {
@@ -103,45 +111,64 @@ export function getDb() {
 export function getAppSettings(): AppSettings {
   const row = getDb()
     .prepare(
-      "SELECT library_dir, theme_mode, reader_theme, updated_at FROM app_settings WHERE id = 1",
+      "SELECT library_dir, theme_mode, reader_theme, reader_font_size, reader_font_family, updated_at FROM app_settings WHERE id = 1",
     )
     .get() as {
     library_dir: string;
     theme_mode: "dark" | "light";
     reader_theme: string;
+    reader_font_size: number;
+    reader_font_family: string;
     updated_at: string;
   };
 
-  const validReaderThemes = ["light", "dark", "sepia"];
-  const readerTheme = validReaderThemes.includes(row.reader_theme)
+  const validReaderThemes = new Set(["light", "dark", "sepia"]);
+  const readerTheme = validReaderThemes.has(row.reader_theme)
     ? (row.reader_theme as AppSettings["readerTheme"])
     : "light";
+
+  const validFontFamilies = new Set(["serif", "sans-serif", "monospace"]);
+  const readerFontFamily = validFontFamilies.has(row.reader_font_family)
+    ? (row.reader_font_family as AppSettings["readerFontFamily"])
+    : "serif";
+
+  const fontSize = Number(row.reader_font_size);
+  const readerFontSize = fontSize >= 80 && fontSize <= 150 ? fontSize : 100;
 
   return {
     libraryDir: row.library_dir,
     themeMode: row.theme_mode,
     readerTheme,
+    readerFontSize,
+    readerFontFamily,
     updatedAt: row.updated_at,
   };
 }
 
 export function updateAppSettings(
-  input: Partial<Pick<AppSettings, "libraryDir" | "themeMode" | "readerTheme">>,
+  input: Partial<
+    Pick<
+      AppSettings,
+      "libraryDir" | "themeMode" | "readerTheme" | "readerFontSize" | "readerFontFamily"
+    >
+  >,
 ) {
   const current = getAppSettings();
   const libraryDir = input.libraryDir ?? current.libraryDir;
   const themeMode = input.themeMode ?? current.themeMode;
   const readerTheme = input.readerTheme ?? current.readerTheme;
+  const readerFontSize = input.readerFontSize ?? current.readerFontSize;
+  const readerFontFamily = input.readerFontFamily ?? current.readerFontFamily;
 
   getDb()
     .prepare(
       `
       UPDATE app_settings
-      SET library_dir = ?, theme_mode = ?, reader_theme = ?, updated_at = CURRENT_TIMESTAMP
+      SET library_dir = ?, theme_mode = ?, reader_theme = ?, reader_font_size = ?, reader_font_family = ?, updated_at = CURRENT_TIMESTAMP
       WHERE id = 1
     `,
     )
-    .run(libraryDir, themeMode, readerTheme);
+    .run(libraryDir, themeMode, readerTheme, readerFontSize, readerFontFamily);
 
   return getAppSettings();
 }

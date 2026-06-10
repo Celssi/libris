@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import Image from "next/image";
+import { useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
 
 type BookCoverProps = {
@@ -23,6 +24,18 @@ const palettes = [
   { bg: "#2e2c1d", ink: "#f0ebd5", accent: "#c4b97b" },
   { bg: "#1f2b2a", ink: "#d8e7e5", accent: "#78b0a8" },
 ];
+
+const sizeClasses = {
+  sm: "text-[10px]",
+  md: "text-xs",
+  lg: "text-sm",
+} as const;
+
+const titleSize = {
+  sm: "text-[11px]",
+  md: "text-[13px]",
+  lg: "text-base",
+} as const;
 
 function hashSeed(input: string): number {
   let hash = 0;
@@ -52,9 +65,6 @@ export function BookCover({
     return `/api/library/book/${bookId}/cover?v=${encodeURIComponent(String(cacheKey))}`;
   }, [bookId, cacheKey]);
 
-  useEffect(() => {
-    setImageFailed(false);
-  }, [coverUrl]);
   const initials =
     title
       .split(/\s+/)
@@ -62,18 +72,6 @@ export function BookCover({
       .slice(0, 2)
       .map((part) => part[0]?.toUpperCase() ?? "")
       .join("") || "B";
-
-  const sizeClasses = {
-    sm: "text-[10px]",
-    md: "text-xs",
-    lg: "text-sm",
-  } as const;
-
-  const titleSize = {
-    sm: "text-[11px]",
-    md: "text-[13px]",
-    lg: "text-base",
-  } as const;
 
   return (
     <div
@@ -90,12 +88,13 @@ export function BookCover({
       aria-hidden="true"
     >
       {coverUrl && !imageFailed ? (
-        <img
+        <Image
+          key={coverUrl}
           src={coverUrl}
           alt=""
-          className="absolute inset-0 h-full w-full object-cover object-center"
-          loading="lazy"
-          decoding="async"
+          fill
+          sizes="(max-width: 640px) 112px, 128px"
+          className="object-cover object-center"
           onError={() => setImageFailed(true)}
         />
       ) : null}

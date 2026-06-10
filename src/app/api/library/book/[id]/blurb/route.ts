@@ -10,10 +10,11 @@ async function resolveWorkKey(
   title: string,
   author: string,
 ): Promise<string | null> {
-  for (const isbn of isbnCandidates) {
-    const key = await openLibrary.getWorkKeyByIsbn(isbn);
-    if (key) return key;
-  }
+  const isbnKeys = await Promise.all(
+    isbnCandidates.map((isbn) => openLibrary.getWorkKeyByIsbn(isbn)),
+  );
+  const fromIsbn = isbnKeys.find((key): key is string => Boolean(key));
+  if (fromIsbn) return fromIsbn;
   return openLibrary.getWorkKeyFromSearch(title, author);
 }
 
@@ -22,13 +23,18 @@ async function resolveBlurb(
   title: string,
   author: string,
 ): Promise<{ blurb: string; via: "isbn" | "search" } | null> {
-  for (const isbn of isbnCandidates) {
-    const candidate = await openLibrary.getBlurbFromIsbn(isbn);
-    const sanitized = candidate ? sanitizeBlurb(candidate) : null;
-    if (sanitized && looksEnglish(sanitized)) {
-      return { blurb: sanitized, via: "isbn" };
-    }
-  }
+  const isbnBlurbs = await Promise.all(
+    isbnCandidates.map(async (isbn) => {
+      const candidate = await openLibrary.getBlurbFromIsbn(isbn);
+      const sanitized = candidate ? sanitizeBlurb(candidate) : null;
+      if (sanitized && looksEnglish(sanitized)) {
+        return { blurb: sanitized, via: "isbn" as const };
+      }
+      return null;
+    }),
+  );
+  const fromIsbn = isbnBlurbs.find((entry) => entry !== null);
+  if (fromIsbn) return fromIsbn;
 
   const fromSearch = await openLibrary.getBlurbFromSearch(title, author);
   const sanitized = fromSearch ? sanitizeBlurb(fromSearch) : null;
@@ -44,11 +50,12 @@ async function resolveGoogle(
   title: string,
   author: string,
 ): Promise<{ rating: GoogleRating | null; description: string | null }> {
+  const isbnResults = await Promise.all(isbnCandidates.map((isbn) => googleBooks.getByIsbn(isbn)));
+
   let rating: GoogleRating | null = null;
   let description: string | null = null;
 
-  for (const isbn of isbnCandidates) {
-    const result = await googleBooks.getByIsbn(isbn);
+  for (const result of isbnResults) {
     if (!rating && result.rating) rating = result.rating;
     const sanitized = result.description ? sanitizeBlurb(result.description) : null;
     if (!description && sanitized && looksEnglish(sanitized)) description = sanitized;

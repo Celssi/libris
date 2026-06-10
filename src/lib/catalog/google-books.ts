@@ -65,23 +65,26 @@ export async function getBySearch(
   title: string,
   author: string,
 ): Promise<{ rating: GoogleRating | null; description: string | null }> {
-  for (const pair of buildSearchPairs(title, author)) {
-    const url = new URL("https://www.googleapis.com/books/v1/volumes");
-    const query =
-      pair.author.length > 0
-        ? `intitle:${pair.title} inauthor:${pair.author}`
-        : `intitle:${pair.title}`;
-    url.searchParams.set("q", query);
-    url.searchParams.set("maxResults", "1");
-    url.searchParams.set("langRestrict", "en");
+  const results = await Promise.all(
+    buildSearchPairs(title, author).map(async (pair) => {
+      const url = new URL("https://www.googleapis.com/books/v1/volumes");
+      const query =
+        pair.author.length > 0
+          ? `intitle:${pair.title} inauthor:${pair.author}`
+          : `intitle:${pair.title}`;
+      url.searchParams.set("q", query);
+      url.searchParams.set("maxResults", "1");
+      url.searchParams.set("langRestrict", "en");
 
-    const parsed = parseBookData(await fetchJson<GoogleVolumesResponse>(url.toString()));
-    if (!parsed) continue;
-    return {
-      rating: parsed.rating ? { ...parsed.rating, via: "search" } : null,
-      description: parsed.description,
-    };
-  }
+      return parseBookData(await fetchJson<GoogleVolumesResponse>(url.toString()));
+    }),
+  );
 
-  return { rating: null, description: null };
+  const parsed = results.find((entry) => entry !== null);
+  if (!parsed) return { rating: null, description: null };
+
+  return {
+    rating: parsed.rating ? { ...parsed.rating, via: "search" } : null,
+    description: parsed.description,
+  };
 }

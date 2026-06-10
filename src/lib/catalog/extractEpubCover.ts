@@ -160,11 +160,12 @@ export async function extractEpubCover(epubPath: string): Promise<{
   });
 
   const imageCandidates = manifestItems
-    .filter((item) => (item?.["@_media-type"]?.toLowerCase() ?? "").startsWith("image/"))
-    .map((item) => {
+    .reduce<Array<{ item: (typeof manifestItems)[number]; score: number }>>((acc, item) => {
+      const mediaType = (item?.["@_media-type"] ?? "").toLowerCase();
+      if (!mediaType.startsWith("image/")) return acc;
+
       const href = (item?.["@_href"] ?? "").toLowerCase();
       const id = (item?.["@_id"] ?? "").toLowerCase();
-      const mediaType = (item?.["@_media-type"] ?? "").toLowerCase();
       let score = 0;
 
       if (href.includes("cover") || href.includes("jacket")) score += 120;
@@ -175,8 +176,9 @@ export async function extractEpubCover(epubPath: string): Promise<{
       if (href.endsWith(".jpg") || href.endsWith(".jpeg")) score += 10;
       if (href.endsWith(".png")) score += 8;
 
-      return { item, score };
-    })
+      acc.push({ item, score });
+      return acc;
+    }, [])
     .sort((a, b) => b.score - a.score);
 
   const coverItem =

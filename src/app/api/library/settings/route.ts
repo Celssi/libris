@@ -5,6 +5,8 @@ const bodySchema = z.object({
   libraryDir: z.string().min(1).optional(),
   themeMode: z.enum(["dark", "light"]).optional(),
   readerTheme: z.enum(["light", "dark", "sepia"]).optional(),
+  readerFontSize: z.number().int().min(80).max(150).optional(),
+  readerFontFamily: z.enum(["serif", "sans-serif", "monospace"]).optional(),
 });
 
 export async function GET() {

@@ -26,15 +26,3 @@ export function cancelWebSpeech(): void {
     window.speechSynthesis.cancel();
   }
 }
-
-export function pauseWebSpeech(): void {
-  if (typeof window !== "undefined" && window.speechSynthesis) {
-    window.speechSynthesis.pause();
-  }
-}
-
-export function resumeWebSpeech(): void {
-  if (typeof window !== "undefined" && window.speechSynthesis) {
-    window.speechSynthesis.resume();
-  }
-}

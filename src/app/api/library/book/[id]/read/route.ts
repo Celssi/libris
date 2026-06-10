@@ -6,8 +6,7 @@ const bodySchema = z.object({
 });
 
 export async function PUT(request: Request, context: { params: Promise<{ id: string }> }) {
-  const { id } = await context.params;
-  const json = await request.json();
+  const [{ id }, json] = await Promise.all([context.params, request.json()]);
   const input = bodySchema.parse(json);
   const book = updateBookReadStatus(id, input.isRead);
 

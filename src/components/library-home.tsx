@@ -1,27 +1,20 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { ExternalLink, Star } from "lucide-react";
+import { useCallback, useRef, useState } from "react";
+import { BlurbDialog } from "@/components/library/blurb-dialog";
 import { CatalogEmpty } from "@/components/library/catalog-empty";
 import { CatalogFilters } from "@/components/library/catalog-filters";
 import { CatalogGrid } from "@/components/library/catalog-grid";
 import { CatalogHeader } from "@/components/library/catalog-header";
 import { CatalogSidebar } from "@/components/library/catalog-sidebar";
 import { CatalogSkeleton } from "@/components/library/catalog-skeleton";
-import { SettingsPanel } from "@/components/library/settings-panel";
+import { MobileNavDialog } from "@/components/library/mobile-nav-dialog";
+import { SettingsDialog } from "@/components/library/settings-dialog";
 import { StatusMessage } from "@/components/ui/status-message";
 import { useBlurbModal } from "@/hooks/use-blurb-modal";
 import { useLibraryCatalog } from "@/hooks/use-library-catalog";
 import { useSettingsModal } from "@/hooks/use-settings-modal";
 import type { NavSection } from "@/components/library/types";
-
-function splitBlurbIntoParagraphs(text: string): string[] {
-  return text
-    .replace(/\r\n/g, "\n")
-    .split(/\n\s*\n+/)
-    .map((paragraph) => paragraph.trim())
-    .filter((paragraph) => paragraph.length > 0);
-}
 
 export function LibraryHome() {
   const catalog = useLibraryCatalog();
@@ -42,15 +35,6 @@ export function LibraryHome() {
     },
     [catalog, settingsModal],
   );
-
-  useEffect(() => {
-    if (!mobileNavOpen) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setMobileNavOpen(false);
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [mobileNavOpen]);
 
   if (catalog.initialLoading) {
     return (
@@ -190,186 +174,45 @@ export function LibraryHome() {
         </div>
       </div>
 
-      {mobileNavOpen ? (
-        <div
-          className="fixed inset-0 z-40 lg:hidden"
-          aria-modal="true"
-          role="dialog"
-          aria-label="Navigation menu"
-        >
-          <button
-            type="button"
-            className="absolute inset-0 bg-ink/45"
-            aria-label="Close navigation menu"
-            onClick={() => setMobileNavOpen(false)}
-          />
-          <div className="relative z-10 h-full w-[280px] max-w-[85vw]">
-            <CatalogSidebar
-              active={catalog.activeSection}
-              onNavigate={handleNavigate}
-              totalBooks={catalog.totalBooks}
-              continueCount={catalog.continueCount}
-              libraryDir={catalog.settings?.libraryDir}
-              className="flex h-full bg-paper-raised"
-            />
-          </div>
-        </div>
-      ) : null}
+      <MobileNavDialog
+        open={mobileNavOpen}
+        onClose={() => setMobileNavOpen(false)}
+        active={catalog.activeSection}
+        onNavigate={handleNavigate}
+        totalBooks={catalog.totalBooks}
+        continueCount={catalog.continueCount}
+        libraryDir={catalog.settings?.libraryDir}
+      />
 
-      {settingsModal.open ? (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/55 p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Settings"
-          onMouseDown={() => settingsModal.setOpen(false)}
-        >
-          <div
-            className="relative w-full max-w-3xl"
-            onMouseDown={(event) => event.stopPropagation()}
-          >
-            <button
-              type="button"
-              className="absolute right-4 top-4 z-10 rounded-md border border-rule-strong bg-paper px-3 py-1.5 text-sm font-medium text-ink-soft hover:bg-paper-sunk hover:text-ink"
-              onClick={() => settingsModal.setOpen(false)}
-            >
-              Close
-            </button>
-            <SettingsPanel
-              ref={settingsRef}
-              settings={catalog.settings}
-              libraryDirInput={settingsModal.libraryDirInput}
-              onLibraryDirChange={settingsModal.setLibraryDirInput}
-              onValidate={settingsModal.validate}
-              onSave={settingsModal.save}
-              feedback={settingsModal.feedback}
-              validating={settingsModal.validating}
-              saving={settingsModal.saving}
-            />
-          </div>
-        </div>
-      ) : null}
+      <SettingsDialog
+        open={settingsModal.open}
+        onClose={() => settingsModal.setOpen(false)}
+        settingsRef={settingsRef}
+        settings={catalog.settings}
+        libraryDirInput={settingsModal.libraryDirInput}
+        onLibraryDirChange={settingsModal.setLibraryDirInput}
+        onValidate={settingsModal.validate}
+        onSave={settingsModal.save}
+        feedback={settingsModal.feedback}
+        validating={settingsModal.validating}
+        saving={settingsModal.saving}
+      />
 
       {blurb.book ? (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/55 p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label={`About ${blurb.displayTitle}`}
-          onMouseDown={blurb.close}
-        >
-          <div
-            className="relative w-full max-w-3xl overflow-hidden rounded-2xl border border-rule bg-paper-raised shadow-raised"
-            onMouseDown={(event) => event.stopPropagation()}
-          >
-            <button
-              type="button"
-              className="absolute right-4 top-4 z-10 rounded-md border border-rule-strong bg-paper px-3 py-1.5 text-sm font-medium text-ink-soft hover:bg-paper-sunk hover:text-ink"
-              onClick={blurb.close}
-            >
-              Close
-            </button>
-            <div className="flex max-h-[78vh] flex-col">
-              <div className="border-b border-rule px-6 pb-4 pt-6 pr-24">
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-ink-subtle">
-                  Book details
-                </p>
-                <h2 className="mt-1 font-display text-3xl font-semibold leading-tight text-ink">
-                  {blurb.displayTitle}
-                </h2>
-                <p className="mt-1 text-base text-ink-muted">{blurb.book.author}</p>
-              </div>
-
-              <div className="space-y-6 overflow-y-auto px-6 py-5">
-                {blurb.loadingBookId === blurb.book.id ? (
-                  <div className="rounded-lg border border-rule bg-paper p-4 text-sm text-ink-muted">
-                    Fetching blurb and scores...
-                  </div>
-                ) : blurb.error ? (
-                  <StatusMessage tone="danger" title="Could not fetch details">
-                    {blurb.error}
-                  </StatusMessage>
-                ) : (
-                  <div className="space-y-8">
-                    <div className="rounded-lg border border-rule bg-paper p-4 text-sm text-ink">
-                      <p className="text-xs font-semibold uppercase tracking-[0.12em] text-ink-subtle">
-                        Ratings
-                      </p>
-                      {blurb.openLibraryRating !== null ? (
-                        <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-base text-ink">
-                          <Star className="h-4 w-4 text-accent" aria-hidden="true" />
-                          <span className="font-semibold">
-                            {blurb.openLibraryRating.toFixed(1)}
-                            <span className="font-normal text-ink-muted"> / 5</span>
-                          </span>
-                          <span className="text-ink-muted">
-                            ({blurb.openLibraryRatingsCount ?? 0}{" "}
-                            {blurb.openLibraryRatingsCount === 1 ? "rating" : "ratings"} on Open
-                            Library)
-                          </span>
-                        </p>
-                      ) : blurb.googleRating !== null ? (
-                        <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-base text-ink">
-                          <Star className="h-4 w-4 text-accent" aria-hidden="true" />
-                          <span className="font-semibold">
-                            {blurb.googleRating.toFixed(1)}
-                            <span className="font-normal text-ink-muted"> / 5</span>
-                          </span>
-                          <span className="text-ink-muted">
-                            ({blurb.googleRatingsCount ?? 0}{" "}
-                            {blurb.googleRatingsCount === 1 ? "rating" : "ratings"})
-                          </span>
-                        </p>
-                      ) : (
-                        <p className="mt-2 text-ink-muted">
-                          Rating not available for this edition.
-                        </p>
-                      )}
-
-                      {blurb.openLibraryWorkKey ? (
-                        <a
-                          href={`https://openlibrary.org${blurb.openLibraryWorkKey}`}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="mt-3 flex w-fit items-center gap-1.5 font-medium text-accent-ink underline underline-offset-2"
-                        >
-                          Open in Open Library
-                          <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                        </a>
-                      ) : null}
-                      {blurb.googleInfoLink ? (
-                        <a
-                          href={blurb.googleInfoLink}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="mt-3 flex w-fit items-center gap-1.5 font-medium text-accent-ink underline underline-offset-2"
-                        >
-                          Open in Google Books
-                          <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                        </a>
-                      ) : null}
-                    </div>
-
-                    <div className="pt-8">
-                      <p className="mb-2 text-xs font-semibold uppercase tracking-[0.12em] text-ink-subtle">
-                        Blurb
-                      </p>
-                      {blurb.blurb ? (
-                        <div className="space-y-4 text-base leading-8 text-ink">
-                          {splitBlurbIntoParagraphs(blurb.blurb).map((paragraph, index) => (
-                            <p key={`${blurb.book!.id}-paragraph-${index}`}>{paragraph}</p>
-                          ))}
-                        </div>
-                      ) : (
-                        <p className="text-sm text-ink-muted">No Open Library blurb found.</p>
-                      )}
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
+        <BlurbDialog
+          book={blurb.book}
+          displayTitle={blurb.displayTitle}
+          blurb={blurb.blurb}
+          error={blurb.error}
+          loadingBookId={blurb.loadingBookId}
+          openLibraryRating={blurb.openLibraryRating}
+          openLibraryRatingsCount={blurb.openLibraryRatingsCount}
+          openLibraryWorkKey={blurb.openLibraryWorkKey}
+          googleRating={blurb.googleRating}
+          googleRatingsCount={blurb.googleRatingsCount}
+          googleInfoLink={blurb.googleInfoLink}
+          onClose={blurb.close}
+        />
       ) : null}
     </main>
   );

@@ -94,7 +94,7 @@ export async function runReaderTtsSession(options: ReaderTtsSessionOptions): Pro
     waitWhilePaused,
   } = options;
 
-  let cfi = options.startCfi;
+  const cfi = options.startCfi;
 
   let kokoro: Awaited<ReturnType<typeof loadKokoroModel>> | null = null;
 
@@ -177,11 +177,11 @@ async function runKokoroPipelined(options: {
   }
 
   while (shouldContinue() && !signal.aborted) {
-    await waitWhilePaused?.();
     if (++turns > maxTurns) {
       onStatus?.({ phase: "error", message: "TTS stopped: too many page turns" });
       break;
     }
+    await waitWhilePaused?.();
 
     let currentBlob: Blob;
     let currentChunk: ExtractResult;
@@ -266,11 +266,11 @@ async function runWebSpeechSequential(options: {
   let turns = 0;
 
   while (shouldContinue() && !signal.aborted) {
-    await waitWhilePaused?.();
     if (++turns > maxTurns) {
       onStatus?.({ phase: "error", message: "TTS stopped: too many page turns" });
       break;
     }
+    await waitWhilePaused?.();
 
     const chunk = extractNextSpeakableChunk(rendition, cfi, { maxChars: 1200 });
     if (!chunk || !chunk.text.trim()) {
