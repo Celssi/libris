@@ -5,7 +5,7 @@ const nextConfig: NextConfig = {
   typescript: {
     ignoreBuildErrors: true,
   },
-  serverExternalPackages: ["@google-cloud/storage", "firebase-admin", "unzipper"],
+  serverExternalPackages: ["unzipper"],
   transpilePackages: [
     "kokoro-js",
     "@huggingface/transformers",
