@@ -154,10 +154,10 @@ export function ReaderViewport({
       },
       reader: {
         ...baseReaderStyles.reader,
-        left: immersive ? 12 : isDesktop ? 24 : 8,
-        right: immersive ? 12 : isDesktop ? 24 : 8,
-        top: immersive ? 12 : isDesktop ? 50 : 12,
-        bottom: immersive ? 12 : isDesktop ? 20 : 8,
+        left: immersive ? 60 : isDesktop ? 24 : 8,
+        right: immersive ? 60 : isDesktop ? 24 : 8,
+        top: immersive ? 56 : isDesktop ? 50 : 12,
+        bottom: immersive ? 24 : isDesktop ? 20 : 8,
       },
       tocArea: {
         ...baseReaderStyles.tocArea,
@@ -228,7 +228,7 @@ export function ReaderViewport({
                 type="button"
                 variant="outline"
                 size="sm"
-                className="absolute top-[max(0.75rem,env(safe-area-inset-top))] right-[max(0.75rem,env(safe-area-inset-right))] z-[300] h-9 w-9 rounded-full p-0 shadow-raised"
+                className="absolute top-3 right-3 z-[300] h-9 w-9 rounded-full p-0 shadow-raised"
                 aria-label={copy.reader.exitFullscreen}
                 onClick={onExitFullscreen}
               >
