@@ -118,7 +118,7 @@ export async function listBooks(filters: {
   author?: string;
   readStatus?: "all" | "read" | "unread";
   sort?: "recent" | "title" | "author" | "series";
-}) {
+}): Promise<Array<LibraryBook & { progress: { cfi: string; percentage: number | null; updatedAt: string } | null }>> {
   const db = getAdminDb();
   const [booksSnap, progressSnap] = await Promise.all([
     db.collection(BOOKS).get(),
@@ -139,7 +139,11 @@ export async function listBooks(filters: {
     }),
   );
 
-  let rows = booksSnap.docs.map((doc: QueryDocumentSnapshot) => {
+  type CatalogRow = LibraryBook & {
+    progress: { cfi: string; percentage: number | null; updatedAt: string } | null;
+  };
+
+  let rows: CatalogRow[] = booksSnap.docs.map((doc: QueryDocumentSnapshot) => {
     const book = toBook(doc.id, doc.data() as BookDoc);
     const progress = progressByBook.get(doc.id) ?? null;
     return { ...book, progress };
