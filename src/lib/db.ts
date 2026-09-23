@@ -1,3 +1,4 @@
+import type { QueryDocumentSnapshot } from "firebase-admin/firestore";
 import { getAdminDb } from "@/lib/firebase-admin";
 import type { AppSettings, Bookmark, LibraryBook, ReadingProgress } from "@/lib/types";
 
@@ -125,7 +126,7 @@ export async function listBooks(filters: {
   ]);
 
   const progressByBook = new Map(
-    progressSnap.docs.map((doc) => {
+    progressSnap.docs.map((doc: QueryDocumentSnapshot) => {
       const data = doc.data();
       return [
         doc.id,
@@ -138,7 +139,7 @@ export async function listBooks(filters: {
     }),
   );
 
-  let rows = booksSnap.docs.map((doc) => {
+  let rows = booksSnap.docs.map((doc: QueryDocumentSnapshot) => {
     const book = toBook(doc.id, doc.data() as BookDoc);
     const progress = progressByBook.get(doc.id) ?? null;
     return { ...book, progress };
@@ -191,7 +192,9 @@ export async function listBooks(filters: {
 export async function listAuthors() {
   const snap = await getAdminDb().collection(BOOKS).get();
   return [
-    ...new Set(snap.docs.map((doc) => String((doc.data() as BookDoc).author ?? ""))),
+    ...new Set(
+      snap.docs.map((doc: QueryDocumentSnapshot) => String((doc.data() as BookDoc).author ?? "")),
+    ),
   ]
     .filter(Boolean)
     .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
@@ -218,7 +221,7 @@ export type BookRecord = {
 
 export async function listBookRecords(): Promise<BookRecord[]> {
   const snap = await getAdminDb().collection(BOOKS).get();
-  return snap.docs.map((doc) => {
+  return snap.docs.map((doc: QueryDocumentSnapshot) => {
     const data = doc.data() as BookDoc;
     return {
       id: doc.id,
@@ -283,7 +286,7 @@ export async function deleteBook(id: string) {
   const batch = db.batch();
   batch.delete(db.collection(BOOKS).doc(id));
   batch.delete(db.collection(PROGRESS).doc(id));
-  for (const doc of bookmarks.docs) {
+  for (const doc of bookmarks.docs as QueryDocumentSnapshot[]) {
     batch.delete(doc.ref);
   }
   await batch.commit();
@@ -338,7 +341,7 @@ export async function listBookmarks(bookId: string): Promise<Bookmark[]> {
   const snap = await getAdminDb().collection(BOOKMARKS).where("bookId", "==", bookId).get();
 
   return snap.docs
-    .map((doc) => {
+    .map((doc: QueryDocumentSnapshot) => {
       const data = doc.data();
       return {
         id: doc.id,
