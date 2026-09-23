@@ -25,8 +25,10 @@ import { useSyncExternalStore } from "react";
 function resizeRendition(rendition: Rendition) {
   const container = (rendition as Rendition & { manager?: { container?: HTMLElement } }).manager
     ?.container;
-  const width = container?.clientWidth ?? 0;
-  const height = container?.clientHeight ?? 0;
+  // The stage locks its own pixel size, so measure the inset parent instead.
+  const box = container?.parentElement ?? container;
+  const width = Math.floor(box?.clientWidth ?? 0);
+  const height = Math.floor(box?.clientHeight ?? 0);
   if (width < 1 || height < 1) return;
   try {
     rendition.resize(width, height);
@@ -187,9 +189,10 @@ export function ReaderViewport({
     [immersive, isDesktop, readerTheme, toc],
   );
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!rendition) return;
     const resize = () => resizeRendition(rendition);
+    resize();
     const frame = requestAnimationFrame(resize);
     const timer = window.setTimeout(resize, 280);
     return () => {
