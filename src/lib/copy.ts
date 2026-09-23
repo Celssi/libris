@@ -152,6 +152,7 @@ export const copy = {
     tryAgain: "Yritä uudelleen",
     back: "Takaisin",
     reading: "Lukemassa",
+    contents: "Sisällys",
     playing: "Toistetaan",
     paused: "Tauolla",
     readAloud: "Lukuääni",

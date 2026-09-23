@@ -1,8 +1,9 @@
 "use client";
 
-import type { Rendition } from "epubjs";
+import type { Location, NavItem, Rendition } from "epubjs";
 import dynamic from "next/dynamic";
-import { useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
+import { ReaderToc } from "@/components/reader/reader-toc";
 import {
   applyEpubTheme,
   baseReaderStyles,
@@ -58,6 +59,16 @@ export function ReaderViewport({
 }: ReaderViewportProps) {
   const isDesktop = useSyncExternalStore(subscribeDesktop, getDesktopSnapshot, () => false);
   const toc = tocTheme[readerTheme];
+  const [rendition, setRendition] = useState<Rendition | null>(null);
+  const [tocItems, setTocItems] = useState<NavItem[]>([]);
+  const [currentSpineIndex, setCurrentSpineIndex] = useState<number | null>(null);
+
+  const navigateToHref = useCallback(
+    (href: string) => {
+      void renditionRef.current?.display(href);
+    },
+    [renditionRef],
+  );
 
   const readerStyles = useMemo(
     () => ({
@@ -107,54 +118,72 @@ export function ReaderViewport({
 
   return (
     <>
-      <section className="relative flex-1">
-        <div className="absolute inset-0">
-          <ReactReader
-            url={readerData}
-            readerStyles={readerStyles}
-            epubOptions={readerEpubOptions}
-            showToc
-            location={location}
-            getRendition={(rendition) => {
-              renditionRef.current = rendition;
-              applyEpubTheme(rendition, readerTheme, fontSize, fontFamily);
-              void rendition.book.ready.then(async () => {
-                const cfi = pendingRestoreCfiRef.current;
-                if (cfi) {
+      <div className="relative flex min-h-0 flex-1">
+        {isDesktop && tocItems.length > 0 ? (
+          <ReaderToc
+            toc={tocItems}
+            currentSpineIndex={currentSpineIndex}
+            rendition={rendition}
+            readerTheme={readerTheme}
+            onNavigate={navigateToHref}
+          />
+        ) : null}
+        <section className="relative flex-1">
+          <div className="absolute inset-0">
+            <ReactReader
+              url={readerData}
+              readerStyles={readerStyles}
+              epubOptions={readerEpubOptions}
+              showToc={!isDesktop}
+              location={location}
+              getRendition={(rendition) => {
+                renditionRef.current = rendition;
+                setRendition(rendition);
+                rendition.on("relocated", (loc: Location) => {
+                  setCurrentSpineIndex(loc.start.index);
+                });
+                void rendition.book.loaded.navigation.then((navigation) => {
+                  setTocItems(navigation.toc);
+                });
+                applyEpubTheme(rendition, readerTheme, fontSize, fontFamily);
+                void rendition.book.ready.then(async () => {
+                  const cfi = pendingRestoreCfiRef.current;
+                  if (cfi) {
+                    try {
+                      await rendition.display(cfi);
+                    } catch {
+                      /* invalid or stale CFI */
+                    } finally {
+                      pendingRestoreCfiRef.current = null;
+                    }
+                  }
                   try {
-                    await rendition.display(cfi);
+                    await rendition.book.locations.generate(1600);
+                    locationsReadyRef.current = true;
                   } catch {
-                    /* invalid or stale CFI */
-                  } finally {
-                    pendingRestoreCfiRef.current = null;
+                    /* locations generation can fail on some EPUBs */
+                  }
+                });
+              }}
+              locationChanged={(epubcfi: string) => {
+                if (ttsActiveRef.current) {
+                  stopTtsRef.current?.();
+                }
+
+                let pct: number | null = null;
+                if (locationsReadyRef.current) {
+                  try {
+                    pct = renditionRef.current?.book.locations.percentageFromCfi(epubcfi) ?? null;
+                  } catch {
+                    /* CFI may not resolve */
                   }
                 }
-                try {
-                  await rendition.book.locations.generate(1600);
-                  locationsReadyRef.current = true;
-                } catch {
-                  /* locations generation can fail on some EPUBs */
-                }
-              });
-            }}
-            locationChanged={(epubcfi: string) => {
-              if (ttsActiveRef.current) {
-                stopTtsRef.current?.();
-              }
-
-              let pct: number | null = null;
-              if (locationsReadyRef.current) {
-                try {
-                  pct = renditionRef.current?.book.locations.percentageFromCfi(epubcfi) ?? null;
-                } catch {
-                  /* CFI may not resolve */
-                }
-              }
-              onLocationChanged(epubcfi, pct);
-            }}
-          />
-        </div>
-      </section>
+                onLocationChanged(epubcfi, pct);
+              }}
+            />
+          </div>
+        </section>
+      </div>
 
       {readProgress !== null ? (
         <footer
