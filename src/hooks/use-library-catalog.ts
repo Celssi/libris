@@ -10,6 +10,7 @@ import type {
   ViewMode,
 } from "@/components/library/types";
 import { apiFetch } from "@/lib/api";
+import { copy, scanSummary } from "@/lib/copy";
 
 type BooksResponse = {
   books: CatalogBook[];
@@ -68,8 +69,8 @@ export function useLibraryCatalog() {
         setCatalogError(null);
         return data;
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown error";
-        setCatalogError(`Could not load books. ${message}`);
+        const message = error instanceof Error ? error.message : "";
+        setCatalogError(`${copy.scan.loadFailed} ${message}`.trim());
         return { books: [], authors: [] } satisfies BooksResponse;
       }
     },
@@ -115,8 +116,8 @@ export function useLibraryCatalog() {
     setScanning(true);
     setScanFeedback({
       kind: "progress",
-      title: "Scanning library...",
-      message: "Reading EPUB metadata from Cloud Storage.",
+      title: copy.scan.progressTitle,
+      message: copy.scan.progressMessage,
     });
     try {
       const response = await apiFetch("/api/library/scan", { method: "POST" });
@@ -125,18 +126,17 @@ export function useLibraryCatalog() {
         throw new Error(text || `Scan failed with ${response.status}`);
       }
       const data = (await response.json()) as ScanResult;
-      const summary = `${data.inserted} added, ${data.updated} updated, ${data.removed} removed · ${data.scanned} scanned.`;
       setScanFeedback({
         kind: "success",
-        title: "Library updated",
-        message: summary,
+        title: copy.scan.successTitle,
+        message: scanSummary(data),
       });
       return data;
     } catch (error) {
       const message = error instanceof Error ? error.message : "Unknown error";
       setScanFeedback({
         kind: "error",
-        title: "Scan failed",
+        title: copy.scan.failedTitle,
         message,
       });
       return null;
@@ -166,8 +166,8 @@ export function useLibraryCatalog() {
       if (bookData.books.length === 0) {
         setScanFeedback({
           kind: "info",
-          title: "Building your catalog",
-          message: "No books indexed yet - running an automatic scan.",
+          title: copy.scan.buildingTitle,
+          message: copy.scan.buildingMessage,
         });
         const scan = await runScan();
         if (scan && scan.scanned > 0) {
@@ -234,7 +234,7 @@ export function useLibraryCatalog() {
       const message = error instanceof Error ? error.message : "Unknown error";
       setScanFeedback({
         kind: "error",
-        title: "Could not remove progress",
+        title: copy.scan.progressRemoveFailed,
         message,
       });
     } finally {
@@ -268,7 +268,7 @@ export function useLibraryCatalog() {
         const message = error instanceof Error ? error.message : "Unknown error";
         setScanFeedback({
           kind: "error",
-          title: "Could not update read status",
+          title: copy.scan.readToggleFailed,
           message,
         });
       } finally {
@@ -286,6 +286,16 @@ export function useLibraryCatalog() {
   }, [activeSection, books]);
 
   const continueCount = useMemo(() => books.filter((b) => b.progress !== null).length, [books]);
+
+  const lastReadBook = useMemo(() => {
+    const inProgress = books.filter((book) => book.progress !== null);
+    if (inProgress.length === 0) return null;
+    return inProgress.reduce((latest, book) => {
+      const latestAt = latest.progress?.updatedAt ?? "";
+      const bookAt = book.progress?.updatedAt ?? "";
+      return bookAt > latestAt ? book : latest;
+    });
+  }, [books]);
 
   const filtersActive = Boolean(search.trim() || author || readStatus !== "all");
 
@@ -321,6 +331,7 @@ export function useLibraryCatalog() {
     clearingProgressId,
     togglingReadId,
     continueCount,
+    lastReadBook,
     filtersActive,
     clearFilters,
     triggerScan,

@@ -15,6 +15,7 @@ import {
   signInWithPopup,
   signOut as firebaseSignOut,
 } from "firebase/auth";
+import { copy } from "@/lib/copy";
 import { ALLOWED_EMAILS, auth, googleProvider } from "@/lib/firebase";
 
 type AuthContextType = {
@@ -50,7 +51,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const result = await signInWithPopup(auth, googleProvider);
     if (!isAllowedUser(result.user.email)) {
       await firebaseSignOut(auth);
-      throw new Error("Access denied. This library is available only to authorized users.");
+      throw new Error(copy.auth.accessDenied);
     }
   }, [isAllowedUser]);
 

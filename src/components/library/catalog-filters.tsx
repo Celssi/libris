@@ -9,6 +9,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { copy, filteredCountLabel } from "@/lib/copy";
 import { cn } from "@/lib/utils";
 import type { ReadStatusFilter, SortMode, ViewMode } from "./types";
 
@@ -49,11 +50,11 @@ export function CatalogFilters({
             value={author || "__all"}
             onValueChange={(value) => onAuthorChange(value === "__all" ? "" : value)}
           >
-            <SelectTrigger aria-label="Filter by author">
-              <SelectValue placeholder="All authors" />
+            <SelectTrigger aria-label={copy.filters.authorAria} className="rounded-full">
+              <SelectValue placeholder={copy.filters.allAuthors} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="__all">All authors</SelectItem>
+              <SelectItem value="__all">{copy.filters.allAuthors}</SelectItem>
               {authors.map((item) => (
                 <SelectItem key={item} value={item}>
                   {item}
@@ -62,58 +63,54 @@ export function CatalogFilters({
             </SelectContent>
           </Select>
         </div>
-        <div className="w-full sm:w-[180px]">
+        <div className="w-[calc(50%-0.25rem)] sm:w-[170px]">
           <Select
             value={readStatus}
             onValueChange={(value) => onReadStatusChange(value as ReadStatusFilter)}
           >
-            <SelectTrigger aria-label="Filter by read status">
-              <SelectValue placeholder="Read status" />
+            <SelectTrigger aria-label={copy.filters.readStatusAria} className="rounded-full">
+              <SelectValue placeholder={copy.filters.readStatus} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All books</SelectItem>
-              <SelectItem value="read">Read</SelectItem>
-              <SelectItem value="unread">Unread</SelectItem>
+              <SelectItem value="all">{copy.filters.allBooks}</SelectItem>
+              <SelectItem value="read">{copy.filters.read}</SelectItem>
+              <SelectItem value="unread">{copy.filters.unread}</SelectItem>
             </SelectContent>
           </Select>
         </div>
-        <div className="w-full sm:w-[180px]">
+        <div className="w-[calc(50%-0.25rem)] sm:w-[170px]">
           <Select value={sort} onValueChange={(value) => onSortChange(value as SortMode)}>
-            <SelectTrigger aria-label="Sort order">
-              <SelectValue placeholder="Sort" />
+            <SelectTrigger aria-label={copy.filters.sortAria} className="rounded-full">
+              <SelectValue placeholder={copy.filters.sort} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="recent">Recently read</SelectItem>
-              <SelectItem value="title">Title A-Z</SelectItem>
-              <SelectItem value="series">Series</SelectItem>
-              <SelectItem value="author">Default</SelectItem>
+              <SelectItem value="recent">{copy.filters.recent}</SelectItem>
+              <SelectItem value="title">{copy.filters.title}</SelectItem>
+              <SelectItem value="series">{copy.filters.series}</SelectItem>
+              <SelectItem value="author">{copy.filters.author}</SelectItem>
             </SelectContent>
           </Select>
         </div>
         <p className="text-xs text-ink-muted">
-          <span className="font-medium text-ink-soft tabular-nums">{visibleCount}</span>{" "}
-          {filtered ? (
-            <>
-              of <span className="tabular-nums">{totalCount}</span>{" "}
-            </>
-          ) : null}
-          {visibleCount === 1 ? "book" : "books"}
+          <span className="font-medium tabular-nums text-ink-soft">
+            {filteredCountLabel(visibleCount, totalCount, filtered)}
+          </span>
         </p>
       </div>
 
-      <fieldset className="flex items-center gap-1 rounded-lg border border-rule bg-paper-raised p-1">
-        <legend className="sr-only">View mode</legend>
+      <fieldset className="flex items-center gap-1 self-end rounded-full border border-rule bg-paper-raised p-1">
+        <legend className="sr-only">{copy.filters.viewMode}</legend>
         <ViewToggle
           active={viewMode === "grid"}
           onClick={() => onViewModeChange("grid")}
           icon={<LayoutGrid className="h-4 w-4" aria-hidden="true" />}
-          label="Grid"
+          label={copy.filters.grid}
         />
         <ViewToggle
           active={viewMode === "list"}
           onClick={() => onViewModeChange("list")}
           icon={<List className="h-4 w-4" aria-hidden="true" />}
-          label="List"
+          label={copy.filters.list}
         />
       </fieldset>
     </div>
@@ -139,12 +136,12 @@ function ViewToggle({
       onClick={onClick}
       aria-pressed={active}
       className={cn(
-        "h-8 gap-1.5 rounded-md px-2.5 text-xs",
+        "h-8 gap-1.5 rounded-full px-2.5 text-xs",
         active ? "bg-paper-sunk text-ink hover:bg-paper-sunk" : "text-ink-muted",
       )}
     >
       {icon}
-      <span>{label}</span>
+      <span className="hidden sm:inline">{label}</span>
     </Button>
   );
 }

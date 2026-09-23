@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { extractEpubCover } from "@/lib/catalog/extractEpubCover";
 import { requireAllowedUser } from "@/lib/apiAuth";
+import { copy } from "@/lib/copy";
 import { getBookById } from "@/lib/db";
 import { downloadBookToFile, readCoverObject, saveCoverObject } from "@/lib/storage";
 
@@ -14,7 +15,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
   const book = await getBookById(id);
 
   if (!book) {
-    return Response.json({ error: "Book not found." }, { status: 404 });
+    return Response.json({ error: copy.api.bookNotFound }, { status: 404 });
   }
 
   try {
@@ -46,6 +47,6 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
       await fs.unlink(tmpPath).catch(() => undefined);
     }
   } catch {
-    return Response.json({ error: "Unable to read EPUB cover image." }, { status: 500 });
+    return Response.json({ error: copy.api.unableToReadCover }, { status: 500 });
   }
 }

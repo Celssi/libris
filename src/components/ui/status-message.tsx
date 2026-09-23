@@ -1,6 +1,7 @@
 import * as React from "react";
 import { AlertCircle, CheckCircle2, Info, Loader2, X } from "lucide-react";
 import { cva, type VariantProps } from "class-variance-authority";
+import { copy } from "@/lib/copy";
 import { cn } from "@/lib/utils";
 
 const statusVariants = cva("flex items-start gap-3 rounded-lg border px-4 py-3 text-sm", {
@@ -39,7 +40,7 @@ export function StatusMessage({
   title,
   children,
   onDismiss,
-  dismissLabel = "Dismiss",
+  dismissLabel = copy.status.dismiss,
   ...props
 }: StatusMessageProps) {
   const Icon = iconMap[tone ?? "neutral"];

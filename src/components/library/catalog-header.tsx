@@ -1,8 +1,9 @@
 "use client";
 
-import { Menu, RefreshCw, Search } from "lucide-react";
+import { RefreshCw, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { copy } from "@/lib/copy";
 import { cn } from "@/lib/utils";
 
 type CatalogHeaderProps = {
@@ -10,31 +11,12 @@ type CatalogHeaderProps = {
   onSearchChange: (value: string) => void;
   onScan: () => void;
   scanning: boolean;
-  onOpenMobileNav?: () => void;
-  onOpenSettings: () => void;
 };
 
-export function CatalogHeader({
-  search,
-  onSearchChange,
-  onScan,
-  scanning,
-  onOpenMobileNav,
-  onOpenSettings,
-}: CatalogHeaderProps) {
+export function CatalogHeader({ search, onSearchChange, onScan, scanning }: CatalogHeaderProps) {
   return (
-    <div className="sticky top-0 z-20 border-b border-rule bg-paper/85 px-5 py-4 backdrop-blur md:px-8">
-      <div className="flex items-center gap-3">
-        <Button
-          variant="outline"
-          size="icon"
-          onClick={onOpenMobileNav}
-          aria-label="Open navigation menu"
-          className="lg:hidden"
-        >
-          <Menu className="h-4 w-4" aria-hidden="true" />
-        </Button>
-
+    <div className="sticky top-0 z-20 border-b border-rule/80 bg-paper/80 px-4 py-3 backdrop-blur-xl md:px-8">
+      <div className="mx-auto flex w-full max-w-[1600px] items-center gap-2">
         <div className="relative flex-1">
           <Search
             className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-subtle"
@@ -44,34 +26,30 @@ export function CatalogHeader({
             type="search"
             value={search}
             onChange={(event) => onSearchChange(event.target.value)}
-            placeholder="Search title, author, series, or folder..."
-            aria-label="Search library"
-            className="!pl-10"
+            placeholder={copy.library.searchPlaceholder}
+            aria-label={copy.library.searchLabel}
+            className="!h-11 !rounded-full !pl-10"
           />
         </div>
 
         <Button
           onClick={onScan}
           disabled={scanning}
-          aria-label="Scan library"
+          aria-label={copy.library.scanAria}
           className="hidden sm:inline-flex"
         >
           <RefreshCw className={cn("h-4 w-4", scanning && "animate-spin")} aria-hidden="true" />
-          {scanning ? "Scanning..." : "Scan library"}
+          {scanning ? copy.library.scanning : copy.library.scan}
         </Button>
 
         <Button
           onClick={onScan}
           disabled={scanning}
           size="icon"
-          aria-label="Scan library"
+          aria-label={copy.library.scanAria}
           className="sm:hidden"
         >
           <RefreshCw className={cn("h-4 w-4", scanning && "animate-spin")} aria-hidden="true" />
-        </Button>
-
-        <Button variant="outline" onClick={onOpenSettings} className="hidden md:inline-flex">
-          Settings
         </Button>
       </div>
     </div>

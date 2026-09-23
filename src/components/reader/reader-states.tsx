@@ -1,6 +1,7 @@
 import type { TtsPhase } from "@/components/reader-tts-controls";
 import { StatusMessage } from "@/components/ui/status-message";
 import { Loader2, Volume2 } from "lucide-react";
+import { copy } from "@/lib/copy";
 import { cn } from "@/lib/utils";
 import type { SaveState } from "@/components/reader/reader-styles";
 
@@ -24,10 +25,10 @@ export function TtsStatusDisplay({
         <>
           <Volume2 className="h-3 w-3 shrink-0 opacity-70" aria-hidden="true" />
           <span className="truncate" title={statusLine ?? ""}>
-            {phase === "playing" && (statusLine ?? "Playing")}
-            {phase === "paused" && (statusLine ?? "Paused")}
-            {phase === "idle" && "Read-aloud"}
-            {phase === "error" && (statusLine ?? "Error")}
+            {phase === "playing" && (statusLine ?? copy.reader.playing)}
+            {phase === "paused" && (statusLine ?? copy.reader.paused)}
+            {phase === "idle" && copy.reader.readAloud}
+            {phase === "error" && (statusLine ?? copy.reader.error)}
           </span>
         </>
       )}
@@ -46,7 +47,7 @@ export function SaveIndicator({ state, onRetry }: { state: SaveState; onRetry: (
         className="rounded-md border border-danger-ink/20 bg-danger-soft px-2.5 py-1 text-[11px] font-medium text-danger-ink hover:bg-danger-soft/80"
         title={state.message}
       >
-        Progress save failed · retry
+        {copy.reader.saveFailed}
       </button>
     );
   }
@@ -60,7 +61,7 @@ export function SaveIndicator({ state, onRetry }: { state: SaveState; onRetry: (
           : "bg-success-soft text-success-ink",
       )}
     >
-      {state.kind === "saving" ? "Saving..." : "Saved"}
+      {state.kind === "saving" ? copy.reader.saving : copy.reader.saved}
     </span>
   );
 }
@@ -79,7 +80,7 @@ export function ReaderMessage({
   tone?: "neutral" | "danger";
 }) {
   return (
-    <main className="grid min-h-screen place-items-center bg-paper px-6 py-16 text-ink">
+    <main className="grid min-h-dvh place-items-center bg-paper px-6 py-16 text-ink">
       <div className="w-full max-w-md space-y-4 text-center">
         <StatusMessage
           tone={tone === "danger" ? "danger" : "neutral"}
@@ -99,7 +100,7 @@ export function ReaderMessage({
 
 export function ReaderLoadingShell({ message }: { message: string }) {
   return (
-    <main className="grid min-h-screen place-items-center bg-paper text-ink">
+    <main className="grid min-h-dvh place-items-center bg-paper text-ink">
       <div className="flex items-center gap-3 rounded-lg border border-rule bg-paper-raised px-5 py-4 text-sm text-ink-soft shadow-paper">
         <span className="inline-block h-2 w-2 animate-pulse-soft rounded-full bg-accent" />
         {message}

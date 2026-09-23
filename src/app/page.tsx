@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { LibraryHome } from "@/components/library-home";
+import { copy } from "@/lib/copy";
 
 export const metadata: Metadata = {
-  title: "Your library · Libris",
-  description: "Browse and read EPUBs from your Cloud Storage library.",
+  title: copy.meta.homeTitle,
+  description: copy.meta.homeDescription,
 };
 
 export default function Home() {

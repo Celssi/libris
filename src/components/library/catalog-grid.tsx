@@ -46,7 +46,7 @@ export const CatalogGrid = memo(function CatalogGrid({
   }
 
   return (
-    <div className="grid items-start gap-4 [grid-template-columns:repeat(auto-fill,minmax(190px,1fr))] xl:[grid-template-columns:repeat(auto-fill,minmax(210px,1fr))]">
+    <div className="grid items-start gap-x-4 gap-y-6 [grid-template-columns:repeat(auto-fill,minmax(148px,1fr))] sm:[grid-template-columns:repeat(auto-fill,minmax(168px,1fr))] xl:[grid-template-columns:repeat(auto-fill,minmax(188px,1fr))]">
       {books.map((book) => (
         <BookCard
           key={book.id}

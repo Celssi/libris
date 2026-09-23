@@ -21,7 +21,8 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
   const [{ id }, json] = await Promise.all([context.params, request.json()]);
   const input = bodySchema.parse(json);
   const current = await getProgress(id);
-  const percentage = input.percentage !== undefined ? input.percentage : (current?.percentage ?? null);
+  const percentage =
+    input.percentage !== undefined ? input.percentage : (current?.percentage ?? null);
   const progress = await upsertProgress(id, input.cfi, percentage);
   return Response.json({ progress });
 }

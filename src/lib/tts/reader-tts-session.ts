@@ -8,6 +8,7 @@ import {
   synthesizeToBlob,
   type KokoroLoadProgress,
 } from "@/lib/tts/kokoro-engine";
+import { copy } from "@/lib/copy";
 import { cancelWebSpeech, speakWebSpeech } from "@/lib/tts/web-speech";
 
 export type TtsEngineMode = "kokoro" | "webspeech";
@@ -66,7 +67,7 @@ async function advancePage(
   try {
     await rendition.next();
   } catch {
-    onStatus?.({ phase: "ready", message: "End of book" });
+    onStatus?.({ phase: "ready", message: copy.tts.endOfBook });
     return null;
   }
   await waitForRelocated(rendition, signal);
@@ -99,12 +100,12 @@ export async function runReaderTtsSession(options: ReaderTtsSessionOptions): Pro
   let kokoro: Awaited<ReturnType<typeof loadKokoroModel>> | null = null;
 
   if (engine === "kokoro") {
-    onStatus?.({ phase: "loading", message: "Loading Kokoro model…" });
+    onStatus?.({ phase: "loading", message: copy.tts.loadingModel });
     try {
       kokoro = await loadKokoroModel(onLoadProgress);
       onStatus?.({ phase: "ready" });
     } catch (e) {
-      const msg = e instanceof Error ? e.message : "Failed to load Kokoro";
+      const msg = e instanceof Error ? e.message : copy.tts.loadFailed;
       onStatus?.({ phase: "error", message: msg });
       throw e;
     }
@@ -178,7 +179,7 @@ async function runKokoroPipelined(options: {
 
   while (shouldContinue() && !signal.aborted) {
     if (++turns > maxTurns) {
-      onStatus?.({ phase: "error", message: "TTS stopped: too many page turns" });
+      onStatus?.({ phase: "error", message: copy.tts.tooManyTurns });
       break;
     }
     await waitWhilePaused?.();
@@ -228,7 +229,10 @@ async function runKokoroPipelined(options: {
       await playAudioBlob(currentBlob, signal);
     } catch (e) {
       if (signal.aborted || (e instanceof DOMException && e.name === "AbortError")) break;
-      onStatus?.({ phase: "error", message: e instanceof Error ? e.message : "Playback failed" });
+      onStatus?.({
+        phase: "error",
+        message: e instanceof Error ? e.message : copy.tts.playbackFailed,
+      });
       throw e;
     }
 
@@ -267,7 +271,7 @@ async function runWebSpeechSequential(options: {
 
   while (shouldContinue() && !signal.aborted) {
     if (++turns > maxTurns) {
-      onStatus?.({ phase: "error", message: "TTS stopped: too many page turns" });
+      onStatus?.({ phase: "error", message: copy.tts.tooManyTurns });
       break;
     }
     await waitWhilePaused?.();
@@ -287,7 +291,10 @@ async function runWebSpeechSequential(options: {
       await speakWebSpeech(chunk.text, { lang: speechLang, rate: speed });
     } catch (e) {
       if (signal.aborted || (e instanceof DOMException && e.name === "AbortError")) break;
-      onStatus?.({ phase: "error", message: e instanceof Error ? e.message : "Playback failed" });
+      onStatus?.({
+        phase: "error",
+        message: e instanceof Error ? e.message : copy.tts.playbackFailed,
+      });
       throw e;
     }
 

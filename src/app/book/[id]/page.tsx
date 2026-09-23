@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { BookReader } from "@/components/book-reader";
+import { copy } from "@/lib/copy";
 
 type BookPageProps = {
   params: Promise<{ id: string }>;
@@ -7,8 +8,8 @@ type BookPageProps = {
 
 export async function generateMetadata(): Promise<Metadata> {
   return {
-    title: "Reader · Libris",
-    description: "Read an EPUB from your library.",
+    title: copy.meta.readerTitle,
+    description: copy.meta.readerDescription,
   };
 }
 

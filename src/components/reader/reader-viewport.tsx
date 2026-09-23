@@ -13,6 +13,7 @@ import {
   subscribeDesktop,
   tocTheme,
 } from "@/components/reader/reader-styles";
+import { copy } from "@/lib/copy";
 import type { ReaderFontFamily, ReaderTheme } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useSyncExternalStore } from "react";
@@ -20,7 +21,9 @@ import { useSyncExternalStore } from "react";
 const ReactReader = dynamic(() => import("react-reader").then((module) => module.ReactReader), {
   ssr: false,
   loading: () => (
-    <div className="grid h-full place-items-center text-sm text-ink-muted">Preparing reader...</div>
+    <div className="grid h-full place-items-center text-sm text-ink-muted">
+      {copy.reader.preparing}
+    </div>
   ),
 });
 
@@ -70,10 +73,10 @@ export function ReaderViewport({
       },
       reader: {
         ...baseReaderStyles.reader,
-        left: isDesktop ? 24 : 20,
-        right: isDesktop ? 24 : 20,
-        top: isDesktop ? 50 : 24,
-        bottom: isDesktop ? 20 : 16,
+        left: isDesktop ? 24 : 8,
+        right: isDesktop ? 24 : 8,
+        top: isDesktop ? 50 : 12,
+        bottom: isDesktop ? 20 : 8,
       },
       tocArea: {
         ...baseReaderStyles.tocArea,

@@ -1,3 +1,4 @@
+import { copy } from "@/lib/copy";
 import { ALLOWED_EMAILS } from "@/lib/firebase";
 import { verifyIdToken } from "@/lib/firebase-admin";
 
@@ -6,7 +7,7 @@ export async function requireAllowedUser(request: Request) {
   const token = header?.startsWith("Bearer ") ? header.slice(7) : null;
   if (!token) {
     return {
-      error: Response.json({ error: "Sign-in required." }, { status: 401 }),
+      error: Response.json({ error: copy.api.signInRequired }, { status: 401 }),
     };
   }
 
@@ -15,13 +16,13 @@ export async function requireAllowedUser(request: Request) {
     const email = decoded.email ?? "";
     if (!email || !ALLOWED_EMAILS.includes(email)) {
       return {
-        error: Response.json({ error: "Not authorized." }, { status: 403 }),
+        error: Response.json({ error: copy.api.notAuthorized }, { status: 403 }),
       };
     }
     return { uid: decoded.uid, email };
   } catch {
     return {
-      error: Response.json({ error: "Invalid session." }, { status: 401 }),
+      error: Response.json({ error: copy.api.invalidSession }, { status: 401 }),
     };
   }
 }

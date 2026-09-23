@@ -15,6 +15,7 @@ import {
 import { cancelReaderTtsPlayback, runReaderTtsSession } from "@/lib/tts/reader-tts-session";
 import { speechLangFromBookLanguage } from "@/lib/tts/speech-lang";
 import { pauseKokoroPlayback, resumeKokoroPlayback } from "@/lib/tts/kokoro-engine";
+import { copy } from "@/lib/copy";
 import {
   defaultVoiceForLanguage,
   isKokoroVoiceId,
@@ -102,7 +103,7 @@ export function ReaderTtsControls({
     if (phase === "playing") {
       pausedRef.current = true;
       pauseKokoroPlayback();
-      updateStatus("paused", "Paused");
+      updateStatus("paused", copy.reader.paused);
     } else {
       pausedRef.current = false;
       resumeKokoroPlayback();
@@ -114,7 +115,7 @@ export function ReaderTtsControls({
   const play = useCallback(async () => {
     const rendition = renditionRef.current;
     if (!rendition || !location) {
-      updateStatus("error", "Open a page first, then start TTS.");
+      updateStatus("error", copy.tts.needPage);
       return;
     }
 
@@ -149,7 +150,7 @@ export function ReaderTtsControls({
           } else if (s.phase === "ready") {
             updateStatus("playing", s.message ?? null);
           } else if (s.phase === "synthesizing") {
-            updateStatus("playing", "Synthesizing…");
+            updateStatus("playing", copy.tts.synthesizing);
           } else if (s.phase === "playing") {
             updateStatus("playing", null);
           } else if (s.phase === "error") {
@@ -163,7 +164,7 @@ export function ReaderTtsControls({
       if (aborted) {
         updateStatus("idle", null);
       } else {
-        updateStatus("error", e instanceof Error ? e.message : "TTS failed");
+        updateStatus("error", e instanceof Error ? e.message : copy.tts.failed);
       }
     } finally {
       onTtsActiveChange?.(false);
@@ -194,7 +195,7 @@ export function ReaderTtsControls({
         disabled={busy}
       >
         <SelectTrigger className="h-8 w-[132px] border-rule bg-paper text-[11px] text-ink-soft">
-          <SelectValue placeholder="Voice" />
+          <SelectValue placeholder={copy.tts.voice} />
         </SelectTrigger>
         <SelectContent>
           {KOKORO_VOICE_OPTIONS.map((id) => (
@@ -207,7 +208,7 @@ export function ReaderTtsControls({
 
       <Select value={String(speed)} onValueChange={(v) => setSpeed(Number(v))} disabled={busy}>
         <SelectTrigger className="h-8 w-[88px] border-rule bg-paper text-[11px] text-ink-soft">
-          <SelectValue placeholder="Speed" />
+          <SelectValue placeholder={copy.tts.speed} />
         </SelectTrigger>
         <SelectContent>
           <SelectItem value="0.75">0.75×</SelectItem>
@@ -224,12 +225,12 @@ export function ReaderTtsControls({
           size="sm"
           variant="secondary"
           className="h-8 gap-1 px-2 sm:px-2.5 text-[11px]"
-          aria-label="Play read-aloud"
+          aria-label={copy.tts.playAria}
           disabled={!location || phase === "loading"}
           onClick={() => void play()}
         >
           <Play className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          <span className="hidden sm:inline">Play</span>
+          <span className="hidden sm:inline">{copy.tts.play}</span>
         </Button>
 
         <Button
@@ -237,19 +238,19 @@ export function ReaderTtsControls({
           size="sm"
           variant="outline"
           className="h-8 gap-1 px-2 sm:px-2.5 text-[11px]"
-          aria-label={phase === "paused" ? "Resume" : "Pause"}
+          aria-label={phase === "paused" ? copy.tts.resume : copy.tts.pause}
           disabled={!canPause}
           onClick={togglePause}
         >
           {phase === "paused" ? (
             <>
               <Play className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span className="hidden sm:inline">Resume</span>
+              <span className="hidden sm:inline">{copy.tts.resume}</span>
             </>
           ) : (
             <>
               <Pause className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span className="hidden sm:inline">Pause</span>
+              <span className="hidden sm:inline">{copy.tts.pause}</span>
             </>
           )}
         </Button>
@@ -259,12 +260,12 @@ export function ReaderTtsControls({
           size="sm"
           variant="outline"
           className="h-8 gap-1 px-2 sm:px-2.5 text-[11px]"
-          aria-label="Stop"
+          aria-label={copy.tts.stop}
           disabled={phase === "idle"}
           onClick={stop}
         >
           <Square className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          <span className="hidden sm:inline">Stop</span>
+          <span className="hidden sm:inline">{copy.tts.stop}</span>
         </Button>
       </div>
     </div>

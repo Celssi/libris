@@ -5,17 +5,15 @@ import path from "node:path";
 import { extractEpubCover } from "@/lib/catalog/extractEpubCover";
 import { extractEpubMetadata } from "@/lib/catalog/extractEpubMetadata";
 import { parseFilenameFallback } from "@/lib/catalog/filenameFallback";
-import {
-  deleteBook,
-  listBookRecords,
-  updateBookMetadata,
-  upsertBook,
-} from "@/lib/db";
+import { deleteBook, listBookRecords, updateBookMetadata, upsertBook } from "@/lib/db";
 import { downloadBookToFile, listEpubObjects, saveCoverObject } from "@/lib/storage";
 import type { ScanSummary } from "@/lib/types";
 
 function makeBookId(objectName: string) {
-  return crypto.createHash("sha1").update(objectName.replaceAll("\\", "/").toLowerCase()).digest("hex");
+  return crypto
+    .createHash("sha1")
+    .update(objectName.replaceAll("\\", "/").toLowerCase())
+    .digest("hex");
 }
 
 export async function scanLibrary(): Promise<ScanSummary> {

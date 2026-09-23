@@ -1,4 +1,5 @@
 import { requireAllowedUser } from "@/lib/apiAuth";
+import { copy } from "@/lib/copy";
 import { getBookById } from "@/lib/db";
 import { extractIsbnCandidates } from "@/lib/catalog/lookup-utils";
 import { sanitizeBlurb, looksEnglish } from "@/lib/catalog/sanitize-blurb";
@@ -80,7 +81,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
   const book = await getBookById(id);
 
   if (!book) {
-    return Response.json({ error: "Book not found." }, { status: 404 });
+    return Response.json({ error: copy.api.bookNotFound }, { status: 404 });
   }
 
   const isbnCandidates = extractIsbnCandidates(book.identifier);
@@ -102,10 +103,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
   }
 
   if (!blurb && !google.rating) {
-    return Response.json(
-      { error: "No blurb or Google Books score found for this book yet." },
-      { status: 404 },
-    );
+    return Response.json({ error: copy.api.noBlurb }, { status: 404 });
   }
 
   const openLibraryRating = openLibraryWorkKey

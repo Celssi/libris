@@ -1,16 +1,18 @@
 import type { MetadataRoute } from "next";
+import { copy } from "@/lib/copy";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Libris — EPUB library",
-    short_name: "Libris",
-    description: "A cozy library and reader for your EPUB books.",
+    name: copy.meta.manifestName,
+    short_name: copy.brand.name,
+    description: copy.meta.manifestDescription,
     start_url: "/",
     display: "standalone",
     display_override: ["standalone", "browser"],
-    background_color: "#F9F8E6",
-    theme_color: "#F9F8E6",
+    background_color: "#f4efe7",
+    theme_color: "#f4efe7",
     orientation: "any",
+    lang: "fi",
     icons: [
       {
         src: "/icons/icon-192.png",

@@ -105,7 +105,7 @@ export function BookCover({
   return (
     <div
       className={cn(
-        "relative flex aspect-[2/3] w-full flex-col justify-between overflow-hidden rounded-md p-3 shadow-[0_6px_18px_-10px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.08)]",
+        "relative flex aspect-[2/3] w-full flex-col justify-between overflow-hidden rounded-2xl p-3 shadow-[0_10px_24px_-12px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.08)]",
         "font-display",
         className,
       )}

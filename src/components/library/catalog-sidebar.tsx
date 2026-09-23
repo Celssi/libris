@@ -1,6 +1,7 @@
 "use client";
 
-import { BookMarked, Library, LogOut, Settings as SettingsIcon, Sparkles } from "lucide-react";
+import { BookMarked, Library, LogOut, Settings as SettingsIcon } from "lucide-react";
+import { copy } from "@/lib/copy";
 import { cn } from "@/lib/utils";
 import type { NavSection } from "./types";
 
@@ -17,26 +18,10 @@ const navItems: Array<{
   id: NavSection;
   label: string;
   icon: typeof Library;
-  description: string;
 }> = [
-  {
-    id: "catalog",
-    label: "Catalog",
-    icon: Library,
-    description: "All indexed books",
-  },
-  {
-    id: "continue",
-    label: "Continue reading",
-    icon: BookMarked,
-    description: "Books with progress",
-  },
-  {
-    id: "settings",
-    label: "Settings",
-    icon: SettingsIcon,
-    description: "Library source",
-  },
+  { id: "catalog", label: copy.nav.catalog, icon: Library },
+  { id: "continue", label: copy.nav.continue, icon: BookMarked },
+  { id: "settings", label: copy.nav.settings, icon: SettingsIcon },
 ];
 
 export function CatalogSidebar({
@@ -50,24 +35,23 @@ export function CatalogSidebar({
   return (
     <aside
       className={cn(
-        "w-[280px] shrink-0 flex-col border-r border-rule bg-paper-raised/70",
+        "w-[260px] shrink-0 flex-col border-r border-rule bg-paper-raised/60",
         className ?? "hidden lg:flex",
       )}
     >
-      <div className="flex items-center gap-3 px-6 py-6">
-        <div className="grid h-9 w-9 place-items-center rounded-md bg-accent text-white shadow-paper">
-          <Sparkles className="h-4 w-4" aria-hidden="true" />
+      <div className="flex items-center gap-3 px-6 py-7">
+        <div className="grid h-10 w-10 place-items-center rounded-2xl bg-accent text-white shadow-paper">
+          <span className="font-display text-lg leading-none">L</span>
         </div>
         <div className="leading-tight">
-          <p className="font-display text-base font-semibold tracking-tight text-ink">Libris</p>
-          <p className="text-xs text-ink-muted">EPUB library</p>
+          <p className="font-display text-lg font-semibold tracking-tight text-ink">
+            {copy.brand.name}
+          </p>
+          <p className="text-xs text-ink-muted">{copy.brand.tagline}</p>
         </div>
       </div>
 
-      <nav className="px-3" aria-label="Primary">
-        <p className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
-          Browse
-        </p>
+      <nav className="px-3" aria-label={copy.nav.primary}>
         <ul className="space-y-1">
           {navItems.map((item) => {
             const isActive = active === item.id;
@@ -81,7 +65,7 @@ export function CatalogSidebar({
                   onClick={() => onNavigate(item.id)}
                   aria-current={isActive ? "page" : undefined}
                   className={cn(
-                    "group flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm transition-colors",
+                    "group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition-colors",
                     isActive
                       ? "bg-accent-soft text-accent-ink"
                       : "text-ink-soft hover:bg-paper-sunk hover:text-ink",
@@ -115,9 +99,7 @@ export function CatalogSidebar({
       </nav>
 
       <div className="mt-auto space-y-3 p-6">
-        <p className="text-[11px] leading-relaxed text-ink-subtle">
-          Books are stored in Cloud Storage. Scan after you add new EPUB files.
-        </p>
+        <p className="text-[11px] leading-relaxed text-ink-subtle">{copy.nav.sidebarNote}</p>
         {onSignOut ? (
           <button
             type="button"
@@ -125,7 +107,7 @@ export function CatalogSidebar({
             className="inline-flex min-h-9 items-center gap-2 text-sm font-medium text-ink-soft hover:text-ink"
           >
             <LogOut className="h-4 w-4" aria-hidden="true" />
-            Sign out
+            {copy.auth.signOut}
           </button>
         ) : null}
       </div>

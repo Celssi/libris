@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useRef, type ReactNode } from "react";
+import { copy } from "@/lib/copy";
 
 type ModalDialogProps = {
   open: boolean;
@@ -45,7 +46,7 @@ export function ModalDialog({
       <button
         type="button"
         className="absolute inset-0 cursor-default bg-transparent"
-        aria-label="Close dialog"
+        aria-label={copy.dialog.close}
         onClick={onClose}
       />
       <div className="relative z-10">{children}</div>

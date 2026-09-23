@@ -1,4 +1,5 @@
 import { requireAllowedUser } from "@/lib/apiAuth";
+import { copy } from "@/lib/copy";
 import { getBookById } from "@/lib/db";
 import { openBookWebStream } from "@/lib/storage";
 
@@ -10,7 +11,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
   const book = await getBookById(id);
 
   if (!book) {
-    return Response.json({ error: "Book not found." }, { status: 404 });
+    return Response.json({ error: copy.api.bookNotFound }, { status: 404 });
   }
 
   try {
@@ -23,6 +24,6 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
       },
     });
   } catch {
-    return Response.json({ error: "Unable to read EPUB file." }, { status: 500 });
+    return Response.json({ error: copy.api.unableToReadEpub }, { status: 500 });
   }
 }

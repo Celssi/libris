@@ -8,7 +8,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 
 # Libris – agent rules
 
-- English UI copy; keep tone clear and practical.
+- Finnish UI copy; keep tone clear and practical.
 - Stack: Next.js 16 (App Router), React 19, Tailwind, Firebase Auth/Firestore, Cloud Storage.
 - Vertex is unused. Cloud Run and Firestore in `europe-north1`. GCP project `celssi`.
 - Only `lauri.mukkala.fi@gmail.com` may sign in.

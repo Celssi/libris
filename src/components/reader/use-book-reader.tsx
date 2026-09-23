@@ -14,6 +14,7 @@ import type { Book, LoadState, SaveState } from "@/components/reader/reader-styl
 import { useBookmarks } from "@/hooks/use-bookmarks";
 import type { ReaderFontFamily, ReaderTheme } from "@/lib/types";
 import { apiFetch } from "@/lib/api";
+import { copy } from "@/lib/copy";
 import { cn } from "@/lib/utils";
 
 function useBookReader(id: string) {
@@ -232,19 +233,19 @@ export function BookReaderShell({ id }: { id: string }) {
   const reader = useBookReader(id);
 
   if (reader.loadState.kind === "loading") {
-    return <ReaderLoadingShell message="Loading reader..." />;
+    return <ReaderLoadingShell message={copy.reader.loading} />;
   }
 
   if (reader.loadState.kind === "not-found") {
     return (
       <ReaderMessage
-        title="Book not found"
-        description="The book you tried to open is no longer in your library. It may have been removed or renamed. Re-scan your library to rebuild the catalog."
+        title={copy.reader.notFoundTitle}
+        description={copy.reader.notFoundLead}
         primaryAction={
           <Button asChild>
             <Link href="/">
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-              Back to library
+              {copy.reader.backToLibrary}
             </Link>
           </Button>
         }
@@ -255,13 +256,15 @@ export function BookReaderShell({ id }: { id: string }) {
   if (reader.loadState.kind === "error") {
     return (
       <ReaderMessage
-        title="Could not open this book"
+        title={copy.reader.openFailed}
         description={reader.loadState.message}
         tone="danger"
-        primaryAction={<Button onClick={() => void reader.loadBook()}>Try again</Button>}
+        primaryAction={
+          <Button onClick={() => void reader.loadBook()}>{copy.reader.tryAgain}</Button>
+        }
         secondaryAction={
           <Button asChild variant="outline">
-            <Link href="/">Back</Link>
+            <Link href="/">{copy.reader.back}</Link>
           </Button>
         }
       />
@@ -269,7 +272,7 @@ export function BookReaderShell({ id }: { id: string }) {
   }
 
   if (!reader.readerData) {
-    return <ReaderLoadingShell message="Preparing reader..." />;
+    return <ReaderLoadingShell message={copy.reader.preparing} />;
   }
 
   const { book } = reader.loadState;
@@ -277,7 +280,7 @@ export function BookReaderShell({ id }: { id: string }) {
   return (
     <main
       className={cn(
-        "flex min-h-screen flex-col transition-colors duration-200",
+        "flex min-h-dvh flex-col transition-colors duration-200",
         pageThemeClass[reader.ui.readerTheme],
       )}
     >

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthContext";
+import { copy } from "@/lib/copy";
 
 export function LoginPage() {
   const { signInWithGoogle } = useAuth();
@@ -15,33 +16,43 @@ export function LoginPage() {
     try {
       await signInWithGoogle();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Sign-in failed. Try again.");
+      setError(err instanceof Error ? err.message : copy.auth.signInFailed);
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <main className="grid min-h-screen place-items-center bg-paper px-4 text-ink">
-      <div className="w-full max-w-sm space-y-6 rounded-xl border border-rule bg-paper-raised p-8 shadow-paper">
-        <div className="space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-ink-subtle">
-            Libris
+    <main className="relative grid min-h-dvh place-items-center overflow-hidden bg-paper px-4 text-ink">
+      <div
+        className="pointer-events-none absolute inset-0 opacity-80"
+        style={{
+          background:
+            "radial-gradient(circle at 20% 15%, #f8e4d3 0%, transparent 42%), radial-gradient(circle at 85% 80%, #ebe3d6 0%, transparent 40%)",
+        }}
+      />
+      <div className="relative w-full max-w-sm space-y-8 rounded-3xl border border-rule bg-paper-raised/90 p-8 shadow-raised backdrop-blur">
+        <div className="space-y-3">
+          <div className="grid h-12 w-12 place-items-center rounded-2xl bg-accent text-white shadow-paper">
+            <span className="font-display text-2xl leading-none">L</span>
+          </div>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-subtle">
+            {copy.brand.name}
           </p>
-          <h1 className="font-display text-3xl font-semibold tracking-tight">Your library</h1>
-          <p className="text-sm text-ink-muted">
-            Sign in with Google to browse and read your EPUB collection.
-          </p>
+          <h1 className="font-display text-3xl font-semibold tracking-tight">
+            {copy.auth.heading}
+          </h1>
+          <p className="text-sm leading-relaxed text-ink-muted">{copy.auth.lead}</p>
         </div>
 
         {error ? (
-          <p className="rounded-md border border-rule bg-paper-sunk px-3 py-2 text-sm text-ink-soft">
+          <p className="rounded-xl border border-rule bg-paper-sunk px-3 py-2 text-sm text-ink-soft">
             {error}
           </p>
         ) : null}
 
-        <Button className="w-full" onClick={() => void handleSignIn()} disabled={loading}>
-          {loading ? "Signing in..." : "Sign in with Google"}
+        <Button className="w-full" size="lg" onClick={() => void handleSignIn()} disabled={loading}>
+          {loading ? copy.auth.signingIn : copy.auth.signIn}
         </Button>
       </div>
     </main>

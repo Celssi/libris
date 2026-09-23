@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { requireAllowedUser } from "@/lib/apiAuth";
+import { copy } from "@/lib/copy";
 import { createBookmark, getBookById, listBookmarks } from "@/lib/db";
 
 const createSchema = z.object({
@@ -13,7 +14,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
   const { id } = await context.params;
   const book = await getBookById(id);
   if (!book) {
-    return Response.json({ error: "Book not found." }, { status: 404 });
+    return Response.json({ error: copy.api.bookNotFound }, { status: 404 });
   }
   return Response.json({ bookmarks: await listBookmarks(id) });
 }
@@ -24,7 +25,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const { id } = await context.params;
   const book = await getBookById(id);
   if (!book) {
-    return Response.json({ error: "Book not found." }, { status: 404 });
+    return Response.json({ error: copy.api.bookNotFound }, { status: 404 });
   }
 
   let json: unknown;

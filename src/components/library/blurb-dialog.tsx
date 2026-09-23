@@ -4,6 +4,7 @@ import { ExternalLink, Star } from "lucide-react";
 import { ModalDialog } from "@/components/library/modal-dialog";
 import { StatusMessage } from "@/components/ui/status-message";
 import type { CatalogBook } from "@/components/library/types";
+import { aboutBookAria, copy, ratingCountLabel } from "@/lib/copy";
 
 type BlurbDialogProps = {
   book: CatalogBook;
@@ -43,22 +44,22 @@ export function BlurbDialog({
   onClose,
 }: BlurbDialogProps) {
   return (
-    <ModalDialog open aria-label={`About ${displayTitle}`} onClose={onClose}>
+    <ModalDialog open aria-label={aboutBookAria(displayTitle)} onClose={onClose}>
       <div
-        className="relative w-full max-w-3xl overflow-hidden rounded-2xl border border-rule bg-paper-raised shadow-raised"
+        className="relative w-full max-w-3xl overflow-hidden rounded-3xl border border-rule bg-paper-raised shadow-raised"
         onMouseDown={(event) => event.stopPropagation()}
       >
         <button
           type="button"
-          className="absolute right-4 top-4 z-10 rounded-md border border-rule-strong bg-paper px-3 py-1.5 text-sm font-medium text-ink-soft hover:bg-paper-sunk hover:text-ink"
+          className="absolute right-4 top-4 z-10 rounded-full border border-rule-strong bg-paper px-3 py-1.5 text-sm font-medium text-ink-soft hover:bg-paper-sunk hover:text-ink"
           onClick={onClose}
         >
-          Close
+          {copy.dialog.close}
         </button>
         <div className="flex max-h-[78vh] flex-col">
           <div className="border-b border-rule px-6 pb-4 pt-6 pr-24">
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-ink-subtle">
-              Book details
+              {copy.details.title}
             </p>
             <h2 className="mt-1 font-display text-3xl font-semibold leading-tight text-ink">
               {displayTitle}
@@ -69,17 +70,17 @@ export function BlurbDialog({
           <div className="space-y-6 overflow-y-auto px-6 py-5">
             {loadingBookId === book.id ? (
               <div className="rounded-lg border border-rule bg-paper p-4 text-sm text-ink-muted">
-                Fetching blurb and scores...
+                {copy.details.fetching}
               </div>
             ) : error ? (
-              <StatusMessage tone="danger" title="Could not fetch details">
+              <StatusMessage tone="danger" title={copy.details.fetchFailed}>
                 {error}
               </StatusMessage>
             ) : (
               <div className="space-y-8">
                 <div className="rounded-lg border border-rule bg-paper p-4 text-sm text-ink">
                   <p className="text-xs font-semibold uppercase tracking-[0.12em] text-ink-subtle">
-                    Ratings
+                    {copy.details.ratings}
                   </p>
                   {openLibraryRating !== null ? (
                     <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-base text-ink">
@@ -90,7 +91,7 @@ export function BlurbDialog({
                       </span>
                       <span className="text-ink-muted">
                         ({openLibraryRatingsCount ?? 0}{" "}
-                        {openLibraryRatingsCount === 1 ? "rating" : "ratings"} on Open Library)
+                        {ratingCountLabel(openLibraryRatingsCount ?? 0)} Open Libraryssa)
                       </span>
                     </p>
                   ) : googleRating !== null ? (
@@ -101,12 +102,11 @@ export function BlurbDialog({
                         <span className="font-normal text-ink-muted"> / 5</span>
                       </span>
                       <span className="text-ink-muted">
-                        ({googleRatingsCount ?? 0} {googleRatingsCount === 1 ? "rating" : "ratings"}
-                        )
+                        ({googleRatingsCount ?? 0} {ratingCountLabel(googleRatingsCount ?? 0)})
                       </span>
                     </p>
                   ) : (
-                    <p className="mt-2 text-ink-muted">Rating not available for this edition.</p>
+                    <p className="mt-2 text-ink-muted">{copy.details.ratingUnavailable}</p>
                   )}
 
                   {openLibraryWorkKey ? (
@@ -116,7 +116,7 @@ export function BlurbDialog({
                       rel="noreferrer"
                       className="mt-3 flex w-fit items-center gap-1.5 font-medium text-accent-ink underline underline-offset-2"
                     >
-                      Open in Open Library
+                      {copy.details.openLibrary}
                       <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                     </a>
                   ) : null}
@@ -127,7 +127,7 @@ export function BlurbDialog({
                       rel="noreferrer"
                       className="mt-3 flex w-fit items-center gap-1.5 font-medium text-accent-ink underline underline-offset-2"
                     >
-                      Open in Google Books
+                      {copy.details.googleBooks}
                       <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                     </a>
                   ) : null}
@@ -135,7 +135,7 @@ export function BlurbDialog({
 
                 <div className="pt-8">
                   <p className="mb-2 text-xs font-semibold uppercase tracking-[0.12em] text-ink-subtle">
-                    Blurb
+                    {copy.details.blurb}
                   </p>
                   {blurb ? (
                     <div className="space-y-4 text-base leading-8 text-ink">
@@ -144,7 +144,7 @@ export function BlurbDialog({
                       ))}
                     </div>
                   ) : (
-                    <p className="text-sm text-ink-muted">No Open Library blurb found.</p>
+                    <p className="text-sm text-ink-muted">{copy.details.noBlurb}</p>
                   )}
                 </div>
               </div>

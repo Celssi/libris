@@ -5,6 +5,7 @@ import { AuthGate } from "@/components/auth-gate";
 import { PwaRegister } from "@/components/pwa-register";
 import { SplashScreenLinks } from "@/components/splash-screen-links";
 import { AuthProvider } from "@/context/AuthContext";
+import { copy } from "@/lib/copy";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -24,12 +25,12 @@ const fraunces = Fraunces({
 });
 
 export const metadata: Metadata = {
-  title: "Libris · EPUB library",
-  description: "A cozy editorial library and reader for your EPUB books.",
-  applicationName: "Libris",
+  title: copy.meta.appTitle,
+  description: copy.meta.appDescription,
+  applicationName: copy.brand.name,
   appleWebApp: {
     capable: true,
-    title: "Libris",
+    title: copy.brand.name,
     statusBarStyle: "black-translucent",
   },
   icons: {
@@ -42,9 +43,9 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  /** Browser chrome when visiting in-tab; installed PWA uses manifest theme_color. */
-  themeColor: "#8a4b1c",
+  themeColor: "#f4efe7",
   colorScheme: "light",
+  viewportFit: "cover",
 };
 
 export default function RootLayout({
@@ -53,7 +54,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} ${fraunces.variable}`}>
+    <html lang="fi" className={`${geistSans.variable} ${geistMono.variable} ${fraunces.variable}`}>
       <head>
         <SplashScreenLinks />
       </head>
