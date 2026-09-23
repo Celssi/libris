@@ -2,7 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   output: "standalone",
-  serverExternalPackages: ["@google-cloud/storage", "firebase-admin"],
+  serverExternalPackages: ["@google-cloud/storage", "firebase-admin", "unzipper"],
   transpilePackages: [
     "kokoro-js",
     "@huggingface/transformers",
