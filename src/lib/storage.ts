@@ -73,6 +73,18 @@ export async function saveCoverObject(bookId: string, buffer: Buffer, contentTyp
   });
 }
 
+export async function deleteObjectIfExists(objectName: string) {
+  const file = getBooksBucket().file(objectName);
+  const [exists] = await file.exists();
+  if (exists) {
+    await file.delete();
+  }
+}
+
+export async function deleteCoverObject(bookId: string) {
+  await deleteObjectIfExists(`${COVER_OBJECT_PREFIX}${bookId}`);
+}
+
 export async function readCoverObject(bookId: string) {
   const file = getBooksBucket().file(`${COVER_OBJECT_PREFIX}${bookId}`);
   const [exists] = await file.exists();

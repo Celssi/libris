@@ -130,7 +130,10 @@ export function LibraryHome() {
 
             <div className="pt-4 md:pt-6">
               {catalog.catalogLoading ? (
-                <CatalogSkeleton count={catalog.viewMode === "grid" ? 8 : 4} />
+                <CatalogSkeleton
+                  count={catalog.viewMode === "grid" ? 8 : 12}
+                  view={catalog.viewMode}
+                />
               ) : catalog.books.length === 0 ? (
                 <CatalogEmpty
                   reason={emptyReason}
@@ -148,6 +151,8 @@ export function LibraryHome() {
                   readToggleLoadingId={catalog.togglingReadId}
                   onShowInfo={blurb.open}
                   infoLoadingId={blurb.loadingBookId}
+                  onDeleteBooks={catalog.deleteBooks}
+                  deletingBooks={catalog.deletingBooks}
                 />
               )}
             </div>

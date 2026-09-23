@@ -24,15 +24,19 @@ const familyCss: Record<ReaderFontFamily, string> = {
 type ReaderTypographyProps = {
   fontSize: number;
   fontFamily: ReaderFontFamily;
+  bionic: boolean;
   onFontSizeChange: (size: number) => void;
   onFontFamilyChange: (family: ReaderFontFamily) => void;
+  onBionicChange: (enabled: boolean) => void;
 };
 
 export function ReaderTypography({
   fontSize,
   fontFamily,
+  bionic,
   onFontSizeChange,
   onFontFamilyChange,
+  onBionicChange,
 }: ReaderTypographyProps) {
   return (
     <div className="flex flex-wrap items-center gap-1">
@@ -77,6 +81,18 @@ export function ReaderTypography({
             {label}
           </Button>
         ))}
+        <Button
+          type="button"
+          size="sm"
+          variant={bionic ? "secondary" : "ghost"}
+          className="h-8 rounded-full px-1.5 font-serif text-[11px]"
+          aria-pressed={bionic}
+          aria-label={copy.typography.bionic}
+          title={copy.typography.bionic}
+          onClick={() => onBionicChange(!bionic)}
+        >
+          <span className="font-bold">B</span>b
+        </Button>
       </div>
     </div>
   );

@@ -1,8 +1,11 @@
 "use client";
 
-import type { Location, NavItem, Rendition } from "epubjs";
+import type { Contents, Location, NavItem, Rendition } from "epubjs";
+import { Minimize2 } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { applyBionic, clearBionic } from "@/lib/bionic";
+import { Button } from "@/components/ui/button";
 import { ReaderToc } from "@/components/reader/reader-toc";
 import {
   applyEpubTheme,
@@ -19,6 +22,63 @@ import type { ReaderFontFamily, ReaderTheme } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useSyncExternalStore } from "react";
 
+function resizeRendition(rendition: Rendition) {
+  const container = (rendition as Rendition & { manager?: { container?: HTMLElement } }).manager
+    ?.container;
+  const width = container?.clientWidth ?? 0;
+  const height = container?.clientHeight ?? 0;
+  if (width < 1 || height < 1) return;
+  try {
+    rendition.resize(width, height);
+  } catch {
+    /* rendition not ready */
+  }
+}
+
+function attachPageSwipe(rendition: Rendition) {
+  rendition.hooks.content.register((contents: Contents) => {
+    const doc = contents.document;
+    let startX = 0;
+    let startY = 0;
+    let startAt = 0;
+    let tracking = false;
+
+    const onStart = (event: TouchEvent) => {
+      if (event.touches.length !== 1) {
+        tracking = false;
+        return;
+      }
+      const touch = event.touches[0];
+      if (!touch) return;
+      startX = touch.clientX;
+      startY = touch.clientY;
+      startAt = event.timeStamp;
+      tracking = true;
+    };
+
+    const onEnd = (event: TouchEvent) => {
+      if (!tracking) return;
+      tracking = false;
+      const touch = event.changedTouches[0];
+      if (!touch) return;
+      const dx = touch.clientX - startX;
+      const dy = touch.clientY - startY;
+      if (event.timeStamp - startAt > 500) return;
+      if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.25) return;
+      if (dx < 0) void rendition.next();
+      else void rendition.prev();
+    };
+
+    const stop = () => {
+      tracking = false;
+    };
+
+    doc.addEventListener("touchstart", onStart, { passive: true });
+    doc.addEventListener("touchend", onEnd, { passive: true });
+    doc.addEventListener("touchcancel", stop, { passive: true });
+  });
+}
+
 const ReactReader = dynamic(() => import("react-reader").then((module) => module.ReactReader), {
   ssr: false,
   loading: () => (
@@ -33,6 +93,7 @@ type ReaderViewportProps = {
   readerTheme: ReaderTheme;
   fontSize: number;
   fontFamily: ReaderFontFamily;
+  bionic: boolean;
   location: string | null;
   readProgress: number | null;
   renditionRef: React.MutableRefObject<Rendition | null>;
@@ -41,6 +102,8 @@ type ReaderViewportProps = {
   ttsActiveRef: React.MutableRefObject<boolean>;
   stopTtsRef: React.MutableRefObject<(() => void) | null>;
   onLocationChanged: (cfi: string, percentage: number | null) => void;
+  immersive: boolean;
+  onExitFullscreen: () => void;
 };
 
 export function ReaderViewport({
@@ -48,6 +111,7 @@ export function ReaderViewport({
   readerTheme,
   fontSize,
   fontFamily,
+  bionic,
   location,
   readProgress,
   renditionRef,
@@ -56,8 +120,12 @@ export function ReaderViewport({
   ttsActiveRef,
   stopTtsRef,
   onLocationChanged,
+  immersive,
+  onExitFullscreen,
 }: ReaderViewportProps) {
   const isDesktop = useSyncExternalStore(subscribeDesktop, getDesktopSnapshot, () => false);
+  const bionicRef = useRef(bionic);
+  bionicRef.current = bionic;
   const toc = tocTheme[readerTheme];
   const [rendition, setRendition] = useState<Rendition | null>(null);
   const [tocItems, setTocItems] = useState<NavItem[]>([]);
@@ -75,7 +143,7 @@ export function ReaderViewport({
       ...baseReaderStyles,
       readerArea: {
         ...baseReaderStyles.readerArea,
-        maxWidth: isDesktop ? 800 : "100%",
+        maxWidth: isDesktop && !immersive ? 800 : "100%",
         width: "100%",
         marginLeft: "auto",
         marginRight: "auto",
@@ -84,10 +152,10 @@ export function ReaderViewport({
       },
       reader: {
         ...baseReaderStyles.reader,
-        left: isDesktop ? 24 : 8,
-        right: isDesktop ? 24 : 8,
-        top: isDesktop ? 50 : 12,
-        bottom: isDesktop ? 20 : 8,
+        left: immersive ? 12 : isDesktop ? 24 : 8,
+        right: immersive ? 12 : isDesktop ? 24 : 8,
+        top: immersive ? 12 : isDesktop ? 50 : 12,
+        bottom: immersive ? 12 : isDesktop ? 20 : 8,
       },
       tocArea: {
         ...baseReaderStyles.tocArea,
@@ -107,19 +175,42 @@ export function ReaderViewport({
       tocButton: {
         ...baseReaderStyles.tocButton,
         display: isDesktop ? "none" : "block",
+        zIndex: 30,
       },
       tocBackground: {
         ...baseReaderStyles.tocBackground,
         display: isDesktop ? "none" : "block",
       },
     }),
-    [isDesktop, readerTheme, toc],
+    [immersive, isDesktop, readerTheme, toc],
   );
+
+  useEffect(() => {
+    if (!rendition) return;
+    const resize = () => resizeRendition(rendition);
+    const frame = requestAnimationFrame(resize);
+    const timer = window.setTimeout(resize, 280);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
+    };
+  }, [immersive, isDesktop, rendition]);
+
+  useEffect(() => {
+    if (!rendition) return;
+    const pages = rendition.getContents() as unknown as Contents[];
+    const changed = pages.some((page) =>
+      bionic ? applyBionic(page.document) : clearBionic(page.document),
+    );
+    if (!changed) return;
+    const frame = requestAnimationFrame(() => resizeRendition(rendition));
+    return () => cancelAnimationFrame(frame);
+  }, [bionic, rendition]);
 
   return (
     <>
       <div className="relative flex min-h-0 flex-1">
-        {isDesktop && tocItems.length > 0 ? (
+        {isDesktop && !immersive && tocItems.length > 0 ? (
           <ReaderToc
             toc={tocItems}
             currentSpineIndex={currentSpineIndex}
@@ -130,6 +221,18 @@ export function ReaderViewport({
         ) : null}
         <section className="relative flex-1">
           <div className="absolute inset-0">
+            {immersive ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="absolute top-[max(0.75rem,env(safe-area-inset-top))] right-[max(0.75rem,env(safe-area-inset-right))] z-[300] h-9 w-9 rounded-full p-0 shadow-raised"
+                aria-label={copy.reader.exitFullscreen}
+                onClick={onExitFullscreen}
+              >
+                <Minimize2 className="h-4 w-4" aria-hidden="true" />
+              </Button>
+            ) : null}
             <ReactReader
               url={readerData}
               readerStyles={readerStyles}
@@ -146,6 +249,11 @@ export function ReaderViewport({
                   setTocItems(navigation.toc);
                 });
                 applyEpubTheme(rendition, readerTheme, fontSize, fontFamily);
+                attachPageSwipe(rendition);
+                rendition.hooks.content.register((contents: Contents) => {
+                  if (!bionicRef.current || !applyBionic(contents.document)) return;
+                  requestAnimationFrame(() => resizeRendition(rendition));
+                });
                 void rendition.book.ready.then(async () => {
                   const cfi = pendingRestoreCfiRef.current;
                   if (cfi) {
@@ -185,7 +293,7 @@ export function ReaderViewport({
         </section>
       </div>
 
-      {readProgress !== null ? (
+      {readProgress !== null && !immersive ? (
         <footer
           className={cn(
             "border-t px-5 py-2.5 transition-colors duration-200",

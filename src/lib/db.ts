@@ -13,6 +13,7 @@ const DEFAULT_SETTINGS: Omit<AppSettings, "updatedAt"> = {
   readerTheme: "light",
   readerFontSize: 100,
   readerFontFamily: "serif",
+  readerBionic: true,
 };
 
 type BookDoc = {
@@ -69,13 +70,17 @@ export async function getAppSettings(): Promise<AppSettings> {
     readerFontFamily: validFontFamilies.has(data.readerFontFamily)
       ? data.readerFontFamily
       : "serif",
+    readerBionic: data.readerBionic !== false,
     updatedAt: typeof data.updatedAt === "string" ? data.updatedAt : new Date().toISOString(),
   };
 }
 
 export async function updateAppSettings(
   input: Partial<
-    Pick<AppSettings, "themeMode" | "readerTheme" | "readerFontSize" | "readerFontFamily">
+    Pick<
+      AppSettings,
+      "themeMode" | "readerTheme" | "readerFontSize" | "readerFontFamily" | "readerBionic"
+    >
   >,
 ) {
   const current = await getAppSettings();
@@ -84,6 +89,7 @@ export async function updateAppSettings(
     readerTheme: input.readerTheme ?? current.readerTheme,
     readerFontSize: input.readerFontSize ?? current.readerFontSize,
     readerFontFamily: input.readerFontFamily ?? current.readerFontFamily,
+    readerBionic: input.readerBionic ?? current.readerBionic,
     updatedAt: new Date().toISOString(),
   };
 

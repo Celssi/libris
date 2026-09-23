@@ -54,6 +54,7 @@ export const readerEpubOptions = {
   flow: "paginated" as const,
   spread: "none" as const,
   minSpreadWidth: 9_999,
+  ignoreClass: "bionic",
 };
 
 const epubThemeStyles: Record<ReaderTheme, Record<string, Record<string, string>>> = {
@@ -120,6 +121,9 @@ export function applyEpubTheme(
       ...epubThemeStyles[theme].body,
       "font-size": `${size}% !important`,
       "font-family": `${family} !important`,
+    },
+    "b.bionic": {
+      "font-weight": "700 !important",
     },
   };
   rendition.themes.default(styles);

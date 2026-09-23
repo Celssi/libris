@@ -7,6 +7,7 @@ const bodySchema = z.object({
   readerTheme: z.enum(["light", "dark", "sepia"]).optional(),
   readerFontSize: z.number().int().min(80).max(150).optional(),
   readerFontFamily: z.enum(["serif", "sans-serif", "monospace"]).optional(),
+  readerBionic: z.boolean().optional(),
 });
 
 export async function GET(request: Request) {

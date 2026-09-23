@@ -2,7 +2,7 @@
 
 import type { Rendition } from "epubjs";
 import Link from "next/link";
-import { ArrowLeft, BookOpen, SlidersHorizontal } from "lucide-react";
+import { ArrowLeft, BookOpen, Maximize2, SlidersHorizontal } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ReaderBookmarks } from "@/components/reader-bookmarks";
@@ -38,13 +38,17 @@ type ReaderHeaderProps = {
   onThemeChange: (theme: ReaderTheme) => void;
   fontSize: number;
   fontFamily: ReaderFontFamily;
+  bionic: boolean;
   onFontSizeChange: (size: number) => void;
   onFontFamilyChange: (family: ReaderFontFamily) => void;
+  onBionicChange: (enabled: boolean) => void;
   ttsPhase: import("@/components/reader-tts-controls").TtsPhase;
   ttsStatusLine: string | null;
   saveState: import("@/components/reader/reader-styles").SaveState;
   onRetrySave: () => void;
   renditionRef: React.RefObject<Rendition | null>;
+  immersive: boolean;
+  onEnterFullscreen: () => void;
 };
 
 export function ReaderHeader({
@@ -64,13 +68,17 @@ export function ReaderHeader({
   onThemeChange,
   fontSize,
   fontFamily,
+  bionic,
   onFontSizeChange,
   onFontFamilyChange,
+  onBionicChange,
   ttsPhase,
   ttsStatusLine,
   saveState,
   onRetrySave,
   renditionRef,
+  immersive,
+  onEnterFullscreen,
 }: ReaderHeaderProps) {
   const displayTitle = stripReadingOrderPrefix(book.title);
   const [toolsOpen, setToolsOpen] = useState(false);
@@ -121,6 +129,7 @@ export function ReaderHeader({
       className={cn(
         "relative z-10 border-b backdrop-blur-xl transition-colors duration-200",
         headerThemeClass[readerTheme],
+        immersive && "hidden",
       )}
     >
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-5 py-3 md:px-8">
@@ -208,10 +217,22 @@ export function ReaderHeader({
                   <ReaderTypography
                     fontSize={fontSize}
                     fontFamily={fontFamily}
+                    bionic={bionic}
                     onFontSizeChange={onFontSizeChange}
                     onFontFamilyChange={onFontFamilyChange}
+                    onBionicChange={onBionicChange}
                   />
                 </div>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="h-8 w-8 shrink-0 rounded-full p-0"
+                  aria-label={copy.reader.fullscreen}
+                  onClick={onEnterFullscreen}
+                >
+                  <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+                </Button>
                 <Button
                   type="button"
                   size="sm"
@@ -248,8 +269,10 @@ export function ReaderHeader({
                       <ReaderTypography
                         fontSize={fontSize}
                         fontFamily={fontFamily}
+                        bionic={bionic}
                         onFontSizeChange={onFontSizeChange}
                         onFontFamilyChange={onFontFamilyChange}
+                        onBionicChange={onBionicChange}
                       />
                     </div>
                   </div>

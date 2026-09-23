@@ -84,7 +84,7 @@ export function extractNextSpeakableChunk(
 
   let startRange: Range;
   try {
-    startRange = contents.range(startCfi);
+    startRange = contents.range(startCfi, "bionic");
   } catch {
     return null;
   }
@@ -117,7 +117,7 @@ export function extractNextSpeakableChunk(
     const endRange = doc.createRange();
     endRange.setStart(endBoundary.node, endBoundary.offset);
     endRange.collapse(true);
-    const endCfi = contents.cfiFromRange(endRange);
+    const endCfi = contents.cfiFromRange(endRange, "bionic");
     return {
       text,
       startCfi: startCfi,

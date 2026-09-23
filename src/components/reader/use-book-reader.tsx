@@ -70,6 +70,7 @@ function useBookReader(id: string) {
           readerTheme?: string;
           readerFontSize?: number;
           readerFontFamily?: string;
+          readerBionic?: boolean;
         };
         const validThemes = new Set<ReaderTheme>(["light", "dark", "sepia"]);
         const validFonts = new Set<ReaderFontFamily>(["serif", "sans-serif", "monospace"]);
@@ -85,6 +86,9 @@ function useBookReader(id: string) {
             ...(settings.readerFontFamily &&
             validFonts.has(settings.readerFontFamily as ReaderFontFamily)
               ? { readerFontFamily: settings.readerFontFamily as ReaderFontFamily }
+              : {}),
+            ...(typeof settings.readerBionic === "boolean"
+              ? { readerBionic: settings.readerBionic }
               : {}),
           },
         });
@@ -178,6 +182,15 @@ function useBookReader(id: string) {
     [ui.readerTheme, ui.fontFamily],
   );
 
+  const changeBionic = useCallback((enabled: boolean) => {
+    dispatch({ type: "setBionic", enabled });
+    void apiFetch("/api/library/settings", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ readerBionic: enabled }),
+    });
+  }, []);
+
   const changeFontFamily = useCallback(
     (family: ReaderFontFamily) => {
       dispatch({ type: "setFontFamily", family });
@@ -224,6 +237,7 @@ function useBookReader(id: string) {
     changeReaderTheme,
     changeFontSize,
     changeFontFamily,
+    changeBionic,
     onLocationChanged,
     saveProgress,
   };
@@ -231,6 +245,44 @@ function useBookReader(id: string) {
 
 export function BookReaderShell({ id }: { id: string }) {
   const reader = useBookReader(id);
+  const rootRef = useRef<HTMLElement>(null);
+  const [immersive, setImmersive] = useState(false);
+  const nativeFullscreen = useRef(false);
+
+  const exitFullscreen = useCallback(() => {
+    setImmersive(false);
+    nativeFullscreen.current = false;
+    if (document.fullscreenElement) {
+      void document.exitFullscreen().catch(() => {
+        /* already left fullscreen */
+      });
+    }
+  }, []);
+
+  const enterFullscreen = useCallback(() => {
+    setImmersive(true);
+    const root = rootRef.current;
+    if (!root?.requestFullscreen) return;
+    void root
+      .requestFullscreen()
+      .then(() => {
+        nativeFullscreen.current = true;
+      })
+      .catch(() => {
+        nativeFullscreen.current = false;
+      });
+  }, []);
+
+  useEffect(() => {
+    const onChange = () => {
+      if (nativeFullscreen.current && !document.fullscreenElement) {
+        nativeFullscreen.current = false;
+        setImmersive(false);
+      }
+    };
+    document.addEventListener("fullscreenchange", onChange);
+    return () => document.removeEventListener("fullscreenchange", onChange);
+  }, []);
 
   if (reader.loadState.kind === "loading") {
     return <ReaderLoadingShell message={copy.reader.loading} />;
@@ -279,10 +331,22 @@ export function BookReaderShell({ id }: { id: string }) {
 
   return (
     <main
+      ref={rootRef}
       className={cn(
         "flex min-h-dvh flex-col transition-colors duration-200",
         pageThemeClass[reader.ui.readerTheme],
+        immersive && "fixed inset-0 z-40 h-dvh min-h-0",
       )}
+      style={
+        immersive
+          ? {
+              paddingTop: "env(safe-area-inset-top)",
+              paddingRight: "env(safe-area-inset-right)",
+              paddingBottom: "env(safe-area-inset-bottom)",
+              paddingLeft: "env(safe-area-inset-left)",
+            }
+          : undefined
+      }
     >
       <ReaderHeader
         book={book}
@@ -306,19 +370,24 @@ export function BookReaderShell({ id }: { id: string }) {
         onThemeChange={reader.changeReaderTheme}
         fontSize={reader.ui.fontSize}
         fontFamily={reader.ui.fontFamily}
+        bionic={reader.ui.bionic}
         onFontSizeChange={reader.changeFontSize}
         onFontFamilyChange={reader.changeFontFamily}
+        onBionicChange={reader.changeBionic}
         ttsPhase={reader.ui.ttsPhase}
         ttsStatusLine={reader.ui.ttsStatusLine}
         saveState={reader.saveState}
         onRetrySave={() => reader.location && void reader.saveProgress(reader.location)}
         renditionRef={reader.renditionRef}
+        immersive={immersive}
+        onEnterFullscreen={enterFullscreen}
       />
       <ReaderViewport
         readerData={reader.readerData}
         readerTheme={reader.ui.readerTheme}
         fontSize={reader.ui.fontSize}
         fontFamily={reader.ui.fontFamily}
+        bionic={reader.ui.bionic}
         location={reader.location}
         readProgress={reader.ui.readProgress}
         renditionRef={reader.renditionRef}
@@ -327,6 +396,8 @@ export function BookReaderShell({ id }: { id: string }) {
         ttsActiveRef={reader.ttsActiveRef}
         stopTtsRef={reader.stopTtsRef}
         onLocationChanged={reader.onLocationChanged}
+        immersive={immersive}
+        onExitFullscreen={exitFullscreen}
       />
     </main>
   );

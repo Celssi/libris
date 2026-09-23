@@ -2,6 +2,7 @@
 
 import { memo } from "react";
 import { BookCard } from "./book-card";
+import { CatalogList } from "./catalog-list";
 import type { CatalogBook, ViewMode } from "./types";
 
 type CatalogGridProps = {
@@ -13,6 +14,8 @@ type CatalogGridProps = {
   readToggleLoadingId?: string | null;
   onShowInfo?: (book: CatalogBook) => void;
   infoLoadingId?: string | null;
+  onDeleteBooks?: (ids: string[]) => Promise<number>;
+  deletingBooks?: boolean;
 };
 
 export const CatalogGrid = memo(function CatalogGrid({
@@ -24,24 +27,16 @@ export const CatalogGrid = memo(function CatalogGrid({
   readToggleLoadingId,
   onShowInfo,
   infoLoadingId,
+  onDeleteBooks,
+  deletingBooks,
 }: CatalogGridProps) {
   if (view === "list") {
     return (
-      <div className="flex flex-col gap-4">
-        {books.map((book) => (
-          <BookCard
-            key={book.id}
-            book={book}
-            view="list"
-            onClearProgress={onClearProgress}
-            clearingProgress={clearingProgressId === book.id}
-            onToggleRead={onToggleRead}
-            readToggleLoading={readToggleLoadingId === book.id}
-            onShowInfo={onShowInfo}
-            infoLoading={infoLoadingId === book.id}
-          />
-        ))}
-      </div>
+      <CatalogList
+        books={books}
+        deleting={deletingBooks}
+        onDelete={onDeleteBooks ?? (async () => 0)}
+      />
     );
   }
 

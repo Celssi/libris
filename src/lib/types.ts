@@ -30,6 +30,7 @@ export type AppSettings = {
   readerTheme: ReaderTheme;
   readerFontSize: number;
   readerFontFamily: ReaderFontFamily;
+  readerBionic: boolean;
   updatedAt: string;
 };
 
