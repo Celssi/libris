@@ -205,7 +205,18 @@ export async function getBookById(id: string): Promise<LibraryBook | null> {
   return toBook(snap.id, snap.data() as BookDoc);
 }
 
-export async function listBookRecords() {
+export type BookRecord = {
+  id: string;
+  filePath: string;
+  mtimeMs: number;
+  fileSize: number;
+  title: string;
+  author: string;
+  seriesName: string | null;
+  seriesIndex: string | null;
+};
+
+export async function listBookRecords(): Promise<BookRecord[]> {
   const snap = await getAdminDb().collection(BOOKS).get();
   return snap.docs.map((doc) => {
     const data = doc.data() as BookDoc;
