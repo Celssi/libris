@@ -39,7 +39,7 @@ export function ModalDialog({
       aria-label={ariaLabel}
       className={
         className ??
-        "fixed inset-0 z-50 m-0 flex h-full max-h-none w-full max-w-none items-center justify-center border-0 bg-transparent p-4 backdrop:bg-ink/55 open:flex"
+        "fixed inset-0 z-50 m-0 flex h-full max-h-none w-full max-w-none items-center justify-center border-0 bg-transparent p-6 backdrop:bg-ink/55 open:flex"
       }
       onClose={onClose}
     >

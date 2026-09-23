@@ -7,18 +7,11 @@ import { copy } from "@/lib/copy";
 type CatalogEmptyProps = {
   reason: "no-books" | "no-matches" | "no-progress";
   onScan: () => void;
-  onOpenSettings: () => void;
   onClearFilters?: () => void;
   scanning?: boolean;
 };
 
-export function CatalogEmpty({
-  reason,
-  onScan,
-  onOpenSettings,
-  onClearFilters,
-  scanning,
-}: CatalogEmptyProps) {
+export function CatalogEmpty({ reason, onScan, onClearFilters, scanning }: CatalogEmptyProps) {
   if (reason === "no-matches") {
     return (
       <EmptyFrame
@@ -27,7 +20,7 @@ export function CatalogEmpty({
         lead={copy.empty.noMatchesLead}
       >
         {onClearFilters ? (
-          <Button variant="outline" onClick={onClearFilters} className="mt-1">
+          <Button variant="outline" onClick={onClearFilters} className="mt-2">
             {copy.empty.clearFilters}
           </Button>
         ) : null}
@@ -52,13 +45,10 @@ export function CatalogEmpty({
       title={copy.empty.emptyTitle}
       lead={copy.empty.emptyLead}
     >
-      <div className="flex flex-wrap items-center justify-center gap-2">
+      <div className="flex flex-wrap items-center justify-center gap-3">
         <Button onClick={onScan} disabled={scanning}>
           <RefreshCw className={scanning ? "h-4 w-4 animate-spin" : "h-4 w-4"} aria-hidden="true" />
           {scanning ? copy.library.scanning : copy.empty.scanNow}
-        </Button>
-        <Button variant="outline" onClick={onOpenSettings}>
-          {copy.nav.settings}
         </Button>
       </div>
     </EmptyFrame>
@@ -79,7 +69,7 @@ function EmptyFrame({
   children?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-rule-strong bg-paper-raised/50 px-6 py-16 text-center">
+    <div className="flex flex-col items-center gap-5 rounded-2xl border border-dashed border-rule-strong bg-paper-raised/50 px-8 py-20 text-center">
       <div
         className={
           iconTone === "accent"
@@ -89,9 +79,9 @@ function EmptyFrame({
       >
         {icon}
       </div>
-      <div className="space-y-1">
+      <div className="space-y-2">
         <p className="font-display text-xl font-medium text-ink">{title}</p>
-        <p className="max-w-sm text-sm text-ink-muted">{lead}</p>
+        <p className="max-w-sm text-sm leading-relaxed text-ink-muted">{lead}</p>
       </div>
       {children}
     </div>

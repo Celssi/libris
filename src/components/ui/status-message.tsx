@@ -4,7 +4,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { copy } from "@/lib/copy";
 import { cn } from "@/lib/utils";
 
-const statusVariants = cva("flex items-start gap-3 rounded-lg border px-4 py-3 text-sm", {
+const statusVariants = cva("flex items-start gap-3 rounded-xl border px-5 py-4 text-sm", {
   variants: {
     tone: {
       neutral: "border-rule bg-paper-sunk text-ink-soft",
@@ -54,7 +54,7 @@ export function StatusMessage({
         className={cn("mt-0.5 h-4 w-4 shrink-0", tone === "progress" && "animate-spin")}
         aria-hidden="true"
       />
-      <div className="flex-1 space-y-0.5 leading-snug">
+      <div className="flex-1 space-y-1 leading-relaxed">
         {title ? <p className="font-medium">{title}</p> : null}
         {children ? <p className="text-[13px] opacity-90">{children}</p> : null}
       </div>

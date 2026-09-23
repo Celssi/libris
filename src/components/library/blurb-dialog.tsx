@@ -57,17 +57,17 @@ export function BlurbDialog({
           {copy.dialog.close}
         </button>
         <div className="flex max-h-[78vh] flex-col">
-          <div className="border-b border-rule px-6 pb-4 pt-6 pr-24">
+          <div className="border-b border-rule px-8 pb-6 pt-8 pr-24">
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-ink-subtle">
               {copy.details.title}
             </p>
-            <h2 className="mt-1 font-display text-3xl font-semibold leading-tight text-ink">
+            <h2 className="mt-2 font-display text-3xl font-semibold leading-tight text-ink">
               {displayTitle}
             </h2>
-            <p className="mt-1 text-base text-ink-muted">{book.author}</p>
+            <p className="mt-2 text-base text-ink-muted">{book.author}</p>
           </div>
 
-          <div className="space-y-6 overflow-y-auto px-6 py-5">
+          <div className="space-y-8 overflow-y-auto px-8 py-7">
             {loadingBookId === book.id ? (
               <div className="rounded-lg border border-rule bg-paper p-4 text-sm text-ink-muted">
                 {copy.details.fetching}

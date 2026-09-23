@@ -48,6 +48,17 @@ export async function downloadBookToFile(objectName: string, destination: string
   await getBooksBucket().file(objectName).download({ destination });
 }
 
+const ZIP_EOCD = Buffer.from([0x50, 0x4b, 0x05, 0x06]);
+
+export async function objectHasZipDirectory(objectName: string, size: number): Promise<boolean> {
+  if (size < 22) {
+    return false;
+  }
+  const tailStart = Math.max(0, size - 65_557);
+  const [tail] = await getBooksBucket().file(objectName).download({ start: tailStart });
+  return tail.includes(ZIP_EOCD);
+}
+
 export function openBookWebStream(objectName: string) {
   const nodeStream = getBooksBucket().file(objectName).createReadStream();
   return Readable.toWeb(nodeStream) as ReadableStream<Uint8Array>;

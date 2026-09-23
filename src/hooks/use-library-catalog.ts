@@ -127,8 +127,8 @@ export function useLibraryCatalog() {
       }
       const data = (await response.json()) as ScanResult;
       setScanFeedback({
-        kind: "success",
-        title: copy.scan.successTitle,
+        kind: data.failed > 0 ? "info" : "success",
+        title: data.failed > 0 ? copy.scan.partialTitle : copy.scan.successTitle,
         message: scanSummary(data),
       });
       return data;

@@ -1,6 +1,6 @@
 "use client";
 
-import { BookMarked, Library, Settings as SettingsIcon } from "lucide-react";
+import { BookMarked, Library } from "lucide-react";
 import { copy } from "@/lib/copy";
 import { cn } from "@/lib/utils";
 import type { NavSection } from "./types";
@@ -18,7 +18,6 @@ const tabs: Array<{
 }> = [
   { id: "catalog", label: copy.nav.catalog, icon: Library },
   { id: "continue", label: copy.nav.continue, icon: BookMarked },
-  { id: "settings", label: copy.nav.settings, icon: SettingsIcon },
 ];
 
 export function MobileTabBar({ active, onNavigate, continueCount }: MobileTabBarProps) {
@@ -28,7 +27,7 @@ export function MobileTabBar({ active, onNavigate, continueCount }: MobileTabBar
       className="fixed inset-x-0 bottom-0 z-30 border-t border-rule bg-paper-raised/92 backdrop-blur-xl lg:hidden"
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >
-      <ul className="grid grid-cols-3">
+      <ul className="grid grid-cols-2">
         {tabs.map((tab) => {
           const isActive = active === tab.id;
           const Icon = tab.icon;
@@ -39,7 +38,7 @@ export function MobileTabBar({ active, onNavigate, continueCount }: MobileTabBar
                 onClick={() => onNavigate(tab.id)}
                 aria-current={isActive ? "page" : undefined}
                 className={cn(
-                  "relative flex min-h-14 w-full flex-col items-center justify-center gap-0.5 text-[11px] font-medium",
+                  "relative flex min-h-16 w-full flex-col items-center justify-center gap-1 text-[11px] font-medium",
                   isActive ? "text-accent-ink" : "text-ink-muted",
                 )}
               >

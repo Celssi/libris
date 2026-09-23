@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef } from "react";
+import { useCallback } from "react";
 import { BlurbDialog } from "@/components/library/blurb-dialog";
 import { CatalogEmpty } from "@/components/library/catalog-empty";
 import { CatalogFilters } from "@/components/library/catalog-filters";
@@ -10,32 +10,24 @@ import { CatalogSidebar } from "@/components/library/catalog-sidebar";
 import { CatalogSkeleton } from "@/components/library/catalog-skeleton";
 import { ContinueHero } from "@/components/library/continue-hero";
 import { MobileTabBar } from "@/components/library/mobile-tab-bar";
-import { SettingsDialog } from "@/components/library/settings-dialog";
 import { StatusMessage } from "@/components/ui/status-message";
 import { useAuth } from "@/context/AuthContext";
 import { useBlurbModal } from "@/hooks/use-blurb-modal";
 import { useLibraryCatalog } from "@/hooks/use-library-catalog";
-import { useSettingsModal } from "@/hooks/use-settings-modal";
 import { copy } from "@/lib/copy";
 import type { NavSection } from "@/components/library/types";
 
 export function LibraryHome() {
   const catalog = useLibraryCatalog();
   const blurb = useBlurbModal();
-  const settingsModal = useSettingsModal();
-  const settingsRef = useRef<HTMLDivElement>(null);
   const { signOut } = useAuth();
 
   const handleNavigate = useCallback(
     (section: NavSection) => {
-      if (section === "settings") {
-        settingsModal.setOpen(true);
-        return;
-      }
       catalog.setActiveSection(section);
       window.scrollTo({ top: 0, behavior: "smooth" });
     },
-    [catalog, settingsModal],
+    [catalog],
   );
 
   if (catalog.initialLoading) {
@@ -74,13 +66,15 @@ export function LibraryHome() {
           scanning={catalog.scanning}
         />
 
-        <div className="mx-auto w-full max-w-[1600px] flex-1 space-y-6 px-4 py-6 md:px-8 md:py-8">
+        <div className="mx-auto w-full flex-1 space-y-12 px-5 py-10 md:space-y-16 md:px-10 md:py-14">
           {catalog.lastReadBook && catalog.activeSection === "catalog" && !catalog.filtersActive ? (
-            <ContinueHero book={catalog.lastReadBook} />
+            <div className="max-w-3xl">
+              <ContinueHero book={catalog.lastReadBook} />
+            </div>
           ) : null}
 
-          <section aria-labelledby="catalog-heading" className="space-y-4">
-            <div className="space-y-1">
+          <section aria-labelledby="catalog-heading" className="space-y-6 md:space-y-8">
+            <div className="space-y-3">
               <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-subtle">
                 {isContinue ? copy.library.continueKicker : copy.library.catalogKicker}
               </p>
@@ -90,7 +84,7 @@ export function LibraryHome() {
               >
                 {isContinue ? copy.library.continueTitle : copy.library.catalogTitle}
               </h1>
-              <p className="max-w-xl text-sm text-ink-muted">
+              <p className="max-w-xl text-sm leading-relaxed text-ink-muted">
                 {isContinue ? copy.library.continueLead : copy.library.catalogLead}
               </p>
             </div>
@@ -134,43 +128,37 @@ export function LibraryHome() {
               visibleCount={catalog.books.length}
             />
 
-            {catalog.catalogLoading ? (
-              <CatalogSkeleton count={catalog.viewMode === "grid" ? 8 : 4} />
-            ) : catalog.books.length === 0 ? (
-              <CatalogEmpty
-                reason={emptyReason}
-                onScan={catalog.triggerScan}
-                onOpenSettings={() => settingsModal.setOpen(true)}
-                onClearFilters={catalog.filtersActive ? catalog.clearFilters : undefined}
-                scanning={catalog.scanning}
-              />
-            ) : (
-              <CatalogGrid
-                books={catalog.books}
-                view={catalog.viewMode}
-                onClearProgress={catalog.clearProgress}
-                clearingProgressId={catalog.clearingProgressId}
-                onToggleRead={catalog.toggleReadStatus}
-                readToggleLoadingId={catalog.togglingReadId}
-                onShowInfo={blurb.open}
-                infoLoadingId={blurb.loadingBookId}
-              />
-            )}
+            <div className="pt-4 md:pt-6">
+              {catalog.catalogLoading ? (
+                <CatalogSkeleton count={catalog.viewMode === "grid" ? 8 : 4} />
+              ) : catalog.books.length === 0 ? (
+                <CatalogEmpty
+                  reason={emptyReason}
+                  onScan={catalog.triggerScan}
+                  onClearFilters={catalog.filtersActive ? catalog.clearFilters : undefined}
+                  scanning={catalog.scanning}
+                />
+              ) : (
+                <CatalogGrid
+                  books={catalog.books}
+                  view={catalog.viewMode}
+                  onClearProgress={catalog.clearProgress}
+                  clearingProgressId={catalog.clearingProgressId}
+                  onToggleRead={catalog.toggleReadStatus}
+                  readToggleLoadingId={catalog.togglingReadId}
+                  onShowInfo={blurb.open}
+                  infoLoadingId={blurb.loadingBookId}
+                />
+              )}
+            </div>
           </section>
         </div>
       </div>
 
       <MobileTabBar
-        active={settingsModal.open ? "settings" : catalog.activeSection}
+        active={catalog.activeSection}
         onNavigate={handleNavigate}
         continueCount={catalog.continueCount}
-      />
-
-      <SettingsDialog
-        open={settingsModal.open}
-        onClose={() => settingsModal.setOpen(false)}
-        settingsRef={settingsRef}
-        settings={catalog.settings}
       />
 
       {blurb.book ? (

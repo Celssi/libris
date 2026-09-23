@@ -43,8 +43,8 @@ export function CatalogFilters({
   const filtered = visibleCount !== totalCount;
 
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-      <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-col gap-5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+      <div className="flex flex-wrap items-center gap-3">
         <div className="w-full sm:w-[220px]">
           <Select
             value={author || "__all"}

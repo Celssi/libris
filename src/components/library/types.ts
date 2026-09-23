@@ -29,12 +29,13 @@ export type ScanResult = {
   skipped: number;
   removed: number;
   failed: number;
+  failedFiles: string[];
 };
 
 export type SortMode = "recent" | "title" | "author" | "series";
 export type ViewMode = "grid" | "list";
 export type ReadStatusFilter = "all" | "read" | "unread";
-export type NavSection = "catalog" | "continue" | "settings";
+export type NavSection = "catalog" | "continue";
 
 export type FeedbackState =
   | { kind: "idle" }

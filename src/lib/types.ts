@@ -40,6 +40,7 @@ export type ScanSummary = {
   skipped: number;
   removed: number;
   failed: number;
+  failedFiles: string[];
 };
 
 export type Bookmark = {

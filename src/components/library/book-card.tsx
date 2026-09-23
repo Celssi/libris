@@ -75,7 +75,7 @@ export const BookCard = memo(function BookCard({
 
   if (view === "list") {
     return (
-      <article className="group relative flex items-center gap-3 rounded-2xl border border-rule bg-paper-raised p-2.5 shadow-paper transition-[border-color,transform,box-shadow] hover:-translate-y-px hover:border-accent/35 hover:shadow-raised sm:gap-4 sm:p-3">
+      <article className="group relative flex items-center gap-3 rounded-2xl border border-rule bg-paper-raised p-3 shadow-paper transition-[border-color,transform,box-shadow] hover:-translate-y-px hover:border-accent/35 hover:shadow-raised sm:gap-5 sm:p-4">
         <Link
           href={`/book/${book.id}`}
           className="flex min-w-0 flex-1 items-center gap-3 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 sm:gap-4"
@@ -89,8 +89,8 @@ export const BookCard = memo(function BookCard({
               size="sm"
             />
           </div>
-          <div className="min-w-0 flex-1">
-            <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0 flex-1 space-y-1">
+            <div className="flex items-start justify-between gap-3">
               <h3 className="truncate font-display text-base font-medium leading-tight text-ink">
                 {displayTitle}
               </h3>
@@ -103,7 +103,7 @@ export const BookCard = memo(function BookCard({
             <p className="truncate text-sm text-ink-muted">{book.author}</p>
             {series ? <p className="truncate text-xs text-ink-subtle">{series}</p> : null}
             {hasProgress ? (
-              <div className="mt-1.5 flex items-center gap-2">
+              <div className="mt-2 flex items-center gap-2">
                 <span className="inline-flex h-1.5 flex-1 overflow-hidden rounded-full bg-paper-sunk">
                   <span className="h-full rounded-full bg-accent" style={{ width: `${bar}%` }} />
                 </span>
@@ -149,7 +149,7 @@ export const BookCard = memo(function BookCard({
           ) : null}
         </div>
       </Link>
-      <div className="mt-3 flex items-start gap-1 px-0.5">
+      <div className="mt-3 flex items-start gap-2 px-0.5">
         <Link
           href={`/book/${book.id}`}
           className="min-w-0 flex-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
@@ -162,7 +162,7 @@ export const BookCard = memo(function BookCard({
           >
             {displayTitle}
           </h3>
-          <p className="mt-0.5 truncate text-sm text-ink-muted" title={book.author}>
+          <p className="mt-1 truncate text-sm text-ink-muted" title={book.author}>
             {book.author}
           </p>
         </Link>

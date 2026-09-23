@@ -110,6 +110,7 @@ export const copy = {
     progressTitle: "Skannataan kirjastoa…",
     progressMessage: "Luetaan EPUB-metatietoja Cloud Storagesta.",
     successTitle: "Kirjasto päivitetty",
+    partialTitle: "Kirjasto päivitetty — rikkinäisiä tiedostoja",
     failedTitle: "Skannaus epäonnistui",
     buildingTitle: "Rakennetaan kirjastoa",
     buildingMessage: "Kirjoja ei ole vielä indeksoitu — käynnistetään automaattinen skannaus.",
@@ -228,9 +229,16 @@ export function scanSummary(data: {
   removed: number;
   scanned: number;
   failed?: number;
+  failedFiles?: string[];
 }): string {
-  const failed = data.failed ? ` · ${data.failed} rikkinäistä` : "";
-  return `${data.inserted} lisätty, ${data.updated} päivitetty, ${data.removed} poistettu · ${data.scanned} skannattu${failed}.`;
+  const base = `${data.inserted} lisätty, ${data.updated} päivitetty, ${data.removed} poistettu · ${data.scanned} skannattu`;
+  if (!data.failed) {
+    return `${base}.`;
+  }
+  const names = (data.failedFiles ?? []).map((file) => file.split("/").pop() ?? file);
+  const shown = names.slice(0, 5).join(", ");
+  const extra = names.length > 5 ? "…" : "";
+  return `${base} · ${data.failed} rikkinäistä: ${shown}${extra}.`;
 }
 
 export function themeAria(label: string): string {

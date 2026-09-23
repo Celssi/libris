@@ -27,7 +27,7 @@ export const CatalogGrid = memo(function CatalogGrid({
 }: CatalogGridProps) {
   if (view === "list") {
     return (
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-4">
         {books.map((book) => (
           <BookCard
             key={book.id}
@@ -46,7 +46,7 @@ export const CatalogGrid = memo(function CatalogGrid({
   }
 
   return (
-    <div className="grid items-start gap-x-4 gap-y-6 [grid-template-columns:repeat(auto-fill,minmax(148px,1fr))] sm:[grid-template-columns:repeat(auto-fill,minmax(168px,1fr))] xl:[grid-template-columns:repeat(auto-fill,minmax(188px,1fr))]">
+    <div className="grid w-full items-start gap-x-3 gap-y-6 [grid-template-columns:repeat(auto-fit,minmax(min(100%,128px),1fr))] sm:gap-x-4 sm:gap-y-8 sm:[grid-template-columns:repeat(auto-fit,minmax(140px,1fr))] xl:[grid-template-columns:repeat(auto-fit,minmax(152px,1fr))]">
       {books.map((book) => (
         <BookCard
           key={book.id}

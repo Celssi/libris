@@ -92,15 +92,15 @@ export function ReaderBookmarks({
       </div>
 
       {open ? (
-        <div className="absolute right-0 top-full z-30 mt-1 w-72 max-h-80 overflow-y-auto rounded-lg border border-rule bg-paper-raised shadow-raised">
-          <div className="border-b border-rule px-3 py-2">
+        <div className="absolute right-0 top-full z-30 mt-2 w-72 max-h-80 overflow-y-auto rounded-xl border border-rule bg-paper-raised shadow-raised">
+          <div className="border-b border-rule px-4 py-3">
             <p className="text-xs font-semibold uppercase tracking-[0.12em] text-ink-subtle">
               {copy.bookmarks.title}
             </p>
           </div>
 
           {adding ? (
-            <div className="flex items-center gap-1.5 border-b border-rule px-3 py-2">
+            <div className="flex items-center gap-2 border-b border-rule px-4 py-3">
               <input
                 ref={inputRef}
                 id="bookmark-name-input"
@@ -130,13 +130,13 @@ export function ReaderBookmarks({
           ) : null}
 
           {bookmarks.length === 0 && !adding ? (
-            <div className="px-3 py-4 text-center text-xs text-ink-muted">
+            <div className="px-4 py-5 text-center text-xs text-ink-muted">
               {copy.bookmarks.empty}
             </div>
           ) : (
             <ul className="divide-y divide-rule">
               {bookmarks.map((bm) => (
-                <li key={bm.id} className="group flex items-center gap-2 px-3 py-2">
+                <li key={bm.id} className="group flex items-center gap-2 px-4 py-3">
                   <button
                     type="button"
                     className="min-w-0 flex-1 text-left"

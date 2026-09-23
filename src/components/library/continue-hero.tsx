@@ -22,7 +22,7 @@ export function ContinueHero({ book }: ContinueHeroProps) {
       href={`/book/${book.id}`}
       className="group relative flex overflow-hidden rounded-2xl border border-rule bg-paper-raised shadow-paper transition-[transform,box-shadow] hover:-translate-y-0.5 hover:shadow-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
     >
-      <div className="w-24 shrink-0 p-3 sm:w-32 sm:p-4">
+      <div className="w-24 shrink-0 p-4 sm:w-32 sm:p-5">
         <BookCover
           title={title}
           author={book.author}
@@ -31,7 +31,7 @@ export function ContinueHero({ book }: ContinueHeroProps) {
           size="sm"
         />
       </div>
-      <div className="flex min-w-0 flex-1 flex-col justify-center gap-2 py-4 pr-4">
+      <div className="flex min-w-0 flex-1 flex-col justify-center gap-3 py-5 pr-5">
         <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-subtle">
           {copy.hero.kicker}
         </p>
@@ -39,7 +39,7 @@ export function ContinueHero({ book }: ContinueHeroProps) {
           <h2 className="font-display text-xl font-semibold leading-tight text-ink sm:text-2xl">
             <span className="line-clamp-2">{title}</span>
           </h2>
-          <p className="mt-1 truncate text-sm text-ink-muted">{book.author}</p>
+          <p className="mt-1.5 truncate text-sm text-ink-muted">{book.author}</p>
         </div>
         <div className="flex items-center gap-3">
           <span className="inline-flex h-1.5 flex-1 overflow-hidden rounded-full bg-paper-sunk">

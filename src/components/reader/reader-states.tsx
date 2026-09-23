@@ -12,10 +12,12 @@ export function TtsStatusDisplay({
   phase: TtsPhase;
   statusLine: string | null;
 }) {
+  if (phase === "idle") return null;
+
   return (
     <div
       className={cn(
-        "flex min-h-[1.25rem] max-w-[200px] items-center gap-1 text-[10px] text-ink-muted",
+        "flex max-w-[200px] items-center gap-1 text-[10px] text-ink-muted",
         phase === "error" && "text-danger-ink",
       )}
     >
@@ -27,7 +29,6 @@ export function TtsStatusDisplay({
           <span className="truncate" title={statusLine ?? ""}>
             {phase === "playing" && (statusLine ?? copy.reader.playing)}
             {phase === "paused" && (statusLine ?? copy.reader.paused)}
-            {phase === "idle" && copy.reader.readAloud}
             {phase === "error" && (statusLine ?? copy.reader.error)}
           </span>
         </>
@@ -80,8 +81,8 @@ export function ReaderMessage({
   tone?: "neutral" | "danger";
 }) {
   return (
-    <main className="grid min-h-dvh place-items-center bg-paper px-6 py-16 text-ink">
-      <div className="w-full max-w-md space-y-4 text-center">
+    <main className="grid min-h-dvh place-items-center bg-paper px-6 py-20 text-ink">
+      <div className="w-full max-w-md space-y-6 text-center">
         <StatusMessage
           tone={tone === "danger" ? "danger" : "neutral"}
           title={title}
@@ -89,7 +90,7 @@ export function ReaderMessage({
         >
           {description}
         </StatusMessage>
-        <div className="flex flex-wrap items-center justify-center gap-2">
+        <div className="flex flex-wrap items-center justify-center gap-3">
           {primaryAction}
           {secondaryAction}
         </div>

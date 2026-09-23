@@ -80,51 +80,56 @@ export function ReaderHeader({
         headerThemeClass[readerTheme],
       )}
     >
-      <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-3 px-4 py-3 md:flex-nowrap md:px-6">
-        <Button asChild variant="ghost" size="sm" className="-ml-2">
-          <Link href="/" aria-label={copy.reader.backToLibrary}>
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            <span className="hidden sm:inline">{copy.reader.library}</span>
-          </Link>
-        </Button>
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-5 py-3 md:px-8">
+        <div className="flex min-w-0 items-center gap-3">
+          <Button asChild variant="ghost" size="sm" className="-ml-2 shrink-0">
+            <Link href="/" aria-label={copy.reader.backToLibrary}>
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              <span className="hidden sm:inline">{copy.reader.library}</span>
+            </Link>
+          </Button>
 
-        <div className="mx-3 hidden h-6 w-px bg-current opacity-15 sm:block" aria-hidden="true" />
+          <div className="min-w-0 flex-1">
+            <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] opacity-60">
+              <BookOpen className="h-3 w-3 shrink-0" aria-hidden="true" />
+              {copy.reader.reading}
+            </p>
+            <h1
+              className="truncate font-display text-base font-medium leading-tight sm:text-lg"
+              title={displayTitle}
+            >
+              {displayTitle}
+            </h1>
+            <p
+              className="truncate text-xs leading-snug opacity-60"
+              title={[
+                book.author,
+                book.seriesName &&
+                  `${book.seriesName}${book.seriesIndex ? ` #${book.seriesIndex}` : ""}`,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            >
+              {book.author}
+              {book.seriesName ? (
+                <>
+                  {" · "}
+                  <span>
+                    {book.seriesName}
+                    {book.seriesIndex ? ` #${book.seriesIndex}` : ""}
+                  </span>
+                </>
+              ) : null}
+            </p>
+          </div>
 
-        <div className="min-w-0 flex-1 md:max-w-sm lg:max-w-md">
-          <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] opacity-60">
-            <BookOpen className="h-3 w-3" aria-hidden="true" />
-            {copy.reader.reading}
-          </p>
-          <h1
-            className="truncate font-display text-base font-medium leading-snug sm:text-lg"
-            title={displayTitle}
-          >
-            {displayTitle}
-          </h1>
-          <p
-            className="truncate text-xs leading-snug opacity-60"
-            title={[
-              book.author,
-              book.seriesName &&
-                `${book.seriesName}${book.seriesIndex ? ` #${book.seriesIndex}` : ""}`,
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-          >
-            {book.author}
-            {book.seriesName ? (
-              <>
-                {" · "}
-                <span>
-                  {book.seriesName}
-                  {book.seriesIndex ? ` #${book.seriesIndex}` : ""}
-                </span>
-              </>
-            ) : null}
-          </p>
+          <div className="flex shrink-0 items-center gap-2">
+            <TtsStatusDisplay phase={ttsPhase} statusLine={ttsStatusLine} />
+            <SaveIndicator state={saveState} onRetry={onRetrySave} />
+          </div>
         </div>
 
-        <div className="ml-auto flex flex-wrap items-center justify-end gap-x-2 gap-y-1.5 sm:flex-nowrap">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
           <ReaderTtsControls
             key={book.language ?? "default"}
             bookLanguage={book.language}
@@ -137,7 +142,7 @@ export function ReaderHeader({
             }}
             onStatusChange={onTtsStatusChange}
           />
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <div className="relative">
               <ReaderBookmarks
                 bookmarks={bookmarks}
@@ -156,8 +161,6 @@ export function ReaderHeader({
               onFontFamilyChange={onFontFamilyChange}
             />
           </div>
-          <TtsStatusDisplay phase={ttsPhase} statusLine={ttsStatusLine} />
-          <SaveIndicator state={saveState} onRetry={onRetrySave} />
         </div>
       </div>
     </header>

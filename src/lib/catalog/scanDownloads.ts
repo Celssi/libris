@@ -6,7 +6,12 @@ import { extractEpubCover } from "@/lib/catalog/extractEpubCover";
 import { extractEpubMetadata } from "@/lib/catalog/extractEpubMetadata";
 import { parseFilenameFallback } from "@/lib/catalog/filenameFallback";
 import { deleteBook, listBookRecords, updateBookMetadata, upsertBook } from "@/lib/db";
-import { downloadBookToFile, listEpubObjects, saveCoverObject } from "@/lib/storage";
+import {
+  downloadBookToFile,
+  listEpubObjects,
+  objectHasZipDirectory,
+  saveCoverObject,
+} from "@/lib/storage";
 import type { ScanSummary } from "@/lib/types";
 
 function makeBookId(objectName: string) {
@@ -25,6 +30,7 @@ export async function scanLibrary(): Promise<ScanSummary> {
   let updated = 0;
   let skipped = 0;
   let failed = 0;
+  const failedFiles: string[] = [];
 
   const existingRows = await listBookRecords();
   const existingById = new Map(existingRows.map((row) => [row.id, row]));
@@ -36,7 +42,25 @@ export async function scanLibrary(): Promise<ScanSummary> {
     discoveredIds.add(id);
     const existing = existingById.get(id);
 
-    if (existing && existing.mtimeMs === mtimeMs && existing.fileSize === size) {
+    let zipOk = true;
+    try {
+      zipOk = await objectHasZipDirectory(objectName, size);
+    } catch (error) {
+      failed += 1;
+      failedFiles.push(objectName);
+      console.error(`Scan could not inspect ${objectName}`, error);
+      return;
+    }
+    if (!zipOk) {
+      failed += 1;
+      failedFiles.push(objectName);
+      if (existing) {
+        skipped += 1;
+        return;
+      }
+    }
+
+    if (zipOk && existing && existing.mtimeMs === mtimeMs && existing.fileSize === size) {
       const fallback = parseFilenameFallback(objectName);
       const needsMetadataSync =
         existing.title !== fallback.title ||
@@ -94,7 +118,10 @@ export async function scanLibrary(): Promise<ScanSummary> {
         inserted += 1;
       }
     } catch (error) {
-      failed += 1;
+      if (zipOk) {
+        failed += 1;
+        failedFiles.push(objectName);
+      }
       console.error(`Scan skipped broken EPUB ${objectName}`, error);
     } finally {
       await fs.unlink(tmpPath).catch(() => undefined);
@@ -122,5 +149,6 @@ export async function scanLibrary(): Promise<ScanSummary> {
     skipped,
     removed,
     failed,
+    failedFiles,
   };
 }

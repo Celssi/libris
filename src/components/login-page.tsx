@@ -23,7 +23,7 @@ export function LoginPage() {
   };
 
   return (
-    <main className="relative grid min-h-dvh place-items-center overflow-hidden bg-paper px-4 text-ink">
+    <main className="relative grid min-h-dvh place-items-center overflow-hidden bg-paper px-6 text-ink">
       <div
         className="pointer-events-none absolute inset-0 opacity-80"
         style={{
@@ -31,8 +31,8 @@ export function LoginPage() {
             "radial-gradient(circle at 20% 15%, #f8e4d3 0%, transparent 42%), radial-gradient(circle at 85% 80%, #ebe3d6 0%, transparent 40%)",
         }}
       />
-      <div className="relative w-full max-w-sm space-y-8 rounded-3xl border border-rule bg-paper-raised/90 p-8 shadow-raised backdrop-blur">
-        <div className="space-y-3">
+      <div className="relative w-full max-w-md space-y-10 rounded-3xl border border-rule bg-paper-raised/90 p-10 shadow-raised backdrop-blur">
+        <div className="space-y-4">
           <div className="grid h-12 w-12 place-items-center rounded-2xl bg-accent text-white shadow-paper">
             <span className="font-display text-2xl leading-none">L</span>
           </div>

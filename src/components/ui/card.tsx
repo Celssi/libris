@@ -18,7 +18,7 @@ export function CardHeader({
   className,
   ...props
 }: React.HTMLAttributes<HTMLDivElement> & { ref?: React.Ref<HTMLDivElement> }) {
-  return <div ref={ref} className={cn("flex flex-col gap-1.5 p-6 pb-4", className)} {...props} />;
+  return <div ref={ref} className={cn("flex flex-col gap-2 p-7 pb-5", className)} {...props} />;
 }
 
 export function CardTitle({
@@ -54,5 +54,5 @@ export function CardContent({
   className,
   ...props
 }: React.HTMLAttributes<HTMLDivElement> & { ref?: React.Ref<HTMLDivElement> }) {
-  return <div ref={ref} className={cn("p-6 pt-0", className)} {...props} />;
+  return <div ref={ref} className={cn("p-7 pt-0", className)} {...props} />;
 }

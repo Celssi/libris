@@ -188,7 +188,7 @@ export function ReaderTtsControls({
   const canPause = phase === "playing" || phase === "paused";
 
   return (
-    <div className="flex flex-wrap items-center gap-1.5 sm:flex-nowrap">
+    <div className="flex shrink-0 flex-wrap items-center gap-1.5">
       <Select
         value={voice}
         onValueChange={(v) => setVoiceOverride(v as KokoroVoiceId)}

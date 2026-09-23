@@ -159,7 +159,7 @@ export function ReaderViewport({
       {readProgress !== null ? (
         <footer
           className={cn(
-            "border-t px-4 py-1.5 transition-colors duration-200",
+            "border-t px-5 py-2.5 transition-colors duration-200",
             headerThemeClass[readerTheme],
           )}
         >

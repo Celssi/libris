@@ -1,6 +1,6 @@
 "use client";
 
-import { BookMarked, Library, LogOut, Settings as SettingsIcon } from "lucide-react";
+import { BookMarked, Library, LogOut } from "lucide-react";
 import { copy } from "@/lib/copy";
 import { cn } from "@/lib/utils";
 import type { NavSection } from "./types";
@@ -21,7 +21,6 @@ const navItems: Array<{
 }> = [
   { id: "catalog", label: copy.nav.catalog, icon: Library },
   { id: "continue", label: copy.nav.continue, icon: BookMarked },
-  { id: "settings", label: copy.nav.settings, icon: SettingsIcon },
 ];
 
 export function CatalogSidebar({
@@ -39,7 +38,7 @@ export function CatalogSidebar({
         className ?? "hidden lg:flex",
       )}
     >
-      <div className="flex items-center gap-3 px-6 py-7">
+      <div className="flex items-center gap-3 px-6 py-8">
         <div className="grid h-10 w-10 place-items-center rounded-2xl bg-accent text-white shadow-paper">
           <span className="font-display text-lg leading-none">L</span>
         </div>
@@ -51,8 +50,8 @@ export function CatalogSidebar({
         </div>
       </div>
 
-      <nav className="px-3" aria-label={copy.nav.primary}>
-        <ul className="space-y-1">
+      <nav className="px-4" aria-label={copy.nav.primary}>
+        <ul className="space-y-1.5">
           {navItems.map((item) => {
             const isActive = active === item.id;
             const Icon = item.icon;
@@ -65,7 +64,7 @@ export function CatalogSidebar({
                   onClick={() => onNavigate(item.id)}
                   aria-current={isActive ? "page" : undefined}
                   className={cn(
-                    "group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition-colors",
+                    "group flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm transition-colors",
                     isActive
                       ? "bg-accent-soft text-accent-ink"
                       : "text-ink-soft hover:bg-paper-sunk hover:text-ink",
@@ -98,7 +97,7 @@ export function CatalogSidebar({
         </ul>
       </nav>
 
-      <div className="mt-auto space-y-3 p-6">
+      <div className="mt-auto space-y-4 p-6">
         <p className="text-[11px] leading-relaxed text-ink-subtle">{copy.nav.sidebarNote}</p>
         {onSignOut ? (
           <button
