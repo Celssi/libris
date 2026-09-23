@@ -106,6 +106,17 @@ export async function extractEpubCover(epubPath: string): Promise<{
   buffer: Buffer;
   contentType: string;
 } | null> {
+  try {
+    return await readEpubCover(epubPath);
+  } catch {
+    return null;
+  }
+}
+
+async function readEpubCover(epubPath: string): Promise<{
+  buffer: Buffer;
+  contentType: string;
+} | null> {
   const archive = await unzipper.Open.file(epubPath);
   const readEntry = async (entryPath: string) => {
     const normalized = entryPath.replace(/\\/g, "/");

@@ -39,6 +39,7 @@ export type ScanSummary = {
   updated: number;
   skipped: number;
   removed: number;
+  failed: number;
 };
 
 export type Bookmark = {

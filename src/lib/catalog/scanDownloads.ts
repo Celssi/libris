@@ -24,6 +24,7 @@ export async function scanLibrary(): Promise<ScanSummary> {
   let inserted = 0;
   let updated = 0;
   let skipped = 0;
+  let failed = 0;
 
   const existingRows = await listBookRecords();
   const existingById = new Map(existingRows.map((row) => [row.id, row]));
@@ -61,8 +62,8 @@ export async function scanLibrary(): Promise<ScanSummary> {
     }
 
     const tmpPath = path.join(os.tmpdir(), `libris-scan-${id}.epub`);
-    await downloadBookToFile(objectName, tmpPath);
     try {
+      await downloadBookToFile(objectName, tmpPath);
       const metadata = await extractEpubMetadata(tmpPath, objectName);
       await upsertBook(
         {
@@ -92,6 +93,9 @@ export async function scanLibrary(): Promise<ScanSummary> {
       } else {
         inserted += 1;
       }
+    } catch (error) {
+      failed += 1;
+      console.error(`Scan skipped broken EPUB ${objectName}`, error);
     } finally {
       await fs.unlink(tmpPath).catch(() => undefined);
     }
@@ -117,5 +121,6 @@ export async function scanLibrary(): Promise<ScanSummary> {
     updated,
     skipped,
     removed,
+    failed,
   };
 }

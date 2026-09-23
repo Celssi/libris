@@ -227,8 +227,10 @@ export function scanSummary(data: {
   updated: number;
   removed: number;
   scanned: number;
+  failed?: number;
 }): string {
-  return `${data.inserted} lisätty, ${data.updated} päivitetty, ${data.removed} poistettu · ${data.scanned} skannattu.`;
+  const failed = data.failed ? ` · ${data.failed} rikkinäistä` : "";
+  return `${data.inserted} lisätty, ${data.updated} päivitetty, ${data.removed} poistettu · ${data.scanned} skannattu${failed}.`;
 }
 
 export function themeAria(label: string): string {

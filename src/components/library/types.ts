@@ -28,6 +28,7 @@ export type ScanResult = {
   updated: number;
   skipped: number;
   removed: number;
+  failed: number;
 };
 
 export type SortMode = "recent" | "title" | "author" | "series";
