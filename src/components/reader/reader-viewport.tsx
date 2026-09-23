@@ -3,7 +3,7 @@
 import type { Contents, Location, NavItem, Rendition } from "epubjs";
 import { Minimize2 } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { applyBionic, clearBionic } from "@/lib/bionic";
 import { Button } from "@/components/ui/button";
 import { ReaderToc } from "@/components/reader/reader-toc";
@@ -125,7 +125,9 @@ export function ReaderViewport({
 }: ReaderViewportProps) {
   const isDesktop = useSyncExternalStore(subscribeDesktop, getDesktopSnapshot, () => false);
   const bionicRef = useRef(bionic);
-  bionicRef.current = bionic;
+  useLayoutEffect(() => {
+    bionicRef.current = bionic;
+  }, [bionic]);
   const toc = tocTheme[readerTheme];
   const [rendition, setRendition] = useState<Rendition | null>(null);
   const [tocItems, setTocItems] = useState<NavItem[]>([]);

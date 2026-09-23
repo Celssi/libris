@@ -14,6 +14,8 @@ import type { CatalogBook, ViewMode } from "./types";
 type BookCardProps = {
   book: CatalogBook;
   view: ViewMode;
+  selected?: boolean;
+  onToggleSelect?: (id: string) => void;
   onClearProgress?: (bookId: string) => void;
   clearingProgress?: boolean;
   onToggleRead?: (bookId: string, isRead: boolean) => void;
@@ -25,6 +27,8 @@ type BookCardProps = {
 export const BookCard = memo(function BookCard({
   book,
   view,
+  selected = false,
+  onToggleSelect,
   onClearProgress,
   clearingProgress = false,
   onToggleRead,
@@ -120,7 +124,7 @@ export const BookCard = memo(function BookCard({
   }
 
   return (
-    <article className="group relative flex flex-col">
+    <article className={cn("group relative flex flex-col", selected && "rounded-2xl")}>
       <Link
         href={`/book/${book.id}`}
         className="flex flex-col rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
@@ -150,6 +154,17 @@ export const BookCard = memo(function BookCard({
         </div>
       </Link>
       <div className="mt-3 flex items-start gap-2 px-0.5">
+        {onToggleSelect ? (
+          <label className="mt-0.5 inline-flex">
+            <span className="sr-only">{`${copy.book.selectBook}: ${displayTitle}`}</span>
+            <input
+              type="checkbox"
+              className="h-4 w-4 rounded border-rule accent-accent"
+              checked={selected}
+              onChange={() => onToggleSelect(book.id)}
+            />
+          </label>
+        ) : null}
         <Link
           href={`/book/${book.id}`}
           className="min-w-0 flex-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
