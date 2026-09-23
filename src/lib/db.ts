@@ -193,15 +193,14 @@ export async function listBooks(filters: {
   return rows;
 }
 
-export async function listAuthors() {
+export async function listAuthors(): Promise<string[]> {
   const snap = await getAdminDb().collection(BOOKS).get();
-  return [
-    ...new Set(
-      snap.docs.map((doc: QueryDocumentSnapshot) => String((doc.data() as BookDoc).author ?? "")),
-    ),
-  ]
-    .filter(Boolean)
-    .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+  const authors = snap.docs.map((doc: QueryDocumentSnapshot) =>
+    String((doc.data() as BookDoc).author ?? ""),
+  );
+  return [...new Set(authors.filter((author) => author.length > 0))].sort((a, b) =>
+    a.localeCompare(b, undefined, { sensitivity: "base" }),
+  );
 }
 
 export async function getBookById(id: string): Promise<LibraryBook | null> {
