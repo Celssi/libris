@@ -1,6 +1,7 @@
 "use client";
 
-import { LayoutGrid, List } from "lucide-react";
+import { LayoutGrid, List, ListFilter } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -40,80 +41,191 @@ export function CatalogFilters({
   totalCount,
   visibleCount,
 }: CatalogFiltersProps) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
   const filtered = visibleCount !== totalCount;
+  const activeCount = (author ? 1 : 0) + (readStatus !== "all" ? 1 : 0);
+  const countLabel = filteredCountLabel(visibleCount, totalCount, filtered);
+
+  useEffect(() => {
+    if (!open) return;
+
+    const onPointer = (event: PointerEvent) => {
+      const target = event.target;
+      if (!(target instanceof Node)) return;
+      if (target instanceof Element && target.closest("[data-radix-popper-content-wrapper]")) {
+        return;
+      }
+      if (rootRef.current?.contains(target)) return;
+      setOpen(false);
+    };
+
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+
+    document.addEventListener("pointerdown", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
 
   return (
-    <div className="flex flex-col gap-5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="w-full sm:w-[220px]">
-          <Select
-            value={author || "__all"}
-            onValueChange={(value) => onAuthorChange(value === "__all" ? "" : value)}
-          >
-            <SelectTrigger aria-label={copy.filters.authorAria} className="rounded-full">
-              <SelectValue placeholder={copy.filters.allAuthors} />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="__all">{copy.filters.allAuthors}</SelectItem>
-              {authors.map((item) => (
-                <SelectItem key={item} value={item}>
-                  {item}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="w-[calc(50%-0.25rem)] sm:w-[170px]">
-          <Select
-            value={readStatus}
-            onValueChange={(value) => onReadStatusChange(value as ReadStatusFilter)}
-          >
-            <SelectTrigger aria-label={copy.filters.readStatusAria} className="rounded-full">
-              <SelectValue placeholder={copy.filters.readStatus} />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">{copy.filters.allBooks}</SelectItem>
-              <SelectItem value="read">{copy.filters.read}</SelectItem>
-              <SelectItem value="unread">{copy.filters.unread}</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="w-[calc(50%-0.25rem)] sm:w-[170px]">
-          <Select value={sort} onValueChange={(value) => onSortChange(value as SortMode)}>
-            <SelectTrigger aria-label={copy.filters.sortAria} className="rounded-full">
-              <SelectValue placeholder={copy.filters.sort} />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="recent">{copy.filters.recent}</SelectItem>
-              <SelectItem value="title">{copy.filters.title}</SelectItem>
-              <SelectItem value="series">{copy.filters.series}</SelectItem>
-              <SelectItem value="author">{copy.filters.author}</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-        <p className="text-xs text-ink-muted">
-          <span className="font-medium tabular-nums text-ink-soft">
-            {filteredCountLabel(visibleCount, totalCount, filtered)}
-          </span>
+    <div ref={rootRef}>
+      <div className="flex items-center gap-2.5 sm:hidden">
+        <Button
+          type="button"
+          variant={open || activeCount > 0 ? "secondary" : "outline"}
+          className="h-10 shrink-0 rounded-full px-3.5"
+          aria-expanded={open}
+          aria-controls="catalog-filters-panel"
+          aria-label={copy.filters.menuAria}
+          onClick={() => setOpen((current) => !current)}
+        >
+          <ListFilter className="h-4 w-4" aria-hidden="true" />
+          {copy.filters.menu}
+          {activeCount > 0 ? (
+            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1.5 text-[11px] font-medium tabular-nums text-white">
+              {activeCount}
+            </span>
+          ) : null}
+        </Button>
+        <p className="min-w-0 flex-1 truncate text-xs text-ink-muted">
+          <span className="font-medium tabular-nums text-ink-soft">{countLabel}</span>
         </p>
+        <ViewModeSwitch
+          viewMode={viewMode}
+          onViewModeChange={onViewModeChange}
+          className="shrink-0"
+        />
       </div>
 
-      <fieldset className="flex items-center gap-1 self-end rounded-full border border-rule bg-paper-raised p-1">
-        <legend className="sr-only">{copy.filters.viewMode}</legend>
-        <ViewToggle
-          active={viewMode === "grid"}
-          onClick={() => onViewModeChange("grid")}
-          icon={<LayoutGrid className="h-4 w-4" aria-hidden="true" />}
-          label={copy.filters.grid}
+      <div
+        id="catalog-filters-panel"
+        className={cn(
+          open
+            ? "mt-3 flex flex-col gap-3 rounded-2xl border border-rule bg-paper-raised p-4 shadow-raised"
+            : "hidden",
+          "sm:mt-0 sm:flex sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-5 sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none",
+        )}
+      >
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+          <FilterSelect
+            widthClass="sm:w-[220px]"
+            label={copy.filters.author}
+            ariaLabel={copy.filters.authorAria}
+            value={author || "__all"}
+            onValueChange={(value) => onAuthorChange(value === "__all" ? "" : value)}
+            options={[
+              { value: "__all", label: copy.filters.allAuthors },
+              ...authors.map((item) => ({ value: item, label: item })),
+            ]}
+          />
+          <FilterSelect
+            widthClass="sm:w-[170px]"
+            label={copy.filters.readStatus}
+            ariaLabel={copy.filters.readStatusAria}
+            value={readStatus}
+            onValueChange={(value) => onReadStatusChange(value as ReadStatusFilter)}
+            options={[
+              { value: "all", label: copy.filters.allBooks },
+              { value: "read", label: copy.filters.read },
+              { value: "unread", label: copy.filters.unread },
+            ]}
+          />
+          <FilterSelect
+            widthClass="sm:w-[170px]"
+            label={copy.filters.sort}
+            ariaLabel={copy.filters.sortAria}
+            value={sort}
+            onValueChange={(value) => onSortChange(value as SortMode)}
+            options={[
+              { value: "recent", label: copy.filters.recent },
+              { value: "title", label: copy.filters.title },
+              { value: "series", label: copy.filters.series },
+              { value: "author", label: copy.filters.author },
+            ]}
+          />
+          <p className="hidden text-xs text-ink-muted sm:block">
+            <span className="font-medium tabular-nums text-ink-soft">{countLabel}</span>
+          </p>
+        </div>
+        <ViewModeSwitch
+          viewMode={viewMode}
+          onViewModeChange={onViewModeChange}
+          className="hidden sm:flex"
         />
-        <ViewToggle
-          active={viewMode === "list"}
-          onClick={() => onViewModeChange("list")}
-          icon={<List className="h-4 w-4" aria-hidden="true" />}
-          label={copy.filters.list}
-        />
-      </fieldset>
+      </div>
     </div>
+  );
+}
+
+function FilterSelect({
+  widthClass,
+  label,
+  ariaLabel,
+  value,
+  onValueChange,
+  options,
+}: {
+  widthClass: string;
+  label: string;
+  ariaLabel: string;
+  value: string;
+  onValueChange: (value: string) => void;
+  options: Array<{ value: string; label: string }>;
+}) {
+  return (
+    <label className={cn("flex flex-col gap-1.5", widthClass)}>
+      <span className="text-[11px] font-medium text-ink-muted sm:sr-only">{label}</span>
+      <Select value={value} onValueChange={onValueChange}>
+        <SelectTrigger aria-label={ariaLabel} className="rounded-full">
+          <SelectValue placeholder={label} />
+        </SelectTrigger>
+        <SelectContent>
+          {options.map((option) => (
+            <SelectItem key={option.value} value={option.value}>
+              {option.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </label>
+  );
+}
+
+function ViewModeSwitch({
+  viewMode,
+  onViewModeChange,
+  className,
+}: {
+  viewMode: ViewMode;
+  onViewModeChange: (value: ViewMode) => void;
+  className?: string;
+}) {
+  return (
+    <fieldset
+      className={cn(
+        "flex items-center gap-1 rounded-full border border-rule bg-paper-raised p-1",
+        className,
+      )}
+    >
+      <legend className="sr-only">{copy.filters.viewMode}</legend>
+      <ViewToggle
+        active={viewMode === "grid"}
+        onClick={() => onViewModeChange("grid")}
+        icon={<LayoutGrid className="h-4 w-4" aria-hidden="true" />}
+        label={copy.filters.grid}
+      />
+      <ViewToggle
+        active={viewMode === "list"}
+        onClick={() => onViewModeChange("list")}
+        icon={<List className="h-4 w-4" aria-hidden="true" />}
+        label={copy.filters.list}
+      />
+    </fieldset>
   );
 }
 

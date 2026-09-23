@@ -35,7 +35,7 @@ export function ReaderTypography({
   onFontFamilyChange,
 }: ReaderTypographyProps) {
   return (
-    <div className="flex items-center gap-1">
+    <div className="flex flex-wrap items-center gap-1">
       <div className="flex items-center gap-0.5 rounded-full border border-rule bg-paper p-0.5">
         <Button
           type="button"

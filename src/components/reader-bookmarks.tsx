@@ -70,7 +70,7 @@ export function ReaderBookmarks({
           type="button"
           size="sm"
           variant="outline"
-          className="h-8 gap-1 px-2 sm:px-2.5 text-[11px]"
+          className="hidden h-8 gap-1 rounded-full px-2 text-[11px] sm:px-2.5 md:inline-flex"
           aria-label={copy.bookmarks.add}
           onClick={startAdding}
         >
@@ -82,7 +82,7 @@ export function ReaderBookmarks({
           type="button"
           size="sm"
           variant={open ? "secondary" : "outline"}
-          className="h-8 gap-1 px-2 sm:px-2.5 text-[11px]"
+          className={`h-8 gap-1 rounded-full p-0 text-[11px] ${bookmarks.length > 0 ? "w-auto px-2.5" : "w-8"}`}
           aria-label={copy.bookmarks.toggle}
           onClick={onToggle}
         >
@@ -92,11 +92,21 @@ export function ReaderBookmarks({
       </div>
 
       {open ? (
-        <div className="absolute right-0 top-full z-30 mt-2 w-72 max-h-80 overflow-y-auto rounded-xl border border-rule bg-paper-raised shadow-raised">
-          <div className="border-b border-rule px-4 py-3">
+        <div className="absolute -right-10 top-full z-30 mt-2 max-h-80 w-[min(18rem,calc(100vw-2.5rem))] overflow-y-auto rounded-xl border border-rule bg-paper-raised shadow-raised md:right-0">
+          <div className="flex items-center justify-between gap-3 border-b border-rule px-4 py-3">
             <p className="text-xs font-semibold uppercase tracking-[0.12em] text-ink-subtle">
               {copy.bookmarks.title}
             </p>
+            {!adding ? (
+              <button
+                type="button"
+                className="inline-flex items-center gap-1 text-xs font-medium text-accent hover:text-accent-hover md:hidden"
+                onClick={startAdding}
+              >
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                {copy.bookmarks.addShort}
+              </button>
+            ) : null}
           </div>
 
           {adding ? (

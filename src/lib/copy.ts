@@ -71,6 +71,8 @@ export const copy = {
     viewMode: "Näkymä",
     grid: "Ruudukko",
     list: "Lista",
+    menu: "Suodattimet",
+    menuAria: "Suodattimet ja lajittelu",
   },
   empty: {
     noMatchesTitle: "Ei osumia",
@@ -153,6 +155,9 @@ export const copy = {
     back: "Takaisin",
     reading: "Lukemassa",
     contents: "Sisällys",
+    toolsAria: "Lukuasetukset",
+    themeLabel: "Teema",
+    textLabel: "Teksti",
     playing: "Toistetaan",
     paused: "Tauolla",
     readAloud: "Lukuääni",
@@ -168,7 +173,8 @@ export const copy = {
     name: "Kirjanmerkin nimi",
     save: "Tallenna kirjanmerkki",
     defaultLabel: "Kirjanmerkki",
-    empty: "Ei kirjanmerkkejä. Lisää nykyinen sivu plus-painikkeella.",
+    empty: "Ei kirjanmerkkejä.",
+    addShort: "Lisää",
     remove: "Poista kirjanmerkki",
   },
   theme: {

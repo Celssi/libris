@@ -2,7 +2,7 @@
 
 import type { Rendition } from "epubjs";
 import { Pause, Play, Square } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -33,6 +33,10 @@ export type ReaderTtsControlsProps = {
   stopRef: React.MutableRefObject<(() => void) | null>;
   onTtsActiveChange?: (active: boolean) => void;
   onStatusChange?: (phase: TtsPhase, statusLine: string | null) => void;
+  children: (parts: {
+    transport: ReactNode;
+    renderSettings: (layout: "inline" | "stack") => ReactNode;
+  }) => ReactNode;
 };
 
 export function ReaderTtsControls({
@@ -43,6 +47,7 @@ export function ReaderTtsControls({
   stopRef,
   onTtsActiveChange,
   onStatusChange,
+  children,
 }: ReaderTtsControlsProps) {
   const [voiceOverride, setVoiceOverride] = useState<KokoroVoiceId | null>(null);
   const [speed, setSpeed] = useState(1);
@@ -186,88 +191,165 @@ export function ReaderTtsControls({
 
   const busy = phase === "loading" || phase === "playing";
   const canPause = phase === "playing" || phase === "paused";
+  const showSessionControls = phase !== "idle";
 
-  return (
-    <div className="flex shrink-0 flex-wrap items-center gap-1.5">
-      <Select
-        value={voice}
-        onValueChange={(v) => setVoiceOverride(v as KokoroVoiceId)}
-        disabled={busy}
-      >
-        <SelectTrigger className="h-8 w-[132px] border-rule bg-paper text-[11px] text-ink-soft">
-          <SelectValue placeholder={copy.tts.voice} />
-        </SelectTrigger>
-        <SelectContent>
-          {KOKORO_VOICE_OPTIONS.map((id) => (
-            <SelectItem key={id} value={id}>
-              {id.replace(/_/g, " ")}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+  const transportButtonClass =
+    "h-8 w-8 rounded-full p-0 md:w-auto md:gap-1 md:px-2.5 md:text-[11px]";
 
-      <Select value={String(speed)} onValueChange={(v) => setSpeed(Number(v))} disabled={busy}>
-        <SelectTrigger className="h-8 w-[88px] border-rule bg-paper text-[11px] text-ink-soft">
-          <SelectValue placeholder={copy.tts.speed} />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="0.75">0.75×</SelectItem>
-          <SelectItem value="1">1×</SelectItem>
-          <SelectItem value="1.1">1.1×</SelectItem>
-          <SelectItem value="1.25">1.25×</SelectItem>
-          <SelectItem value="1.5">1.5×</SelectItem>
-        </SelectContent>
-      </Select>
-
-      <div className="flex items-center gap-1.5">
+  return children({
+    transport: (
+      <div className="flex shrink-0 items-center gap-0.5 rounded-full border border-rule bg-paper p-0.5">
         <Button
           type="button"
           size="sm"
           variant="secondary"
-          className="h-8 gap-1 px-2 sm:px-2.5 text-[11px]"
+          className={transportButtonClass}
           aria-label={copy.tts.playAria}
           disabled={!location || phase === "loading"}
           onClick={() => void play()}
         >
           <Play className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          <span className="hidden sm:inline">{copy.tts.play}</span>
+          <span className="hidden md:inline">{copy.tts.play}</span>
         </Button>
 
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          className="h-8 gap-1 px-2 sm:px-2.5 text-[11px]"
-          aria-label={phase === "paused" ? copy.tts.resume : copy.tts.pause}
-          disabled={!canPause}
-          onClick={togglePause}
-        >
-          {phase === "paused" ? (
-            <>
-              <Play className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span className="hidden sm:inline">{copy.tts.resume}</span>
-            </>
-          ) : (
-            <>
-              <Pause className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span className="hidden sm:inline">{copy.tts.pause}</span>
-            </>
-          )}
-        </Button>
+        {showSessionControls ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            className={transportButtonClass}
+            aria-label={phase === "paused" ? copy.tts.resume : copy.tts.pause}
+            disabled={!canPause}
+            onClick={togglePause}
+          >
+            {phase === "paused" ? (
+              <>
+                <Play className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span className="hidden md:inline">{copy.tts.resume}</span>
+              </>
+            ) : (
+              <>
+                <Pause className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span className="hidden md:inline">{copy.tts.pause}</span>
+              </>
+            )}
+          </Button>
+        ) : null}
 
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          className="h-8 gap-1 px-2 sm:px-2.5 text-[11px]"
-          aria-label={copy.tts.stop}
-          disabled={phase === "idle"}
-          onClick={stop}
-        >
-          <Square className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          <span className="hidden sm:inline">{copy.tts.stop}</span>
-        </Button>
+        {showSessionControls ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            className={transportButtonClass}
+            aria-label={copy.tts.stop}
+            onClick={stop}
+          >
+            <Square className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span className="hidden md:inline">{copy.tts.stop}</span>
+          </Button>
+        ) : null}
       </div>
+    ),
+    renderSettings: (layout) => (
+      <VoiceSpeedSelects
+        layout={layout}
+        voice={voice}
+        speed={speed}
+        busy={busy}
+        onVoiceChange={(next) => setVoiceOverride(next)}
+        onSpeedChange={setSpeed}
+      />
+    ),
+  });
+}
+
+function VoiceSpeedSelects({
+  layout,
+  voice,
+  speed,
+  busy,
+  onVoiceChange,
+  onSpeedChange,
+}: {
+  layout: "inline" | "stack";
+  voice: KokoroVoiceId;
+  speed: number;
+  busy: boolean;
+  onVoiceChange: (voice: KokoroVoiceId) => void;
+  onSpeedChange: (speed: number) => void;
+}) {
+  const stacked = layout === "stack";
+  const triggerClass = stacked
+    ? "h-9 w-full border-rule bg-paper text-xs text-ink-soft"
+    : "h-8 border-rule bg-paper text-[11px] text-ink-soft";
+
+  const voiceSelect = (
+    <Select
+      value={voice}
+      onValueChange={(next) => onVoiceChange(next as KokoroVoiceId)}
+      disabled={busy}
+    >
+      <SelectTrigger
+        className={stacked ? triggerClass : `${triggerClass} w-[132px]`}
+        aria-label={copy.tts.voice}
+      >
+        <SelectValue placeholder={copy.tts.voice} />
+      </SelectTrigger>
+      <SelectContent>
+        {KOKORO_VOICE_OPTIONS.map((id) => (
+          <SelectItem key={id} value={id}>
+            {id.replace(/_/g, " ")}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+
+  const speedSelect = (
+    <Select
+      value={String(speed)}
+      onValueChange={(next) => onSpeedChange(Number(next))}
+      disabled={busy}
+    >
+      <SelectTrigger
+        className={stacked ? triggerClass : `${triggerClass} w-[88px]`}
+        aria-label={copy.tts.speed}
+      >
+        <SelectValue placeholder={copy.tts.speed} />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value="0.75">0.75×</SelectItem>
+        <SelectItem value="1">1×</SelectItem>
+        <SelectItem value="1.1">1.1×</SelectItem>
+        <SelectItem value="1.25">1.25×</SelectItem>
+        <SelectItem value="1.5">1.5×</SelectItem>
+      </SelectContent>
+    </Select>
+  );
+
+  if (!stacked) {
+    return (
+      <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+        {voiceSelect}
+        {speedSelect}
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">
+        {copy.reader.readAloud}
+      </p>
+      <label className="flex flex-col gap-1">
+        <span className="text-[11px] text-ink-muted">{copy.tts.voice}</span>
+        {voiceSelect}
+      </label>
+      <label className="flex flex-col gap-1">
+        <span className="text-[11px] text-ink-muted">{copy.tts.speed}</span>
+        {speedSelect}
+      </label>
     </div>
   );
 }
