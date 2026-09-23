@@ -1,27 +1,14 @@
 import type { Metadata } from "next";
 import { BookReader } from "@/components/book-reader";
-import { getBookById } from "@/lib/db";
-import { stripReadingOrderPrefix } from "@/lib/title";
 
 type BookPageProps = {
   params: Promise<{ id: string }>;
 };
 
-export async function generateMetadata({ params }: BookPageProps): Promise<Metadata> {
-  const { id } = await params;
-  const book = getBookById(id);
-
-  if (!book) {
-    return {
-      title: "Book not found · Kirjasto",
-      description: "This book is not in your library.",
-    };
-  }
-
-  const title = stripReadingOrderPrefix(book.title);
+export async function generateMetadata(): Promise<Metadata> {
   return {
-    title: `${title} · Kirjasto`,
-    description: `Read ${title} by ${book.author} in your local EPUB library.`,
+    title: "Reader · Libris",
+    description: "Read an EPUB from your library.",
   };
 }
 

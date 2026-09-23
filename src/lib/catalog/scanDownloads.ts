@@ -1,153 +1,59 @@
 import crypto from "node:crypto";
 import fs from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
+import { extractEpubCover } from "@/lib/catalog/extractEpubCover";
 import { extractEpubMetadata } from "@/lib/catalog/extractEpubMetadata";
 import { parseFilenameFallback } from "@/lib/catalog/filenameFallback";
-import { DEFAULT_LIBRARY_DIR } from "@/lib/constants";
-import { getAppSettings, getDb, recordScan } from "@/lib/db";
+import {
+  deleteBook,
+  listBookRecords,
+  updateBookMetadata,
+  upsertBook,
+} from "@/lib/db";
+import { downloadBookToFile, listEpubObjects, saveCoverObject } from "@/lib/storage";
 import type { ScanSummary } from "@/lib/types";
 
-async function walkForEpubs(dir: string): Promise<string[]> {
-  const items = await fs.readdir(dir, { withFileTypes: true });
-  const filePaths: string[] = [];
-
-  for (const item of items) {
-    if (!item.isFile()) continue;
-    const fullPath = path.join(dir, item.name);
-    const lower = fullPath.toLowerCase();
-    if (lower.endsWith(".epub") && !lower.endsWith(".epub.part")) {
-      filePaths.push(fullPath);
-    }
-  }
-
-  const subdirs = items.filter((item) => item.isDirectory());
-  const nested = await Promise.all(subdirs.map((item) => walkForEpubs(path.join(dir, item.name))));
-
-  return [...filePaths, ...nested.flat()];
+function makeBookId(objectName: string) {
+  return crypto.createHash("sha1").update(objectName.replaceAll("\\", "/").toLowerCase()).digest("hex");
 }
 
-function makeBookId(filePath: string) {
-  return crypto.createHash("sha1").update(path.normalize(filePath).toLowerCase()).digest("hex");
-}
-
-export async function validateLibraryDir(libraryDir: string) {
-  const normalized = path.resolve(libraryDir);
-  try {
-    const stat = await fs.stat(normalized);
-    if (!stat.isDirectory()) {
-      return { valid: false, reason: "Path is not a directory." };
-    }
-
-    await fs.access(normalized);
-    const epubs = await walkForEpubs(normalized);
-    return { valid: true, epubCount: epubs.length, resolvedPath: normalized };
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "Unknown filesystem error.";
-    return { valid: false, reason: message };
-  }
-}
-
-function resolveLibraryDir() {
-  const settings = getAppSettings();
-  return settings.libraryDir || DEFAULT_LIBRARY_DIR;
-}
-
-export async function scanLibrary(libraryDirInput?: string): Promise<ScanSummary> {
-  const libraryDir = path.resolve(libraryDirInput ?? resolveLibraryDir());
-  const db = getDb();
-  const epubs = await walkForEpubs(libraryDir);
+export async function scanLibrary(): Promise<ScanSummary> {
+  const epubs = await listEpubObjects();
   const now = new Date().toISOString();
-  const discoveredPaths = new Set<string>();
+  const discoveredIds = new Set<string>();
 
   let inserted = 0;
   let updated = 0;
   let skipped = 0;
 
-  const existingRows = db
-    .prepare(
-      "SELECT id, file_path, mtime_ms, file_size, title, author, series_name, series_index FROM books",
-    )
-    .all() as Array<{
-    id: string;
-    file_path: string;
-    mtime_ms: number;
-    file_size: number;
-    title: string;
-    author: string;
-    series_name: string | null;
-    series_index: string | null;
-  }>;
-
+  const existingRows = await listBookRecords();
   const existingById = new Map(existingRows.map((row) => [row.id, row]));
 
-  const upsertStmt = db.prepare(`
-    INSERT INTO books (
-      id,
-      file_path,
-      title,
-      author,
-      language,
-      identifier,
-      folder_name,
-      series_name,
-      series_index,
-      file_size,
-      mtime_ms,
-      last_scanned_at
-    )
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    ON CONFLICT(id) DO UPDATE SET
-      file_path = excluded.file_path,
-      title = excluded.title,
-      author = excluded.author,
-      language = excluded.language,
-      identifier = excluded.identifier,
-      folder_name = excluded.folder_name,
-      series_name = excluded.series_name,
-      series_index = excluded.series_index,
-      file_size = excluded.file_size,
-      mtime_ms = excluded.mtime_ms,
-      last_scanned_at = excluded.last_scanned_at
-  `);
-  const updateMetadataStmt = db.prepare(`
-    UPDATE books
-    SET
-      title = ?,
-      author = ?,
-      folder_name = ?,
-      series_name = ?,
-      series_index = ?,
-      last_scanned_at = ?
-    WHERE id = ?
-  `);
+  const SCAN_BATCH_SIZE = 4;
 
-  const SCAN_BATCH_SIZE = 8;
-
-  async function processEpub(filePath: string) {
-    const normalizedPath = path.resolve(filePath);
-    discoveredPaths.add(normalizedPath);
-    const id = makeBookId(normalizedPath);
-    const stat = await fs.stat(normalizedPath);
+  async function processEpub(objectName: string, size: number, mtimeMs: number) {
+    const id = makeBookId(objectName);
+    discoveredIds.add(id);
     const existing = existingById.get(id);
 
-    if (existing && existing.mtime_ms === stat.mtimeMs && existing.file_size === stat.size) {
-      const fallback = parseFilenameFallback(normalizedPath);
+    if (existing && existing.mtimeMs === mtimeMs && existing.fileSize === size) {
+      const fallback = parseFilenameFallback(objectName);
       const needsMetadataSync =
         existing.title !== fallback.title ||
         existing.author !== fallback.author ||
-        (existing.series_name ?? null) !== fallback.seriesName ||
-        (existing.series_index ?? null) !== fallback.seriesIndex;
+        (existing.seriesName ?? null) !== fallback.seriesName ||
+        (existing.seriesIndex ?? null) !== fallback.seriesIndex;
 
       if (needsMetadataSync) {
-        updateMetadataStmt.run(
-          fallback.title,
-          fallback.author,
-          fallback.folderName,
-          fallback.seriesName,
-          fallback.seriesIndex,
-          now,
-          id,
-        );
+        await updateBookMetadata(id, {
+          title: fallback.title,
+          author: fallback.author,
+          folderName: fallback.folderName,
+          seriesName: fallback.seriesName,
+          seriesIndex: fallback.seriesIndex,
+          lastScannedAt: now,
+        });
         updated += 1;
         return;
       }
@@ -156,52 +62,56 @@ export async function scanLibrary(libraryDirInput?: string): Promise<ScanSummary
       return;
     }
 
-    const metadata = await extractEpubMetadata(normalizedPath);
-    upsertStmt.run(
-      id,
-      normalizedPath,
-      metadata.title,
-      metadata.author,
-      metadata.language,
-      metadata.identifier,
-      metadata.folderName,
-      metadata.seriesName,
-      metadata.seriesIndex,
-      stat.size,
-      stat.mtimeMs,
-      now,
-    );
+    const tmpPath = path.join(os.tmpdir(), `libris-scan-${id}.epub`);
+    await downloadBookToFile(objectName, tmpPath);
+    try {
+      const metadata = await extractEpubMetadata(tmpPath, objectName);
+      await upsertBook(
+        {
+          id,
+          filePath: objectName,
+          title: metadata.title,
+          author: metadata.author,
+          language: metadata.language,
+          identifier: metadata.identifier,
+          folderName: metadata.folderName,
+          seriesName: metadata.seriesName,
+          seriesIndex: metadata.seriesIndex,
+          fileSize: size,
+          mtimeMs,
+          lastScannedAt: now,
+        },
+        { preserveReadStatus: true },
+      );
 
-    if (existing) {
-      updated += 1;
-    } else {
-      inserted += 1;
+      const cover = await extractEpubCover(tmpPath);
+      if (cover) {
+        await saveCoverObject(id, cover.buffer, cover.contentType);
+      }
+
+      if (existing) {
+        updated += 1;
+      } else {
+        inserted += 1;
+      }
+    } finally {
+      await fs.unlink(tmpPath).catch(() => undefined);
     }
   }
 
   for (let index = 0; index < epubs.length; index += SCAN_BATCH_SIZE) {
     const batch = epubs.slice(index, index + SCAN_BATCH_SIZE);
-    await Promise.all(batch.map((filePath) => processEpub(filePath)));
+    await Promise.all(batch.map((file) => processEpub(file.name, file.size, file.mtimeMs)));
   }
 
   let removed = 0;
-  const discoveredSet = discoveredPaths;
   for (const row of existingRows) {
-    if (discoveredSet.has(path.resolve(row.file_path))) {
+    if (discoveredIds.has(row.id)) {
       continue;
     }
-    db.prepare("DELETE FROM books WHERE id = ?").run(row.id);
+    await deleteBook(row.id);
     removed += 1;
   }
-
-  recordScan({
-    libraryDir,
-    scannedCount: epubs.length,
-    insertedCount: inserted,
-    updatedCount: updated,
-    skippedCount: skipped,
-    removedCount: removed,
-  });
 
   return {
     scanned: epubs.length,
@@ -209,6 +119,5 @@ export async function scanLibrary(libraryDirInput?: string): Promise<ScanSummary
     updated,
     skipped,
     removed,
-    libraryDir,
   };
 }

@@ -1,520 +1,369 @@
-import fs from "node:fs";
-import Database from "better-sqlite3";
-import { APP_DATA_DIR, DB_PATH, DEFAULT_LIBRARY_DIR } from "@/lib/constants";
+import { getAdminDb } from "@/lib/firebase-admin";
 import type { AppSettings, Bookmark, LibraryBook, ReadingProgress } from "@/lib/types";
 
-let dbInstance: Database.Database | null = null;
+const BOOKS = "librisBooks";
+const PROGRESS = "librisProgress";
+const BOOKMARKS = "librisBookmarks";
+const SETTINGS = "librisSettings";
+const SETTINGS_ID = "app";
 
-function createSchema(db: Database.Database) {
-  db.exec(`
-    PRAGMA journal_mode = WAL;
+const DEFAULT_SETTINGS: Omit<AppSettings, "updatedAt"> = {
+  themeMode: "dark",
+  readerTheme: "light",
+  readerFontSize: 100,
+  readerFontFamily: "serif",
+};
 
-    CREATE TABLE IF NOT EXISTS books (
-      id TEXT PRIMARY KEY,
-      file_path TEXT NOT NULL UNIQUE,
-      title TEXT NOT NULL,
-      author TEXT NOT NULL,
-      is_read INTEGER NOT NULL DEFAULT 0,
-      language TEXT,
-      identifier TEXT,
-      folder_name TEXT,
-      series_name TEXT,
-      series_index TEXT,
-      file_size INTEGER NOT NULL,
-      mtime_ms INTEGER NOT NULL,
-      last_scanned_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-    );
+type BookDoc = {
+  filePath: string;
+  title: string;
+  author: string;
+  isRead?: boolean;
+  language?: string | null;
+  identifier?: string | null;
+  folderName?: string | null;
+  seriesName?: string | null;
+  seriesIndex?: string | null;
+  fileSize: number;
+  mtimeMs: number;
+  lastScannedAt: string;
+};
 
-    CREATE TABLE IF NOT EXISTS scans (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      library_dir TEXT NOT NULL,
-      scanned_count INTEGER NOT NULL,
-      inserted_count INTEGER NOT NULL,
-      updated_count INTEGER NOT NULL,
-      skipped_count INTEGER NOT NULL,
-      removed_count INTEGER NOT NULL,
-      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-    );
-
-    CREATE TABLE IF NOT EXISTS reading_progress (
-      book_id TEXT PRIMARY KEY,
-      cfi TEXT NOT NULL,
-      percentage REAL,
-      updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      FOREIGN KEY (book_id) REFERENCES books(id) ON DELETE CASCADE
-    );
-
-    CREATE TABLE IF NOT EXISTS bookmarks (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      book_id TEXT NOT NULL,
-      cfi TEXT NOT NULL,
-      label TEXT NOT NULL DEFAULT '',
-      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      FOREIGN KEY (book_id) REFERENCES books(id) ON DELETE CASCADE
-    );
-
-    CREATE TABLE IF NOT EXISTS app_settings (
-      id INTEGER PRIMARY KEY CHECK (id = 1),
-      library_dir TEXT NOT NULL,
-      theme_mode TEXT NOT NULL DEFAULT 'dark',
-      updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-    );
-  `);
-
-  const backfillColumns: Array<{ table: string; sql: string }> = [
-    { table: "books", sql: "ALTER TABLE books ADD COLUMN is_read INTEGER NOT NULL DEFAULT 0;" },
-    {
-      table: "app_settings",
-      sql: "ALTER TABLE app_settings ADD COLUMN reader_theme TEXT NOT NULL DEFAULT 'light';",
-    },
-    {
-      table: "app_settings",
-      sql: "ALTER TABLE app_settings ADD COLUMN reader_font_size INTEGER NOT NULL DEFAULT 100;",
-    },
-    {
-      table: "app_settings",
-      sql: "ALTER TABLE app_settings ADD COLUMN reader_font_family TEXT NOT NULL DEFAULT 'serif';",
-    },
-  ];
-
-  for (const col of backfillColumns) {
-    try {
-      db.exec(col.sql);
-    } catch (error) {
-      const message = error instanceof Error ? error.message : "";
-      if (!message.includes("duplicate column name")) {
-        throw error;
-      }
-    }
-  }
-
-  db.prepare(
-    `
-    INSERT INTO app_settings (id, library_dir, theme_mode)
-    VALUES (1, ?, 'dark')
-    ON CONFLICT(id) DO NOTHING
-  `,
-  ).run(DEFAULT_LIBRARY_DIR);
-}
-
-export function getDb() {
-  if (dbInstance) {
-    return dbInstance;
-  }
-
-  fs.mkdirSync(APP_DATA_DIR, { recursive: true });
-  dbInstance = new Database(DB_PATH);
-  createSchema(dbInstance);
-  return dbInstance;
-}
-
-export function getAppSettings(): AppSettings {
-  const row = getDb()
-    .prepare(
-      "SELECT library_dir, theme_mode, reader_theme, reader_font_size, reader_font_family, updated_at FROM app_settings WHERE id = 1",
-    )
-    .get() as {
-    library_dir: string;
-    theme_mode: "dark" | "light";
-    reader_theme: string;
-    reader_font_size: number;
-    reader_font_family: string;
-    updated_at: string;
+function toBook(id: string, data: BookDoc): LibraryBook {
+  return {
+    id,
+    filePath: data.filePath,
+    title: data.title,
+    author: data.author,
+    isRead: Boolean(data.isRead),
+    language: data.language ?? null,
+    identifier: data.identifier ?? null,
+    folderName: data.folderName ?? null,
+    seriesName: data.seriesName ?? null,
+    seriesIndex: data.seriesIndex ?? null,
+    fileSize: data.fileSize,
+    mtimeMs: data.mtimeMs,
+    lastScannedAt: data.lastScannedAt,
   };
+}
 
+export async function getAppSettings(): Promise<AppSettings> {
+  const snap = await getAdminDb().collection(SETTINGS).doc(SETTINGS_ID).get();
+  if (!snap.exists) {
+    return {
+      ...DEFAULT_SETTINGS,
+      updatedAt: new Date().toISOString(),
+    };
+  }
+
+  const data = snap.data() ?? {};
   const validReaderThemes = new Set(["light", "dark", "sepia"]);
-  const readerTheme = validReaderThemes.has(row.reader_theme)
-    ? (row.reader_theme as AppSettings["readerTheme"])
-    : "light";
-
   const validFontFamilies = new Set(["serif", "sans-serif", "monospace"]);
-  const readerFontFamily = validFontFamilies.has(row.reader_font_family)
-    ? (row.reader_font_family as AppSettings["readerFontFamily"])
-    : "serif";
-
-  const fontSize = Number(row.reader_font_size);
-  const readerFontSize = fontSize >= 80 && fontSize <= 150 ? fontSize : 100;
+  const fontSize = Number(data.readerFontSize);
 
   return {
-    libraryDir: row.library_dir,
-    themeMode: row.theme_mode,
-    readerTheme,
-    readerFontSize,
-    readerFontFamily,
-    updatedAt: row.updated_at,
+    themeMode: data.themeMode === "light" ? "light" : "dark",
+    readerTheme: validReaderThemes.has(data.readerTheme) ? data.readerTheme : "light",
+    readerFontSize: fontSize >= 80 && fontSize <= 150 ? fontSize : 100,
+    readerFontFamily: validFontFamilies.has(data.readerFontFamily)
+      ? data.readerFontFamily
+      : "serif",
+    updatedAt: typeof data.updatedAt === "string" ? data.updatedAt : new Date().toISOString(),
   };
 }
 
-export function updateAppSettings(
+export async function updateAppSettings(
   input: Partial<
-    Pick<
-      AppSettings,
-      "libraryDir" | "themeMode" | "readerTheme" | "readerFontSize" | "readerFontFamily"
-    >
+    Pick<AppSettings, "themeMode" | "readerTheme" | "readerFontSize" | "readerFontFamily">
   >,
 ) {
-  const current = getAppSettings();
-  const libraryDir = input.libraryDir ?? current.libraryDir;
-  const themeMode = input.themeMode ?? current.themeMode;
-  const readerTheme = input.readerTheme ?? current.readerTheme;
-  const readerFontSize = input.readerFontSize ?? current.readerFontSize;
-  const readerFontFamily = input.readerFontFamily ?? current.readerFontFamily;
+  const current = await getAppSettings();
+  const next: AppSettings = {
+    themeMode: input.themeMode ?? current.themeMode,
+    readerTheme: input.readerTheme ?? current.readerTheme,
+    readerFontSize: input.readerFontSize ?? current.readerFontSize,
+    readerFontFamily: input.readerFontFamily ?? current.readerFontFamily,
+    updatedAt: new Date().toISOString(),
+  };
 
-  getDb()
-    .prepare(
-      `
-      UPDATE app_settings
-      SET library_dir = ?, theme_mode = ?, reader_theme = ?, reader_font_size = ?, reader_font_family = ?, updated_at = CURRENT_TIMESTAMP
-      WHERE id = 1
-    `,
-    )
-    .run(libraryDir, themeMode, readerTheme, readerFontSize, readerFontFamily);
-
-  return getAppSettings();
+  await getAdminDb().collection(SETTINGS).doc(SETTINGS_ID).set(next, { merge: true });
+  return next;
 }
 
-export function listBooks(filters: {
+function compareSeriesIndex(a: string | null, b: string | null) {
+  const aNum = a && /^[0-9]/.test(a) && a.trim() !== "" ? Number.parseInt(a, 10) : 999999;
+  const bNum = b && /^[0-9]/.test(b) && b.trim() !== "" ? Number.parseInt(b, 10) : 999999;
+  if (aNum !== bNum) return aNum - bNum;
+  return (a ?? "").localeCompare(b ?? "", undefined, { sensitivity: "base" });
+}
+
+function compareSeriesThenTitle(a: LibraryBook, b: LibraryBook) {
+  const aHasSeries = Boolean(a.seriesName?.trim());
+  const bHasSeries = Boolean(b.seriesName?.trim());
+  if (aHasSeries !== bHasSeries) return aHasSeries ? -1 : 1;
+  const series = (a.seriesName ?? "").localeCompare(b.seriesName ?? "", undefined, {
+    sensitivity: "base",
+  });
+  if (series !== 0) return series;
+  const index = compareSeriesIndex(a.seriesIndex, b.seriesIndex);
+  if (index !== 0) return index;
+  const title = a.title.localeCompare(b.title, undefined, { sensitivity: "base" });
+  if (title !== 0) return title;
+  return a.author.localeCompare(b.author, undefined, { sensitivity: "base" });
+}
+
+export async function listBooks(filters: {
   search?: string;
   author?: string;
   readStatus?: "all" | "read" | "unread";
   sort?: "recent" | "title" | "author" | "series";
 }) {
-  const where: string[] = [];
-  const params: string[] = [];
+  const db = getAdminDb();
+  const [booksSnap, progressSnap] = await Promise.all([
+    db.collection(BOOKS).get(),
+    db.collection(PROGRESS).get(),
+  ]);
+
+  const progressByBook = new Map(
+    progressSnap.docs.map((doc) => {
+      const data = doc.data();
+      return [
+        doc.id,
+        {
+          cfi: data.cfi as string,
+          percentage: (data.percentage as number | null) ?? null,
+          updatedAt: data.updatedAt as string,
+        },
+      ];
+    }),
+  );
+
+  let rows = booksSnap.docs.map((doc) => {
+    const book = toBook(doc.id, doc.data() as BookDoc);
+    const progress = progressByBook.get(doc.id) ?? null;
+    return { ...book, progress };
+  });
 
   if (filters.search) {
-    where.push(
-      "(b.title LIKE ? OR b.author LIKE ? OR b.series_name LIKE ? OR b.folder_name LIKE ?)",
+    const value = filters.search.toLowerCase();
+    rows = rows.filter(
+      (book) =>
+        book.title.toLowerCase().includes(value) ||
+        book.author.toLowerCase().includes(value) ||
+        (book.seriesName ?? "").toLowerCase().includes(value) ||
+        (book.folderName ?? "").toLowerCase().includes(value),
     );
-    const value = `%${filters.search}%`;
-    params.push(value, value, value, value);
   }
 
   if (filters.author) {
-    where.push("author = ?");
-    params.push(filters.author);
+    rows = rows.filter((book) => book.author === filters.author);
   }
 
   if (filters.readStatus === "read") {
-    where.push("b.is_read = 1");
+    rows = rows.filter((book) => book.isRead);
   } else if (filters.readStatus === "unread") {
-    where.push("b.is_read = 0");
+    rows = rows.filter((book) => !book.isRead);
   }
 
-  const whereClause = where.length > 0 ? `WHERE ${where.join(" AND ")}` : "";
-  const orderBy =
-    filters.sort === "title"
-      ? "ORDER BY title COLLATE NOCASE ASC"
-      : filters.sort === "series"
-        ? `ORDER BY
-            CASE
-              WHEN b.series_name IS NULL OR TRIM(b.series_name) = '' THEN 1
-              ELSE 0
-            END ASC,
-            b.series_name COLLATE NOCASE ASC,
-            CASE
-              WHEN b.series_index GLOB '[0-9]*' AND TRIM(COALESCE(b.series_index, '')) != ''
-                THEN CAST(b.series_index AS INTEGER)
-              ELSE 999999
-            END ASC,
-            b.series_index COLLATE NOCASE ASC,
-            b.title COLLATE NOCASE ASC,
-            b.author COLLATE NOCASE ASC`
-        : filters.sort === "author"
-          ? `ORDER BY
-            b.author COLLATE NOCASE ASC,
-            CASE
-              WHEN b.series_name IS NULL OR TRIM(b.series_name) = '' THEN 1
-              ELSE 0
-            END ASC,
-            b.series_name COLLATE NOCASE ASC,
-            CASE
-              WHEN b.series_index GLOB '[0-9]*' AND TRIM(COALESCE(b.series_index, '')) != ''
-                THEN CAST(b.series_index AS INTEGER)
-              ELSE 999999
-            END ASC,
-            b.series_index COLLATE NOCASE ASC,
-            b.title COLLATE NOCASE ASC`
-          : "ORDER BY COALESCE(rp.updated_at, b.last_scanned_at) DESC, b.title COLLATE NOCASE ASC";
+  if (filters.sort === "title") {
+    rows.sort((a, b) => a.title.localeCompare(b.title, undefined, { sensitivity: "base" }));
+  } else if (filters.sort === "series") {
+    rows.sort(compareSeriesThenTitle);
+  } else if (filters.sort === "author") {
+    rows.sort((a, b) => {
+      const author = a.author.localeCompare(b.author, undefined, { sensitivity: "base" });
+      if (author !== 0) return author;
+      return compareSeriesThenTitle(a, b);
+    });
+  } else {
+    rows.sort((a, b) => {
+      const aTime = a.progress?.updatedAt ?? a.lastScannedAt;
+      const bTime = b.progress?.updatedAt ?? b.lastScannedAt;
+      const byTime = bTime.localeCompare(aTime);
+      if (byTime !== 0) return byTime;
+      return a.title.localeCompare(b.title, undefined, { sensitivity: "base" });
+    });
+  }
 
-  const rows = getDb()
-    .prepare(
-      `
-      SELECT
-        b.id,
-        b.file_path,
-        b.title,
-        b.author,
-        b.is_read,
-        b.language,
-        b.identifier,
-        b.folder_name,
-        b.series_name,
-        b.series_index,
-        b.file_size,
-        b.mtime_ms,
-        b.last_scanned_at,
-        rp.cfi,
-        rp.percentage,
-        rp.updated_at AS progress_updated_at
-      FROM books b
-      LEFT JOIN reading_progress rp ON rp.book_id = b.id
-      ${whereClause}
-      ${orderBy}
-    `,
-    )
-    .all(...params) as Array<{
-    id: string;
-    file_path: string;
+  return rows;
+}
+
+export async function listAuthors() {
+  const snap = await getAdminDb().collection(BOOKS).get();
+  return [
+    ...new Set(snap.docs.map((doc) => String((doc.data() as BookDoc).author ?? ""))),
+  ]
+    .filter(Boolean)
+    .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+}
+
+export async function getBookById(id: string): Promise<LibraryBook | null> {
+  const snap = await getAdminDb().collection(BOOKS).doc(id).get();
+  if (!snap.exists) {
+    return null;
+  }
+  return toBook(snap.id, snap.data() as BookDoc);
+}
+
+export async function listBookRecords() {
+  const snap = await getAdminDb().collection(BOOKS).get();
+  return snap.docs.map((doc) => {
+    const data = doc.data() as BookDoc;
+    return {
+      id: doc.id,
+      filePath: data.filePath,
+      mtimeMs: data.mtimeMs,
+      fileSize: data.fileSize,
+      title: data.title,
+      author: data.author,
+      seriesName: data.seriesName ?? null,
+      seriesIndex: data.seriesIndex ?? null,
+    };
+  });
+}
+
+export async function upsertBook(
+  book: Omit<LibraryBook, "isRead"> & { isRead?: boolean },
+  options?: { preserveReadStatus?: boolean },
+) {
+  const ref = getAdminDb().collection(BOOKS).doc(book.id);
+  const existing = await ref.get();
+  const isRead =
+    options?.preserveReadStatus && existing.exists
+      ? Boolean(existing.data()?.isRead)
+      : Boolean(book.isRead);
+
+  await ref.set(
+    {
+      filePath: book.filePath,
+      title: book.title,
+      author: book.author,
+      language: book.language,
+      identifier: book.identifier,
+      folderName: book.folderName,
+      seriesName: book.seriesName,
+      seriesIndex: book.seriesIndex,
+      fileSize: book.fileSize,
+      mtimeMs: book.mtimeMs,
+      lastScannedAt: book.lastScannedAt,
+      isRead,
+    },
+    { merge: true },
+  );
+}
+
+export async function updateBookMetadata(
+  id: string,
+  input: {
     title: string;
     author: string;
-    is_read: number;
-    language: string | null;
-    identifier: string | null;
-    folder_name: string | null;
-    series_name: string | null;
-    series_index: string | null;
-    file_size: number;
-    mtime_ms: number;
-    last_scanned_at: string;
-    cfi: string | null;
-    percentage: number | null;
-    progress_updated_at: string | null;
-  }>;
-
-  return rows.map((row) => ({
-    id: row.id,
-    filePath: row.file_path,
-    title: row.title,
-    author: row.author,
-    isRead: Boolean(row.is_read),
-    language: row.language,
-    identifier: row.identifier,
-    folderName: row.folder_name,
-    seriesName: row.series_name,
-    seriesIndex: row.series_index,
-    fileSize: row.file_size,
-    mtimeMs: row.mtime_ms,
-    lastScannedAt: row.last_scanned_at,
-    progress: row.cfi
-      ? {
-          cfi: row.cfi,
-          percentage: row.percentage,
-          updatedAt: row.progress_updated_at,
-        }
-      : null,
-  }));
+    folderName: string | null;
+    seriesName: string | null;
+    seriesIndex: string | null;
+    lastScannedAt: string;
+  },
+) {
+  await getAdminDb().collection(BOOKS).doc(id).update(input);
 }
 
-export function listAuthors() {
-  const rows = getDb()
-    .prepare("SELECT DISTINCT author FROM books ORDER BY author COLLATE NOCASE ASC")
-    .all() as Array<{ author: string }>;
-  return rows.map((row) => row.author);
+export async function deleteBook(id: string) {
+  const db = getAdminDb();
+  const bookmarks = await db.collection(BOOKMARKS).where("bookId", "==", id).get();
+  const batch = db.batch();
+  batch.delete(db.collection(BOOKS).doc(id));
+  batch.delete(db.collection(PROGRESS).doc(id));
+  for (const doc of bookmarks.docs) {
+    batch.delete(doc.ref);
+  }
+  await batch.commit();
 }
 
-export function getBookById(id: string): LibraryBook | null {
-  const row = getDb()
-    .prepare(
-      `
-      SELECT
-        id,
-        file_path,
-        title,
-        author,
-        is_read,
-        language,
-        identifier,
-        folder_name,
-        series_name,
-        series_index,
-        file_size,
-        mtime_ms,
-        last_scanned_at
-      FROM books
-      WHERE id = ?
-    `,
-    )
-    .get(id) as
-    | {
-        id: string;
-        file_path: string;
-        title: string;
-        author: string;
-        is_read: number;
-        language: string | null;
-        identifier: string | null;
-        folder_name: string | null;
-        series_name: string | null;
-        series_index: string | null;
-        file_size: number;
-        mtime_ms: number;
-        last_scanned_at: string;
-      }
-    | undefined;
-
-  if (!row) {
+export async function getProgress(bookId: string): Promise<ReadingProgress | null> {
+  const snap = await getAdminDb().collection(PROGRESS).doc(bookId).get();
+  if (!snap.exists) {
     return null;
   }
-
+  const data = snap.data() ?? {};
   return {
-    id: row.id,
-    filePath: row.file_path,
-    title: row.title,
-    author: row.author,
-    isRead: Boolean(row.is_read),
-    language: row.language,
-    identifier: row.identifier,
-    folderName: row.folder_name,
-    seriesName: row.series_name,
-    seriesIndex: row.series_index,
-    fileSize: row.file_size,
-    mtimeMs: row.mtime_ms,
-    lastScannedAt: row.last_scanned_at,
+    bookId,
+    cfi: data.cfi as string,
+    percentage: (data.percentage as number | null) ?? null,
+    updatedAt: data.updatedAt as string,
   };
 }
 
-export function getProgress(bookId: string): ReadingProgress | null {
-  const row = getDb()
-    .prepare("SELECT book_id, cfi, percentage, updated_at FROM reading_progress WHERE book_id = ?")
-    .get(bookId) as
-    | { book_id: string; cfi: string; percentage: number | null; updated_at: string }
-    | undefined;
-
-  if (!row) {
-    return null;
-  }
-
-  return {
-    bookId: row.book_id,
-    cfi: row.cfi,
-    percentage: row.percentage,
-    updatedAt: row.updated_at,
-  };
-}
-
-export function upsertProgress(bookId: string, cfi: string, percentage: number | null) {
-  getDb()
-    .prepare(
-      `
-      INSERT INTO reading_progress (book_id, cfi, percentage)
-      VALUES (?, ?, ?)
-      ON CONFLICT(book_id)
-      DO UPDATE SET
-        cfi = excluded.cfi,
-        percentage = excluded.percentage,
-        updated_at = CURRENT_TIMESTAMP
-    `,
-    )
-    .run(bookId, cfi, percentage);
-
+export async function upsertProgress(bookId: string, cfi: string, percentage: number | null) {
+  const updatedAt = new Date().toISOString();
+  await getAdminDb().collection(PROGRESS).doc(bookId).set({
+    bookId,
+    cfi,
+    percentage,
+    updatedAt,
+  });
   return getProgress(bookId);
 }
 
-export function deleteProgress(bookId: string) {
-  const result = getDb().prepare("DELETE FROM reading_progress WHERE book_id = ?").run(bookId);
-  return result.changes > 0;
+export async function deleteProgress(bookId: string) {
+  const ref = getAdminDb().collection(PROGRESS).doc(bookId);
+  const snap = await ref.get();
+  if (!snap.exists) {
+    return false;
+  }
+  await ref.delete();
+  return true;
 }
 
-export function updateBookReadStatus(bookId: string, isRead: boolean) {
-  const result = getDb()
-    .prepare(
-      `
-      UPDATE books
-      SET is_read = ?
-      WHERE id = ?
-    `,
-    )
-    .run(isRead ? 1 : 0, bookId);
-
-  if (result.changes === 0) {
+export async function updateBookReadStatus(bookId: string, isRead: boolean) {
+  const ref = getAdminDb().collection(BOOKS).doc(bookId);
+  const snap = await ref.get();
+  if (!snap.exists) {
     return null;
   }
-
+  await ref.update({ isRead });
   return getBookById(bookId);
 }
 
-export function recordScan(input: {
-  libraryDir: string;
-  scannedCount: number;
-  insertedCount: number;
-  updatedCount: number;
-  skippedCount: number;
-  removedCount: number;
-}) {
-  getDb()
-    .prepare(
-      `
-      INSERT INTO scans (
-        library_dir,
-        scanned_count,
-        inserted_count,
-        updated_count,
-        skipped_count,
-        removed_count
-      )
-      VALUES (?, ?, ?, ?, ?, ?)
-    `,
-    )
-    .run(
-      input.libraryDir,
-      input.scannedCount,
-      input.insertedCount,
-      input.updatedCount,
-      input.skippedCount,
-      input.removedCount,
-    );
+export async function listBookmarks(bookId: string): Promise<Bookmark[]> {
+  const snap = await getAdminDb().collection(BOOKMARKS).where("bookId", "==", bookId).get();
+
+  return snap.docs
+    .map((doc) => {
+      const data = doc.data();
+      return {
+        id: doc.id,
+        bookId: data.bookId as string,
+        cfi: data.cfi as string,
+        label: (data.label as string) ?? "",
+        createdAt: data.createdAt as string,
+      };
+    })
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
-export function listBookmarks(bookId: string): Bookmark[] {
-  const rows = getDb()
-    .prepare(
-      "SELECT id, book_id, cfi, label, created_at FROM bookmarks WHERE book_id = ? ORDER BY created_at DESC",
-    )
-    .all(bookId) as Array<{
-    id: number;
-    book_id: string;
-    cfi: string;
-    label: string;
-    created_at: string;
-  }>;
-
-  return rows.map((row) => ({
-    id: row.id,
-    bookId: row.book_id,
-    cfi: row.cfi,
-    label: row.label,
-    createdAt: row.created_at,
-  }));
-}
-
-export function createBookmark(bookId: string, cfi: string, label: string): Bookmark {
-  const result = getDb()
-    .prepare("INSERT INTO bookmarks (book_id, cfi, label) VALUES (?, ?, ?)")
-    .run(bookId, cfi, label);
-
-  const row = getDb()
-    .prepare("SELECT id, book_id, cfi, label, created_at FROM bookmarks WHERE id = ?")
-    .get(result.lastInsertRowid) as {
-    id: number;
-    book_id: string;
-    cfi: string;
-    label: string;
-    created_at: string;
-  };
+export async function createBookmark(bookId: string, cfi: string, label: string): Promise<Bookmark> {
+  const createdAt = new Date().toISOString();
+  const ref = await getAdminDb().collection(BOOKMARKS).add({
+    bookId,
+    cfi,
+    label,
+    createdAt,
+  });
 
   return {
-    id: row.id,
-    bookId: row.book_id,
-    cfi: row.cfi,
-    label: row.label,
-    createdAt: row.created_at,
+    id: ref.id,
+    bookId,
+    cfi,
+    label,
+    createdAt,
   };
 }
 
-export function deleteBookmark(bookmarkId: number, bookId: string): boolean {
-  const result = getDb()
-    .prepare("DELETE FROM bookmarks WHERE id = ? AND book_id = ?")
-    .run(bookmarkId, bookId);
-  return result.changes > 0;
+export async function deleteBookmark(bookmarkId: string, bookId: string): Promise<boolean> {
+  const ref = getAdminDb().collection(BOOKMARKS).doc(bookmarkId);
+  const snap = await ref.get();
+  if (!snap.exists || snap.data()?.bookId !== bookId) {
+    return false;
+  }
+  await ref.delete();
+  return true;
 }

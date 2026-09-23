@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
-import { stripReadingOrderPrefix } from "@/lib/title";
 import type { CatalogBook } from "@/components/library/types";
+import { apiFetch } from "@/lib/api";
+import { stripReadingOrderPrefix } from "@/lib/title";
 
 type BlurbResponse = {
   blurb: string | null;
@@ -50,7 +51,7 @@ export function useBlurbModal() {
     setState({ ...emptyState, book, loadingBookId: book.id });
 
     try {
-      const response = await fetch(`/api/library/book/${book.id}/blurb`);
+      const response = await apiFetch(`/api/library/book/${book.id}/blurb`);
       if (!response.ok) {
         const data = (await response.json().catch(() => null)) as { error?: string } | null;
         throw new Error(data?.error ?? `Request failed with ${response.status}`);

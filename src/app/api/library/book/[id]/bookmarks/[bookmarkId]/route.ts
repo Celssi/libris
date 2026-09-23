@@ -1,15 +1,17 @@
+import { requireAllowedUser } from "@/lib/apiAuth";
 import { deleteBookmark } from "@/lib/db";
 
 export async function DELETE(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ id: string; bookmarkId: string }> },
 ) {
+  const auth = await requireAllowedUser(request);
+  if (auth.error) return auth.error;
   const { id, bookmarkId } = await context.params;
-  const numericId = Number(bookmarkId);
-  if (!Number.isInteger(numericId) || numericId <= 0) {
+  if (!bookmarkId) {
     return Response.json({ error: "Invalid bookmark ID." }, { status: 400 });
   }
-  const deleted = deleteBookmark(numericId, id);
+  const deleted = await deleteBookmark(bookmarkId, id);
   if (!deleted) {
     return Response.json({ error: "Bookmark not found." }, { status: 404 });
   }

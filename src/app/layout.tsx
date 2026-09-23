@@ -1,8 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import { Fraunces, Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import { AuthGate } from "@/components/auth-gate";
 import { PwaRegister } from "@/components/pwa-register";
 import { SplashScreenLinks } from "@/components/splash-screen-links";
+import { AuthProvider } from "@/context/AuthContext";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -22,12 +24,12 @@ const fraunces = Fraunces({
 });
 
 export const metadata: Metadata = {
-  title: "Kirjasto · Local EPUB library",
-  description: "A cozy, editorial local library and reader for your EPUB books.",
-  applicationName: "Kirjasto",
+  title: "Libris · EPUB library",
+  description: "A cozy editorial library and reader for your EPUB books.",
+  applicationName: "Libris",
   appleWebApp: {
     capable: true,
-    title: "Kirjasto",
+    title: "Libris",
     statusBarStyle: "black-translucent",
   },
   icons: {
@@ -57,7 +59,9 @@ export default function RootLayout({
       </head>
       <body>
         <PwaRegister />
-        {children}
+        <AuthProvider>
+          <AuthGate>{children}</AuthGate>
+        </AuthProvider>
       </body>
     </html>
   );

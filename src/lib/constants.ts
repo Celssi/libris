@@ -1,8 +1,5 @@
-import path from "node:path";
+export const ALLOWED_EMAIL = "lauri.mukkala.fi@gmail.com";
 
-export const DEFAULT_LIBRARY_DIR =
-  process.env.DEFAULT_LIBRARY_DIR ?? "/Users/laurimukkala/Koodit/kirjasto/downloads";
+export const LIBRIS_BOOKS_BUCKET = process.env.LIBRIS_BOOKS_BUCKET ?? "";
 
-export const APP_DATA_DIR = process.env.APP_DATA_DIR ?? path.join(process.cwd(), "data");
-
-export const DB_PATH = path.join(APP_DATA_DIR, "library.db");
+export const COVER_OBJECT_PREFIX = "_libris/covers/";

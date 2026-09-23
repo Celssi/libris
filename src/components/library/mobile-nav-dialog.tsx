@@ -11,7 +11,7 @@ type MobileNavDialogProps = {
   onNavigate: (section: NavSection) => void;
   totalBooks: number;
   continueCount: number;
-  libraryDir?: string | null;
+  onSignOut?: () => void;
 };
 
 export function MobileNavDialog({
@@ -21,7 +21,7 @@ export function MobileNavDialog({
   onNavigate,
   totalBooks,
   continueCount,
-  libraryDir,
+  onSignOut,
 }: MobileNavDialogProps) {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const handleClose = useEffectEvent(onClose);
@@ -69,7 +69,7 @@ export function MobileNavDialog({
           onNavigate={onNavigate}
           totalBooks={totalBooks}
           continueCount={continueCount}
-          libraryDir={libraryDir ?? undefined}
+          onSignOut={onSignOut}
           className="flex h-full bg-paper-raised"
         />
       </div>

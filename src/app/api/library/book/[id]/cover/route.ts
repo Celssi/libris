@@ -1,26 +1,50 @@
-import { getBookById } from "@/lib/db";
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
 import { extractEpubCover } from "@/lib/catalog/extractEpubCover";
+import { requireAllowedUser } from "@/lib/apiAuth";
+import { getBookById } from "@/lib/db";
+import { downloadBookToFile, readCoverObject, saveCoverObject } from "@/lib/storage";
 
-export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
+export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
+  const auth = await requireAllowedUser(request);
+  if (auth.error) return auth.error;
+
   const { id } = await context.params;
-  const book = getBookById(id);
+  const book = await getBookById(id);
 
   if (!book) {
     return Response.json({ error: "Book not found." }, { status: 404 });
   }
 
   try {
-    const cover = await extractEpubCover(book.filePath);
-    if (!cover) {
-      return Response.json({ error: "No cover image available." }, { status: 404 });
+    const cached = await readCoverObject(id);
+    if (cached) {
+      return new Response(new Uint8Array(cached.buffer), {
+        headers: {
+          "Content-Type": cached.contentType,
+          "Cache-Control": "private, max-age=86400",
+        },
+      });
     }
 
-    return new Response(new Uint8Array(cover.buffer), {
-      headers: {
-        "Content-Type": cover.contentType,
-        "Cache-Control": "public, max-age=86400",
-      },
-    });
+    const tmpPath = path.join(os.tmpdir(), `libris-cover-${id}.epub`);
+    await downloadBookToFile(book.filePath, tmpPath);
+    try {
+      const cover = await extractEpubCover(tmpPath);
+      if (!cover) {
+        return Response.json({ error: "No cover image available." }, { status: 404 });
+      }
+      await saveCoverObject(id, cover.buffer, cover.contentType);
+      return new Response(new Uint8Array(cover.buffer), {
+        headers: {
+          "Content-Type": cover.contentType,
+          "Cache-Control": "private, max-age=86400",
+        },
+      });
+    } finally {
+      await fs.unlink(tmpPath).catch(() => undefined);
+    }
   } catch {
     return Response.json({ error: "Unable to read EPUB cover image." }, { status: 500 });
   }

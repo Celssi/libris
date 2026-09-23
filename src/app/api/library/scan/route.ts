@@ -1,8 +1,10 @@
+import { requireAllowedUser } from "@/lib/apiAuth";
 import { scanLibrary } from "@/lib/catalog/scanDownloads";
-import { getAppSettings } from "@/lib/db";
 
-export async function POST() {
-  const settings = getAppSettings();
-  const summary = await scanLibrary(settings.libraryDir);
+export async function POST(request: Request) {
+  const auth = await requireAllowedUser(request);
+  if (auth.error) return auth.error;
+
+  const summary = await scanLibrary();
   return Response.json(summary);
 }

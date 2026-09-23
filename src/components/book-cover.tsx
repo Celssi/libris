@@ -1,7 +1,7 @@
 "use client";
 
-import Image from "next/image";
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
+import { apiFetch } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 type BookCoverProps = {
@@ -55,14 +55,43 @@ export function BookCover({
   size = "md",
 }: BookCoverProps) {
   const [imageFailed, setImageFailed] = useState(false);
+  const [coverUrl, setCoverUrl] = useState<string | null>(null);
   const key = seed ?? `${title}::${author}`;
   const palette = palettes[hashSeed(key) % palettes.length];
-  const coverUrl = useMemo(() => {
-    if (!bookId) return null;
-    if (cacheKey === undefined || cacheKey === null) {
-      return `/api/library/book/${bookId}/cover`;
+
+  useEffect(() => {
+    if (!bookId) {
+      setCoverUrl(null);
+      return;
     }
-    return `/api/library/book/${bookId}/cover?v=${encodeURIComponent(String(cacheKey))}`;
+
+    let objectUrl: string | null = null;
+    let cancelled = false;
+    const path =
+      cacheKey === undefined || cacheKey === null
+        ? `/api/library/book/${bookId}/cover`
+        : `/api/library/book/${bookId}/cover?v=${encodeURIComponent(String(cacheKey))}`;
+
+    setImageFailed(false);
+    void apiFetch(path)
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Cover missing");
+        const blob = await response.blob();
+        if (cancelled) return;
+        objectUrl = URL.createObjectURL(blob);
+        setCoverUrl(objectUrl);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setCoverUrl(null);
+          setImageFailed(true);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
   }, [bookId, cacheKey]);
 
   const initials =
@@ -88,13 +117,12 @@ export function BookCover({
       aria-hidden="true"
     >
       {coverUrl && !imageFailed ? (
-        <Image
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
           key={coverUrl}
           src={coverUrl}
           alt=""
-          fill
-          sizes="(max-width: 640px) 112px, 128px"
-          className="object-cover object-center"
+          className="absolute inset-0 h-full w-full object-cover object-center"
           onError={() => setImageFailed(true)}
         />
       ) : null}

@@ -1,23 +1,28 @@
 import { z } from "zod";
-import { getBookById, listBookmarks, createBookmark } from "@/lib/db";
+import { requireAllowedUser } from "@/lib/apiAuth";
+import { createBookmark, getBookById, listBookmarks } from "@/lib/db";
 
 const createSchema = z.object({
   cfi: z.string().min(1),
   label: z.string().default(""),
 });
 
-export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
+export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
+  const auth = await requireAllowedUser(request);
+  if (auth.error) return auth.error;
   const { id } = await context.params;
-  const book = getBookById(id);
+  const book = await getBookById(id);
   if (!book) {
     return Response.json({ error: "Book not found." }, { status: 404 });
   }
-  return Response.json({ bookmarks: listBookmarks(id) });
+  return Response.json({ bookmarks: await listBookmarks(id) });
 }
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
+  const auth = await requireAllowedUser(request);
+  if (auth.error) return auth.error;
   const { id } = await context.params;
-  const book = getBookById(id);
+  const book = await getBookById(id);
   if (!book) {
     return Response.json({ error: "Book not found." }, { status: 404 });
   }
@@ -37,6 +42,6 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     );
   }
 
-  const bookmark = createBookmark(id, parsed.data.cfi, parsed.data.label);
+  const bookmark = await createBookmark(id, parsed.data.cfi, parsed.data.label);
   return Response.json({ bookmark }, { status: 201 });
 }

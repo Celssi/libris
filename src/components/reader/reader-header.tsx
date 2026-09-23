@@ -31,7 +31,7 @@ type ReaderHeaderProps = {
   bookmarksOpen: boolean;
   onToggleBookmarks: () => void;
   onAddBookmark: (label: string) => void;
-  onRemoveBookmark: (id: number) => void;
+  onRemoveBookmark: (id: string) => void;
   onNavigateBookmark: (cfi: string) => void;
   onThemeChange: (theme: ReaderTheme) => void;
   fontSize: number;

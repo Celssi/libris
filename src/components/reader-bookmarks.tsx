@@ -10,7 +10,7 @@ type ReaderBookmarksProps = {
   open: boolean;
   onToggle: () => void;
   onAdd: (label: string) => void;
-  onRemove: (id: number) => void;
+  onRemove: (id: string) => void;
   onNavigate: (cfi: string) => void;
 };
 

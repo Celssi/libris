@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useState } from "react";
+import { memo, useState, type MouseEvent } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { BookCover } from "@/components/book-cover";
+import { downloadAuthenticatedFile } from "@/lib/api";
 import { stripReadingOrderPrefix } from "@/lib/title";
 import { cn } from "@/lib/utils";
 import type { CatalogBook, ViewMode } from "./types";
@@ -62,10 +63,24 @@ export const BookCard = memo(function BookCard({
     ? `${book.seriesName}${book.seriesIndex ? ` · ${book.seriesIndex}` : ""}`
     : "-";
   const hasProgress = book.progress !== null;
-  const downloadHref = `/api/library/book/${book.id}/content?download=1`;
+  const [downloading, setDownloading] = useState(false);
   const pct = formatProgressPercent(book.progress?.percentage ?? null);
   const updated = formatUpdatedAt(book.progress?.updatedAt ?? null);
   const [actionsOpen, setActionsOpen] = useState(false);
+
+  const handleDownload = async (event: MouseEvent) => {
+    event.preventDefault();
+    event.stopPropagation();
+    setDownloading(true);
+    try {
+      await downloadAuthenticatedFile(
+        `/api/library/book/${book.id}/content?download=1`,
+        `${displayTitle}.epub`,
+      );
+    } finally {
+      setDownloading(false);
+    }
+  };
 
   if (view === "list") {
     return (
@@ -157,14 +172,15 @@ export const BookCard = memo(function BookCard({
                   {readToggleLoading ? "Saving..." : book.isRead ? "Mark unread" : "Mark read"}
                 </button>
               ) : null}
-              <a
-                href={downloadHref}
+              <button
+                type="button"
                 className="ml-1 inline-flex min-h-9 items-center gap-1 rounded-md px-2 py-1.5 font-medium text-ink-subtle hover:bg-paper-sunk hover:text-ink"
-                onClick={(event) => event.stopPropagation()}
+                onClick={(event) => void handleDownload(event)}
+                disabled={downloading}
               >
                 <Download className="h-3 w-3" aria-hidden="true" />
-                Download
-              </a>
+                {downloading ? "Downloading..." : "Download"}
+              </button>
             </div>
           ) : onShowInfo ? (
             <div className="text-xs text-ink-muted">
@@ -200,14 +216,15 @@ export const BookCard = memo(function BookCard({
                   {readToggleLoading ? "Saving..." : book.isRead ? "Mark unread" : "Mark read"}
                 </button>
               ) : null}
-              <a
-                href={downloadHref}
+              <button
+                type="button"
                 className="ml-1 inline-flex min-h-9 items-center gap-1 rounded-md px-2 py-1.5 font-medium text-ink-subtle hover:bg-paper-sunk hover:text-ink"
-                onClick={(event) => event.stopPropagation()}
+                onClick={(event) => void handleDownload(event)}
+                disabled={downloading}
               >
                 <Download className="h-3 w-3" aria-hidden="true" />
-                Download
-              </a>
+                {downloading ? "Downloading..." : "Download"}
+              </button>
             </div>
           ) : null}
         </div>
@@ -351,14 +368,15 @@ export const BookCard = memo(function BookCard({
                     {readToggleLoading ? "Saving..." : book.isRead ? "Mark unread" : "Mark read"}
                   </button>
                 ) : null}
-                <a
-                  href={downloadHref}
+                <button
+                  type="button"
                   className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-md border border-rule bg-paper px-2 py-1.5 text-xs font-medium text-ink hover:bg-paper-sunk"
-                  onClick={(event) => event.stopPropagation()}
+                  onClick={(event) => void handleDownload(event)}
+                  disabled={downloading}
                 >
                   <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                  Download
-                </a>
+                  {downloading ? "Downloading..." : "Download"}
+                </button>
               </div>
             ) : null}
           </div>

@@ -11,6 +11,7 @@ import { CatalogSkeleton } from "@/components/library/catalog-skeleton";
 import { MobileNavDialog } from "@/components/library/mobile-nav-dialog";
 import { SettingsDialog } from "@/components/library/settings-dialog";
 import { StatusMessage } from "@/components/ui/status-message";
+import { useAuth } from "@/context/AuthContext";
 import { useBlurbModal } from "@/hooks/use-blurb-modal";
 import { useLibraryCatalog } from "@/hooks/use-library-catalog";
 import { useSettingsModal } from "@/hooks/use-settings-modal";
@@ -19,9 +20,10 @@ import type { NavSection } from "@/components/library/types";
 export function LibraryHome() {
   const catalog = useLibraryCatalog();
   const blurb = useBlurbModal();
-  const settingsModal = useSettingsModal(catalog.settings, catalog.refreshSettings);
+  const settingsModal = useSettingsModal();
   const settingsRef = useRef<HTMLDivElement>(null);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const { signOut } = useAuth();
 
   const handleNavigate = useCallback(
     (section: NavSection) => {
@@ -54,7 +56,7 @@ export function LibraryHome() {
         onNavigate={handleNavigate}
         totalBooks={catalog.totalBooks}
         continueCount={catalog.continueCount}
-        libraryDir={catalog.settings?.libraryDir}
+        onSignOut={signOut}
       />
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -80,12 +82,12 @@ export function LibraryHome() {
                 >
                   {catalog.activeSection === "continue"
                     ? "Pick up where you left off"
-                    : "Your local library"}
+                    : "Your library"}
                 </h1>
                 <p className="mt-1 max-w-xl text-sm text-ink-muted">
                   {catalog.activeSection === "continue"
                     ? "Books you've started reading, sorted by most recent activity."
-                    : "Browse EPUBs indexed from your library folder. Open one to read, rescan when you add new files."}
+                    : "Browse EPUBs indexed from Cloud Storage. Open one to read, rescan when you add new files."}
                 </p>
               </div>
             </div>
@@ -162,14 +164,7 @@ export function LibraryHome() {
           </section>
 
           <footer className="border-t border-rule pt-6 text-xs text-ink-subtle">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p>Kirjasto · runs locally</p>
-              {catalog.settings?.libraryDir ? (
-                <p className="font-mono" title={catalog.settings.libraryDir}>
-                  {catalog.settings.libraryDir}
-                </p>
-              ) : null}
-            </div>
+            <p>Libris</p>
           </footer>
         </div>
       </div>
@@ -181,7 +176,7 @@ export function LibraryHome() {
         onNavigate={handleNavigate}
         totalBooks={catalog.totalBooks}
         continueCount={catalog.continueCount}
-        libraryDir={catalog.settings?.libraryDir}
+        onSignOut={signOut}
       />
 
       <SettingsDialog
@@ -189,13 +184,6 @@ export function LibraryHome() {
         onClose={() => settingsModal.setOpen(false)}
         settingsRef={settingsRef}
         settings={catalog.settings}
-        libraryDirInput={settingsModal.libraryDirInput}
-        onLibraryDirChange={settingsModal.setLibraryDirInput}
-        onValidate={settingsModal.validate}
-        onSave={settingsModal.save}
-        feedback={settingsModal.feedback}
-        validating={settingsModal.validating}
-        saving={settingsModal.saving}
       />
 
       {blurb.book ? (

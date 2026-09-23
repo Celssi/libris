@@ -47,7 +47,7 @@ export function CatalogEmpty({
       <div className="space-y-1">
         <p className="font-display text-xl font-medium text-ink">Your shelf is empty</p>
         <p className="max-w-md text-sm text-ink-muted">
-          Point Kirjasto at a folder containing EPUB files, then run a scan to build your catalog.
+          Upload EPUB files to Cloud Storage, then run a scan to build your catalog.
         </p>
       </div>
       <div className="flex flex-wrap items-center justify-center gap-2">
@@ -56,7 +56,7 @@ export function CatalogEmpty({
           {scanning ? "Scanning..." : "Scan now"}
         </Button>
         <Button variant="outline" onClick={onOpenSettings}>
-          Choose folder
+          Settings
         </Button>
       </div>
     </div>

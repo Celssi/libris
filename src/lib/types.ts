@@ -26,7 +26,6 @@ export type ReaderTheme = "light" | "dark" | "sepia";
 export type ReaderFontFamily = "serif" | "sans-serif" | "monospace";
 
 export type AppSettings = {
-  libraryDir: string;
   themeMode: "dark" | "light";
   readerTheme: ReaderTheme;
   readerFontSize: number;
@@ -40,11 +39,10 @@ export type ScanSummary = {
   updated: number;
   skipped: number;
   removed: number;
-  libraryDir: string;
 };
 
 export type Bookmark = {
-  id: number;
+  id: string;
   bookId: string;
   cfi: string;
   label: string;

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { requireAllowedUser } from "@/lib/apiAuth";
 import { updateBookReadStatus } from "@/lib/db";
 
 const bodySchema = z.object({
@@ -6,9 +7,11 @@ const bodySchema = z.object({
 });
 
 export async function PUT(request: Request, context: { params: Promise<{ id: string }> }) {
+  const auth = await requireAllowedUser(request);
+  if (auth.error) return auth.error;
   const [{ id }, json] = await Promise.all([context.params, request.json()]);
   const input = bodySchema.parse(json);
-  const book = updateBookReadStatus(id, input.isRead);
+  const book = await updateBookReadStatus(id, input.isRead);
 
   if (!book) {
     return Response.json({ error: "Book not found." }, { status: 404 });

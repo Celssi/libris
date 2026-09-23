@@ -1,6 +1,6 @@
 "use client";
 
-import { BookMarked, Library, Settings as SettingsIcon, Sparkles } from "lucide-react";
+import { BookMarked, Library, LogOut, Settings as SettingsIcon, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { NavSection } from "./types";
 
@@ -9,7 +9,7 @@ type CatalogSidebarProps = {
   onNavigate: (section: NavSection) => void;
   totalBooks: number;
   continueCount: number;
-  libraryDir: string | undefined;
+  onSignOut?: () => void;
   className?: string;
 };
 
@@ -35,7 +35,7 @@ const navItems: Array<{
     id: "settings",
     label: "Settings",
     icon: SettingsIcon,
-    description: "Source folder & scan",
+    description: "Library source",
   },
 ];
 
@@ -44,7 +44,7 @@ export function CatalogSidebar({
   onNavigate,
   totalBooks,
   continueCount,
-  libraryDir,
+  onSignOut,
   className,
 }: CatalogSidebarProps) {
   return (
@@ -59,8 +59,8 @@ export function CatalogSidebar({
           <Sparkles className="h-4 w-4" aria-hidden="true" />
         </div>
         <div className="leading-tight">
-          <p className="font-display text-base font-semibold tracking-tight text-ink">Kirjasto</p>
-          <p className="text-xs text-ink-muted">Local EPUB library</p>
+          <p className="font-display text-base font-semibold tracking-tight text-ink">Libris</p>
+          <p className="text-xs text-ink-muted">EPUB library</p>
         </div>
       </div>
 
@@ -115,20 +115,19 @@ export function CatalogSidebar({
       </nav>
 
       <div className="mt-auto space-y-3 p-6">
-        <div className="rounded-lg border border-rule bg-paper-sunk/60 p-4">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
-            Library folder
-          </p>
-          <p
-            className="mt-1 break-all font-mono text-[11px] leading-relaxed text-ink-soft"
-            title={libraryDir}
-          >
-            {libraryDir ?? "Not set"}
-          </p>
-        </div>
         <p className="text-[11px] leading-relaxed text-ink-subtle">
-          Runs locally on your machine. No data leaves your computer.
+          Books are stored in Cloud Storage. Scan after you add new EPUB files.
         </p>
+        {onSignOut ? (
+          <button
+            type="button"
+            onClick={() => void onSignOut()}
+            className="inline-flex min-h-9 items-center gap-2 text-sm font-medium text-ink-soft hover:text-ink"
+          >
+            <LogOut className="h-4 w-4" aria-hidden="true" />
+            Sign out
+          </button>
+        ) : null}
       </div>
     </aside>
   );

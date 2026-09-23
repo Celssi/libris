@@ -1,21 +1,25 @@
 import { z } from "zod";
+import { requireAllowedUser } from "@/lib/apiAuth";
 import { getAppSettings, updateAppSettings } from "@/lib/db";
 
 const bodySchema = z.object({
-  libraryDir: z.string().min(1).optional(),
   themeMode: z.enum(["dark", "light"]).optional(),
   readerTheme: z.enum(["light", "dark", "sepia"]).optional(),
   readerFontSize: z.number().int().min(80).max(150).optional(),
   readerFontFamily: z.enum(["serif", "sans-serif", "monospace"]).optional(),
 });
 
-export async function GET() {
-  return Response.json(getAppSettings());
+export async function GET(request: Request) {
+  const auth = await requireAllowedUser(request);
+  if (auth.error) return auth.error;
+  return Response.json(await getAppSettings());
 }
 
 export async function PUT(request: Request) {
+  const auth = await requireAllowedUser(request);
+  if (auth.error) return auth.error;
   const json = await request.json();
   const input = bodySchema.parse(json);
-  const settings = updateAppSettings(input);
+  const settings = await updateAppSettings(input);
   return Response.json(settings);
 }

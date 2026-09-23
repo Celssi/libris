@@ -3,35 +3,16 @@
 import { type RefObject } from "react";
 import { ModalDialog } from "@/components/library/modal-dialog";
 import { SettingsPanel } from "@/components/library/settings-panel";
-import type { CatalogSettings, FeedbackState } from "@/components/library/types";
+import type { CatalogSettings } from "./types";
 
 type SettingsDialogProps = {
   open: boolean;
   onClose: () => void;
   settingsRef: RefObject<HTMLDivElement | null>;
   settings: CatalogSettings | null;
-  libraryDirInput: string;
-  onLibraryDirChange: (value: string) => void;
-  onValidate: () => void;
-  onSave: () => void;
-  feedback: FeedbackState;
-  validating: boolean;
-  saving: boolean;
 };
 
-export function SettingsDialog({
-  open,
-  onClose,
-  settingsRef,
-  settings,
-  libraryDirInput,
-  onLibraryDirChange,
-  onValidate,
-  onSave,
-  feedback,
-  validating,
-  saving,
-}: SettingsDialogProps) {
+export function SettingsDialog({ open, onClose, settingsRef, settings }: SettingsDialogProps) {
   if (!open) return null;
 
   return (
@@ -47,17 +28,7 @@ export function SettingsDialog({
         >
           Close
         </button>
-        <SettingsPanel
-          ref={settingsRef}
-          settings={settings}
-          libraryDirInput={libraryDirInput}
-          onLibraryDirChange={onLibraryDirChange}
-          onValidate={onValidate}
-          onSave={onSave}
-          feedback={feedback}
-          validating={validating}
-          saving={saving}
-        />
+        <SettingsPanel ref={settingsRef} settings={settings} />
       </div>
     </ModalDialog>
   );

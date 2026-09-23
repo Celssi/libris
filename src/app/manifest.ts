@@ -2,9 +2,9 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Kirjasto — Local EPUB library",
-    short_name: "Kirjasto",
-    description: "A cozy local library and reader for your EPUB books.",
+    name: "Libris — EPUB library",
+    short_name: "Libris",
+    description: "A cozy library and reader for your EPUB books.",
     start_url: "/",
     display: "standalone",
     display_override: ["standalone", "browser"],

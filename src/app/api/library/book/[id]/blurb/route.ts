@@ -1,3 +1,4 @@
+import { requireAllowedUser } from "@/lib/apiAuth";
 import { getBookById } from "@/lib/db";
 import { extractIsbnCandidates } from "@/lib/catalog/lookup-utils";
 import { sanitizeBlurb, looksEnglish } from "@/lib/catalog/sanitize-blurb";
@@ -72,9 +73,11 @@ async function resolveGoogle(
   return { rating, description };
 }
 
-export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
+export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
+  const auth = await requireAllowedUser(request);
+  if (auth.error) return auth.error;
   const { id } = await context.params;
-  const book = getBookById(id);
+  const book = await getBookById(id);
 
   if (!book) {
     return Response.json({ error: "Book not found." }, { status: 404 });

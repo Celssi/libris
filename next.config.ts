@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  serverExternalPackages: ["better-sqlite3"],
+  output: "standalone",
+  serverExternalPackages: ["@google-cloud/storage", "firebase-admin"],
   transpilePackages: [
     "kokoro-js",
     "@huggingface/transformers",

@@ -9,6 +9,7 @@ import type {
   SortMode,
   ViewMode,
 } from "@/components/library/types";
+import { apiFetch } from "@/lib/api";
 
 type BooksResponse = {
   books: CatalogBook[];
@@ -54,7 +55,7 @@ export function useLibraryCatalog() {
       params.set("sort", sortMode);
 
       try {
-        const response = await fetch(`/api/library/books?${params.toString()}`);
+        const response = await apiFetch(`/api/library/books?${params.toString()}`);
         if (!response.ok) {
           throw new Error(`Request failed with ${response.status}`);
         }
@@ -86,7 +87,7 @@ export function useLibraryCatalog() {
 
   const refreshTotalBooks = useCallback(async () => {
     try {
-      const response = await fetch("/api/library/books");
+      const response = await apiFetch("/api/library/books");
       if (!response.ok) return;
       const data = (await response.json()) as BooksResponse;
       setTotalBooks(data.books.length);
@@ -97,7 +98,7 @@ export function useLibraryCatalog() {
 
   const refreshSettings = useCallback(async () => {
     try {
-      const response = await fetch("/api/library/settings");
+      const response = await apiFetch("/api/library/settings");
       if (!response.ok) {
         throw new Error(`Settings request failed with ${response.status}`);
       }
@@ -115,10 +116,10 @@ export function useLibraryCatalog() {
     setScanFeedback({
       kind: "progress",
       title: "Scanning library...",
-      message: "Reading EPUB metadata from your folder.",
+      message: "Reading EPUB metadata from Cloud Storage.",
     });
     try {
-      const response = await fetch("/api/library/scan", { method: "POST" });
+      const response = await apiFetch("/api/library/scan", { method: "POST" });
       if (!response.ok) {
         const text = await response.text().catch(() => "");
         throw new Error(text || `Scan failed with ${response.status}`);
@@ -220,7 +221,7 @@ export function useLibraryCatalog() {
   const clearProgress = useCallback(async (bookId: string) => {
     setClearingProgressId(bookId);
     try {
-      const response = await fetch(`/api/library/book/${bookId}/progress`, {
+      const response = await apiFetch(`/api/library/book/${bookId}/progress`, {
         method: "DELETE",
       });
       if (!response.ok) {
@@ -245,7 +246,7 @@ export function useLibraryCatalog() {
     async (bookId: string, isRead: boolean) => {
       setTogglingReadId(bookId);
       try {
-        const response = await fetch(`/api/library/book/${bookId}/read`, {
+        const response = await apiFetch(`/api/library/book/${bookId}/read`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ isRead }),

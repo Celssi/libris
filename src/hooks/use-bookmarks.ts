@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
+import { apiFetch } from "@/lib/api";
 import type { Bookmark } from "@/lib/types";
 
 async function fetchBookmarks(bookId: string): Promise<Bookmark[]> {
-  const response = await fetch(`/api/library/book/${bookId}/bookmarks`);
+  const response = await apiFetch(`/api/library/book/${bookId}/bookmarks`);
   if (!response.ok) return [];
   const data = (await response.json()) as { bookmarks: Bookmark[] };
   return data.bookmarks;
@@ -30,7 +31,7 @@ export function useBookmarks(bookId: string) {
   const add = useCallback(
     async (cfi: string, label: string) => {
       try {
-        const response = await fetch(`/api/library/book/${bookId}/bookmarks`, {
+        const response = await apiFetch(`/api/library/book/${bookId}/bookmarks`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ cfi, label }),
@@ -47,9 +48,9 @@ export function useBookmarks(bookId: string) {
   );
 
   const remove = useCallback(
-    async (bookmarkId: number) => {
+    async (bookmarkId: string) => {
       try {
-        const response = await fetch(`/api/library/book/${bookId}/bookmarks/${bookmarkId}`, {
+        const response = await apiFetch(`/api/library/book/${bookId}/bookmarks/${bookmarkId}`, {
           method: "DELETE",
         });
         if (!response.ok) return;

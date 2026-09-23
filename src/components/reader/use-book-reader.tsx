@@ -13,6 +13,7 @@ import { applyEpubTheme, pageThemeClass } from "@/components/reader/reader-style
 import type { Book, LoadState, SaveState } from "@/components/reader/reader-styles";
 import { useBookmarks } from "@/hooks/use-bookmarks";
 import type { ReaderFontFamily, ReaderTheme } from "@/lib/types";
+import { apiFetch } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 function useBookReader(id: string) {
@@ -37,10 +38,10 @@ function useBookReader(id: string) {
     try {
       const [bookResponse, progressResponse, contentResponse, settingsResponse] = await Promise.all(
         [
-          fetch(`/api/library/book/${id}`),
-          fetch(`/api/library/book/${id}/progress`),
-          fetch(`/api/library/book/${id}/content`),
-          fetch("/api/library/settings"),
+          apiFetch(`/api/library/book/${id}`),
+          apiFetch(`/api/library/book/${id}/progress`),
+          apiFetch(`/api/library/book/${id}/content`),
+          apiFetch("/api/library/settings"),
         ],
       );
 
@@ -117,7 +118,7 @@ function useBookReader(id: string) {
     async (cfi: string, percentage?: number | null) => {
       setSaveState({ kind: "saving" });
       try {
-        const response = await fetch(`/api/library/book/${id}/progress`, {
+        const response = await apiFetch(`/api/library/book/${id}/progress`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -153,7 +154,7 @@ function useBookReader(id: string) {
       dispatch({ type: "setTheme", theme });
       const rendition = renditionRef.current;
       if (rendition) applyEpubTheme(rendition, theme, ui.fontSize, ui.fontFamily);
-      void fetch("/api/library/settings", {
+      void apiFetch("/api/library/settings", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ readerTheme: theme }),
@@ -167,7 +168,7 @@ function useBookReader(id: string) {
       dispatch({ type: "setFontSize", size });
       const rendition = renditionRef.current;
       if (rendition) applyEpubTheme(rendition, ui.readerTheme, size, ui.fontFamily);
-      void fetch("/api/library/settings", {
+      void apiFetch("/api/library/settings", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ readerFontSize: size }),
@@ -181,7 +182,7 @@ function useBookReader(id: string) {
       dispatch({ type: "setFontFamily", family });
       const rendition = renditionRef.current;
       if (rendition) applyEpubTheme(rendition, ui.readerTheme, ui.fontSize, family);
-      void fetch("/api/library/settings", {
+      void apiFetch("/api/library/settings", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ readerFontFamily: family }),

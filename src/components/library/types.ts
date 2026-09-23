@@ -18,7 +18,6 @@ export type CatalogBook = {
 };
 
 export type CatalogSettings = {
-  libraryDir: string;
   themeMode: "dark" | "light";
   updatedAt: string;
 };
@@ -29,7 +28,6 @@ export type ScanResult = {
   updated: number;
   skipped: number;
   removed: number;
-  libraryDir: string;
 };
 
 export type SortMode = "recent" | "title" | "author" | "series";

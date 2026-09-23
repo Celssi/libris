@@ -6,6 +6,7 @@
     "dev": "next dev -p 8888 --webpack",
     "dev:turbo": "next dev -p 8888",
     "build": "next build",
+    "build:docker": "next build",
     "start": "next start -p 8888",
     "lint": "oxlint .",
     "lint:fix": "oxlint . --fix",
@@ -15,10 +16,11 @@
     "doctor": "npx react-doctor@latest"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.1065.0",
+    "@google-cloud/storage": "^7.19.0",
     "@radix-ui/react-select": "^2.3.0",
     "@radix-ui/react-slot": "^1.2.5",
-    "better-sqlite3": "^12.10.0",
+    "firebase": "^12.16.0",
+    "firebase-admin": "^14.2.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "fast-xml-parser": "^5.8.0",
@@ -34,7 +36,6 @@
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.0",
-    "@types/better-sqlite3": "^7.6.13",
     "@types/node": "^25",
     "@types/react": "^19",
     "@types/react-dom": "^19",

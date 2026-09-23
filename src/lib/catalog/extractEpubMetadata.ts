@@ -65,8 +65,11 @@ function parseContainerPath(containerXml: string) {
   return rootFilePath;
 }
 
-export async function extractEpubMetadata(epubPath: string): Promise<ExtractedMetadata> {
-  const fallback = parseFilenameFallback(epubPath);
+export async function extractEpubMetadata(
+  epubPath: string,
+  displayPath = epubPath,
+): Promise<ExtractedMetadata> {
+  const fallback = parseFilenameFallback(displayPath);
 
   try {
     const containerXml = await readZipEntry(epubPath, "META-INF/container.xml");
@@ -108,7 +111,7 @@ export async function extractEpubMetadata(epubPath: string): Promise<ExtractedMe
       identifier,
       seriesName: fallback.seriesName || calibreSeries?.trim() || null,
       seriesIndex: fallback.seriesIndex || calibreSeriesIndex?.trim() || null,
-      folderName: fallback.folderName ?? path.basename(path.dirname(epubPath)),
+      folderName: fallback.folderName ?? path.basename(path.dirname(displayPath)),
     };
   } catch {
     return {
