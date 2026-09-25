@@ -103,15 +103,6 @@ export const copy = {
     hideActions: "Piilota toiminnot",
     showActions: "Näytä toiminnot",
     open: "Avaa kirja",
-    select: "Valitse",
-    selectAll: "Valitse kaikki",
-    selectBook: "Valitse kirja",
-    clearSelection: "Tyhjennä valinta",
-    deleteSelected: "Poista",
-    deleting: "Poistetaan…",
-    deleteConfirmLead: "Kirjat poistetaan kirjastosta ja Cloud Storagesta. Tätä ei voi perua.",
-    deleteCancel: "Peruuta",
-    deleteConfirm: "Poista kirjat",
   },
   hero: {
     kicker: "Jatka lukemista",
@@ -128,8 +119,6 @@ export const copy = {
     loadFailed: "Kirjoja ei voitu ladata.",
     progressRemoveFailed: "Edistymistä ei voitu poistaa",
     readToggleFailed: "Lukutilaa ei voitu päivittää",
-    deleteFailed: "Kirjoja ei voitu poistaa",
-    deleteSuccessTitle: "Kirjat poistettu",
   },
   settings: {
     title: "Asetukset",
@@ -230,7 +219,6 @@ export const copy = {
     signInRequired: "Kirjautuminen vaaditaan.",
     notAuthorized: "Ei käyttöoikeutta.",
     invalidSession: "Istunto ei ole voimassa.",
-    invalidDelete: "Virheellinen poistopyyntö.",
   },
   status: {
     dismiss: "Sulje",
@@ -273,18 +261,6 @@ export function fontAria(label: string): string {
 
 export function aboutBookAria(title: string): string {
   return `Tietoja kirjasta ${title}`;
-}
-
-export function selectedCountLabel(count: number): string {
-  return count === 1 ? "1 valittu" : `${count} valittu`;
-}
-
-export function deleteConfirmTitle(count: number): string {
-  return count === 1 ? "Poistetaanko kirja?" : `Poistetaanko ${count} kirjaa?`;
-}
-
-export function deleteSuccessMessage(count: number): string {
-  return count === 1 ? "1 kirja poistettiin." : `${count} kirjaa poistettiin.`;
 }
 
 export function filteredCountLabel(visible: number, total: number, filtered: boolean): string {

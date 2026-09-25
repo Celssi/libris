@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { BlurbDialog } from "@/components/library/blurb-dialog";
 import { CatalogEmpty } from "@/components/library/catalog-empty";
 import { CatalogFilters } from "@/components/library/catalog-filters";
@@ -15,9 +16,23 @@ import { useAuth } from "@/context/AuthContext";
 import { useBlurbModal } from "@/hooks/use-blurb-modal";
 import { useLibraryCatalog } from "@/hooks/use-library-catalog";
 import { copy } from "@/lib/copy";
+import { readResumeBookId } from "@/lib/resume-reading";
 import type { NavSection } from "@/components/library/types";
 
+function OpeningShell() {
+  return (
+    <main className="grid min-h-dvh place-items-center bg-paper px-4 text-ink">
+      <div className="flex items-center gap-3 rounded-2xl border border-rule bg-paper-raised px-5 py-4 text-sm text-ink-soft shadow-paper">
+        <span className="inline-block h-2 w-2 animate-pulse-soft rounded-full bg-accent" />
+        {copy.auth.opening}
+      </div>
+    </main>
+  );
+}
+
 export function LibraryHome() {
+  const router = useRouter();
+  const [resumeBookId] = useState(readResumeBookId);
   const catalog = useLibraryCatalog();
   const blurb = useBlurbModal();
   const { signOut } = useAuth();
@@ -30,15 +45,12 @@ export function LibraryHome() {
     [catalog],
   );
 
-  if (catalog.initialLoading) {
-    return (
-      <main className="grid min-h-dvh place-items-center bg-paper px-4 text-ink">
-        <div className="flex items-center gap-3 rounded-2xl border border-rule bg-paper-raised px-5 py-4 text-sm text-ink-soft shadow-paper">
-          <span className="inline-block h-2 w-2 animate-pulse-soft rounded-full bg-accent" />
-          {copy.auth.opening}
-        </div>
-      </main>
-    );
+  useEffect(() => {
+    if (resumeBookId) router.replace(`/book/${resumeBookId}`);
+  }, [resumeBookId, router]);
+
+  if (resumeBookId || catalog.initialLoading) {
+    return <OpeningShell />;
   }
 
   const isContinue = catalog.activeSection === "continue";
@@ -151,8 +163,6 @@ export function LibraryHome() {
                   readToggleLoadingId={catalog.togglingReadId}
                   onShowInfo={blurb.open}
                   infoLoadingId={blurb.loadingBookId}
-                  onDeleteBooks={catalog.deleteBooks}
-                  deletingBooks={catalog.deletingBooks}
                 />
               )}
             </div>

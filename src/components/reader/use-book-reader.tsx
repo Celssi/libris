@@ -15,6 +15,7 @@ import { useBookmarks } from "@/hooks/use-bookmarks";
 import type { ReaderFontFamily, ReaderTheme } from "@/lib/types";
 import { apiFetch } from "@/lib/api";
 import { copy } from "@/lib/copy";
+import { forgetOpenBook, rememberOpenBook } from "@/lib/resume-reading";
 import { cn } from "@/lib/utils";
 
 function useBookReader(id: string) {
@@ -246,6 +247,19 @@ function useBookReader(id: string) {
 export function BookReaderShell({ id }: { id: string }) {
   const reader = useBookReader(id);
   const rootRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    rememberOpenBook(id);
+    let unloading = false;
+    const onPageHide = () => {
+      unloading = true;
+    };
+    window.addEventListener("pagehide", onPageHide);
+    return () => {
+      window.removeEventListener("pagehide", onPageHide);
+      if (!unloading) forgetOpenBook();
+    };
+  }, [id]);
   const [immersive, setImmersive] = useState(false);
   const nativeFullscreen = useRef(false);
 

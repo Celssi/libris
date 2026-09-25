@@ -4,45 +4,28 @@ import Link from "next/link";
 import { copy } from "@/lib/copy";
 import { formatPercent } from "@/lib/format";
 import { stripReadingOrderPrefix } from "@/lib/title";
-import { cn } from "@/lib/utils";
 import type { CatalogBook } from "./types";
 
 type CatalogListProps = {
   books: CatalogBook[];
-  selectedIds: Set<string>;
-  onToggle: (id: string) => void;
 };
 
-export function CatalogList({ books, selectedIds, onToggle }: CatalogListProps) {
+export function CatalogList({ books }: CatalogListProps) {
   return (
     <div className="overflow-hidden rounded-xl border border-rule bg-paper-raised">
       <ul>
         {books.map((book) => {
           const title = stripReadingOrderPrefix(book.title);
-          const checked = selectedIds.has(book.id);
           const series = book.seriesName
             ? `${book.seriesName}${book.seriesIndex ? ` ${book.seriesIndex}` : ""}`
             : null;
           const pct = formatPercent(book.progress?.percentage ?? null);
 
           return (
-            <li
-              key={book.id}
-              className={cn(
-                "flex items-center gap-2 border-b border-rule px-2.5 last:border-b-0 sm:gap-3 sm:px-3",
-                checked && "bg-accent-soft/50",
-              )}
-            >
-              <input
-                type="checkbox"
-                className="h-4 w-4 shrink-0 rounded border-rule accent-accent"
-                checked={checked}
-                onChange={() => onToggle(book.id)}
-                aria-label={`${copy.book.selectBook}: ${title}`}
-              />
+            <li key={book.id} className="flex items-center border-b border-rule last:border-b-0">
               <Link
                 href={`/book/${book.id}`}
-                className="flex min-w-0 flex-1 items-center gap-2 py-2 sm:gap-3"
+                className="flex min-w-0 flex-1 items-center gap-2 px-3 py-2 sm:gap-3 sm:px-4"
               >
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm text-ink">{title}</span>

@@ -10,7 +10,7 @@ import type {
   ViewMode,
 } from "@/components/library/types";
 import { apiFetch } from "@/lib/api";
-import { copy, deleteSuccessMessage, scanSummary } from "@/lib/copy";
+import { copy, scanSummary } from "@/lib/copy";
 
 type BooksResponse = {
   books: CatalogBook[];
@@ -36,7 +36,6 @@ export function useLibraryCatalog() {
   const [scanFeedback, setScanFeedback] = useState<FeedbackState>({ kind: "idle" });
   const [clearingProgressId, setClearingProgressId] = useState<string | null>(null);
   const [togglingReadId, setTogglingReadId] = useState<string | null>(null);
-  const [deletingBooks, setDeletingBooks] = useState(false);
 
   const fetchBooks = useCallback(
     async ({
@@ -279,48 +278,6 @@ export function useLibraryCatalog() {
     [readStatus],
   );
 
-  const deleteBooks = useCallback(
-    async (ids: string[]) => {
-      if (ids.length === 0) return 0;
-      setDeletingBooks(true);
-      try {
-        const response = await apiFetch("/api/library/books/delete", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ids }),
-        });
-        if (!response.ok) {
-          throw new Error(`Delete failed with ${response.status}`);
-        }
-        const data = (await response.json()) as { deleted: string[]; failed: string[] };
-        if (data.failed.length > 0 && data.deleted.length === 0) {
-          throw new Error(copy.scan.deleteFailed);
-        }
-        if (data.deleted.length > 0) {
-          await refreshBooks();
-          await refreshTotalBooks();
-        }
-        setScanFeedback({
-          kind: data.failed.length > 0 ? "info" : "success",
-          title: copy.scan.deleteSuccessTitle,
-          message: deleteSuccessMessage(data.deleted.length),
-        });
-        return data.deleted.length;
-      } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown error";
-        setScanFeedback({
-          kind: "error",
-          title: copy.scan.deleteFailed,
-          message,
-        });
-        return 0;
-      } finally {
-        setDeletingBooks(false);
-      }
-    },
-    [refreshBooks, refreshTotalBooks],
-  );
-
   const visibleBooks = useMemo(() => {
     if (activeSection === "continue") {
       return books.filter((b) => b.progress !== null);
@@ -380,8 +337,6 @@ export function useLibraryCatalog() {
     triggerScan,
     clearProgress,
     toggleReadStatus,
-    deleteBooks,
-    deletingBooks,
     refreshSettings,
   };
 }
