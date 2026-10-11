@@ -7,6 +7,7 @@ import { extractEpubMetadata } from "@/lib/catalog/extractEpubMetadata";
 import { parseFilenameFallback } from "@/lib/catalog/filenameFallback";
 import { deleteBook, listBookRecords, updateBookMetadata, upsertBook } from "@/lib/db";
 import {
+  deleteCoverObject,
   downloadBookToFile,
   listEpubObjects,
   objectHasZipDirectory,
@@ -139,6 +140,7 @@ export async function scanLibrary(): Promise<ScanSummary> {
       continue;
     }
     await deleteBook(row.id);
+    await deleteCoverObject(row.id);
     removed += 1;
   }
 

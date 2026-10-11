@@ -249,6 +249,13 @@ export function BookReaderShell({ id }: { id: string }) {
   const rootRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
+    if (reader.loadState.kind === "not-found") {
+      forgetOpenBook();
+      return;
+    }
+    if (reader.loadState.kind !== "ready") {
+      return;
+    }
     rememberOpenBook(id);
     let unloading = false;
     const onPageHide = () => {
@@ -259,7 +266,7 @@ export function BookReaderShell({ id }: { id: string }) {
       window.removeEventListener("pagehide", onPageHide);
       if (!unloading) forgetOpenBook();
     };
-  }, [id]);
+  }, [id, reader.loadState.kind]);
   const [immersive, setImmersive] = useState(false);
   const nativeFullscreen = useRef(false);
 
