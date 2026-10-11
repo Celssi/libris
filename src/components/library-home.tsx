@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useCallback, useState } from "react";
+import { redirect } from "next/navigation";
 import { BlurbDialog } from "@/components/library/blurb-dialog";
 import { CatalogEmpty } from "@/components/library/catalog-empty";
 import { CatalogFilters } from "@/components/library/catalog-filters";
@@ -17,7 +17,9 @@ import { useBlurbModal } from "@/hooks/use-blurb-modal";
 import { useLibraryCatalog } from "@/hooks/use-library-catalog";
 import { copy } from "@/lib/copy";
 import { readResumeBookId } from "@/lib/resume-reading";
-import type { NavSection } from "@/components/library/types";
+import type { CatalogBook, FeedbackState, NavSection } from "@/components/library/types";
+
+type LibraryCatalog = ReturnType<typeof useLibraryCatalog>;
 
 function OpeningShell() {
   return (
@@ -30,8 +32,102 @@ function OpeningShell() {
   );
 }
 
+function scanFeedbackTone(kind: Exclude<FeedbackState["kind"], "idle">) {
+  if (kind === "success") return "success" as const;
+  if (kind === "error") return "danger" as const;
+  if (kind === "progress") return "progress" as const;
+  return "info" as const;
+}
+
+function emptyCatalogReason(
+  filtersActive: boolean,
+  isContinue: boolean,
+): "no-matches" | "no-progress" | "no-books" {
+  if (filtersActive) return "no-matches";
+  if (isContinue) return "no-progress";
+  return "no-books";
+}
+
+function CatalogIntro({ isContinue }: { isContinue: boolean }) {
+  return (
+    <div className="space-y-3">
+      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-subtle">
+        {isContinue ? copy.library.continueKicker : copy.library.catalogKicker}
+      </p>
+      <h1
+        id="catalog-heading"
+        className="font-display text-3xl font-semibold tracking-tight text-ink sm:text-4xl"
+      >
+        {isContinue ? copy.library.continueTitle : copy.library.catalogTitle}
+      </h1>
+      <p className="max-w-xl text-sm leading-relaxed text-ink-muted">
+        {isContinue ? copy.library.continueLead : copy.library.catalogLead}
+      </p>
+    </div>
+  );
+}
+
+function CatalogAlerts({ catalog }: { catalog: LibraryCatalog }) {
+  return (
+    <>
+      {catalog.scanFeedback.kind !== "idle" ? (
+        <StatusMessage
+          tone={scanFeedbackTone(catalog.scanFeedback.kind)}
+          title={catalog.scanFeedback.title}
+          onDismiss={() => catalog.setScanFeedback({ kind: "idle" })}
+          dismissLabel={copy.library.closeNotice}
+        >
+          {catalog.scanFeedback.message}
+        </StatusMessage>
+      ) : null}
+      {catalog.catalogError ? (
+        <StatusMessage tone="danger" title={copy.library.catalogError}>
+          {catalog.catalogError}
+        </StatusMessage>
+      ) : null}
+    </>
+  );
+}
+
+function CatalogBookArea({
+  catalog,
+  onShowInfo,
+  infoLoadingId,
+}: {
+  catalog: LibraryCatalog;
+  onShowInfo: (book: CatalogBook) => void;
+  infoLoadingId: string | null;
+}) {
+  if (catalog.catalogLoading) {
+    return <CatalogSkeleton count={catalog.viewMode === "grid" ? 8 : 12} view={catalog.viewMode} />;
+  }
+
+  if (catalog.books.length === 0) {
+    return (
+      <CatalogEmpty
+        reason={emptyCatalogReason(catalog.filtersActive, catalog.activeSection === "continue")}
+        onScan={() => void catalog.triggerScan()}
+        onClearFilters={catalog.filtersActive ? catalog.clearFilters : undefined}
+        scanning={catalog.scanning}
+      />
+    );
+  }
+
+  return (
+    <CatalogGrid
+      books={catalog.books}
+      view={catalog.viewMode}
+      onClearProgress={catalog.clearProgress}
+      clearingProgressId={catalog.clearingProgressId}
+      onToggleRead={catalog.toggleReadStatus}
+      readToggleLoadingId={catalog.togglingReadId}
+      onShowInfo={onShowInfo}
+      infoLoadingId={infoLoadingId}
+    />
+  );
+}
+
 export function LibraryHome() {
-  const router = useRouter();
   const [resumeBookId] = useState(readResumeBookId);
   const catalog = useLibraryCatalog();
   const blurb = useBlurbModal();
@@ -45,20 +141,16 @@ export function LibraryHome() {
     [catalog],
   );
 
-  useEffect(() => {
-    if (resumeBookId) router.replace(`/book/${resumeBookId}`);
-  }, [resumeBookId, router]);
+  if (resumeBookId) {
+    redirect(`/book/${resumeBookId}`);
+  }
 
-  if (resumeBookId || catalog.initialLoading) {
+  if (catalog.initialLoading) {
     return <OpeningShell />;
   }
 
-  const isContinue = catalog.activeSection === "continue";
-  const emptyReason = catalog.filtersActive
-    ? "no-matches"
-    : isContinue
-      ? "no-progress"
-      : "no-books";
+  const showContinueHero =
+    catalog.lastReadBook !== null && catalog.activeSection === "catalog" && !catalog.filtersActive;
 
   return (
     <main className="flex min-h-dvh bg-paper text-ink">
@@ -79,52 +171,15 @@ export function LibraryHome() {
         />
 
         <div className="mx-auto w-full flex-1 space-y-12 px-5 py-10 md:space-y-16 md:px-10 md:py-14">
-          {catalog.lastReadBook && catalog.activeSection === "catalog" && !catalog.filtersActive ? (
+          {showContinueHero && catalog.lastReadBook ? (
             <div className="max-w-3xl">
               <ContinueHero book={catalog.lastReadBook} />
             </div>
           ) : null}
 
           <section aria-labelledby="catalog-heading" className="space-y-6 md:space-y-8">
-            <div className="space-y-3">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-subtle">
-                {isContinue ? copy.library.continueKicker : copy.library.catalogKicker}
-              </p>
-              <h1
-                id="catalog-heading"
-                className="font-display text-3xl font-semibold tracking-tight text-ink sm:text-4xl"
-              >
-                {isContinue ? copy.library.continueTitle : copy.library.catalogTitle}
-              </h1>
-              <p className="max-w-xl text-sm leading-relaxed text-ink-muted">
-                {isContinue ? copy.library.continueLead : copy.library.catalogLead}
-              </p>
-            </div>
-
-            {catalog.scanFeedback.kind !== "idle" ? (
-              <StatusMessage
-                tone={
-                  catalog.scanFeedback.kind === "success"
-                    ? "success"
-                    : catalog.scanFeedback.kind === "error"
-                      ? "danger"
-                      : catalog.scanFeedback.kind === "progress"
-                        ? "progress"
-                        : "info"
-                }
-                title={catalog.scanFeedback.title}
-                onDismiss={() => catalog.setScanFeedback({ kind: "idle" })}
-                dismissLabel={copy.library.closeNotice}
-              >
-                {catalog.scanFeedback.message}
-              </StatusMessage>
-            ) : null}
-
-            {catalog.catalogError ? (
-              <StatusMessage tone="danger" title={copy.library.catalogError}>
-                {catalog.catalogError}
-              </StatusMessage>
-            ) : null}
+            <CatalogIntro isContinue={catalog.activeSection === "continue"} />
+            <CatalogAlerts catalog={catalog} />
 
             <CatalogFilters
               author={catalog.author}
@@ -141,30 +196,11 @@ export function LibraryHome() {
             />
 
             <div className="pt-4 md:pt-6">
-              {catalog.catalogLoading ? (
-                <CatalogSkeleton
-                  count={catalog.viewMode === "grid" ? 8 : 12}
-                  view={catalog.viewMode}
-                />
-              ) : catalog.books.length === 0 ? (
-                <CatalogEmpty
-                  reason={emptyReason}
-                  onScan={catalog.triggerScan}
-                  onClearFilters={catalog.filtersActive ? catalog.clearFilters : undefined}
-                  scanning={catalog.scanning}
-                />
-              ) : (
-                <CatalogGrid
-                  books={catalog.books}
-                  view={catalog.viewMode}
-                  onClearProgress={catalog.clearProgress}
-                  clearingProgressId={catalog.clearingProgressId}
-                  onToggleRead={catalog.toggleReadStatus}
-                  readToggleLoadingId={catalog.togglingReadId}
-                  onShowInfo={blurb.open}
-                  infoLoadingId={blurb.loadingBookId}
-                />
-              )}
+              <CatalogBookArea
+                catalog={catalog}
+                onShowInfo={blurb.open}
+                infoLoadingId={blurb.loadingBookId}
+              />
             </div>
           </section>
         </div>

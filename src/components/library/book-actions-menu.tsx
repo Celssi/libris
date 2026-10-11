@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useEffectEvent, useRef, type MouseEvent } from "react";
+import { useEffect, useEffectEvent, useRef, type MouseEvent, type ReactNode } from "react";
 import { CheckCircle2, Circle, Download, Info, MoreHorizontal, RotateCcw } from "lucide-react";
 import { copy } from "@/lib/copy";
 import { cn } from "@/lib/utils";
@@ -21,6 +21,123 @@ type BookActionsMenuProps = {
   onDownload: (event: MouseEvent) => void;
   downloading?: boolean;
 };
+
+function runMenuAction(event: MouseEvent<HTMLButtonElement>, action: () => void) {
+  event.preventDefault();
+  event.stopPropagation();
+  action();
+}
+
+function readToggleLabel(isRead: boolean, loading: boolean) {
+  if (loading) return copy.book.saving;
+  if (isRead) return copy.book.markUnread;
+  return copy.book.markRead;
+}
+
+function InfoAction({
+  book,
+  onShowInfo,
+  infoLoading,
+  onClose,
+}: {
+  book: CatalogBook;
+  onShowInfo?: (book: CatalogBook) => void;
+  infoLoading?: boolean;
+  onClose: () => void;
+}) {
+  if (!onShowInfo) return null;
+  return (
+    <MenuItem
+      icon={<Info className="h-4 w-4" />}
+      label={infoLoading ? copy.book.loading : copy.book.info}
+      disabled={infoLoading}
+      onClick={(event) => {
+        runMenuAction(event, () => {
+          onShowInfo(book);
+          onClose();
+        });
+      }}
+    />
+  );
+}
+
+function ReadAction({
+  book,
+  onToggleRead,
+  readToggleLoading,
+  onClose,
+}: {
+  book: CatalogBook;
+  onToggleRead?: (bookId: string, isRead: boolean) => void;
+  readToggleLoading?: boolean;
+  onClose: () => void;
+}) {
+  if (!onToggleRead) return null;
+  return (
+    <MenuItem
+      icon={book.isRead ? <CheckCircle2 className="h-4 w-4" /> : <Circle className="h-4 w-4" />}
+      label={readToggleLabel(book.isRead, Boolean(readToggleLoading))}
+      disabled={readToggleLoading}
+      onClick={(event) => {
+        runMenuAction(event, () => {
+          onToggleRead(book.id, !book.isRead);
+          onClose();
+        });
+      }}
+    />
+  );
+}
+
+function ResetAction({
+  book,
+  onClearProgress,
+  clearingProgress,
+  onClose,
+}: {
+  book: CatalogBook;
+  onClearProgress?: (bookId: string) => void;
+  clearingProgress?: boolean;
+  onClose: () => void;
+}) {
+  if (!book.progress || !onClearProgress) return null;
+  return (
+    <MenuItem
+      icon={<RotateCcw className="h-4 w-4" />}
+      label={clearingProgress ? copy.book.resetting : copy.book.resetProgress}
+      disabled={clearingProgress}
+      onClick={(event) => {
+        runMenuAction(event, () => {
+          onClearProgress(book.id);
+          onClose();
+        });
+      }}
+    />
+  );
+}
+
+function DownloadAction({
+  downloading,
+  onDownload,
+  onClose,
+}: {
+  downloading?: boolean;
+  onDownload: (event: MouseEvent) => void;
+  onClose: () => void;
+}) {
+  return (
+    <MenuItem
+      icon={<Download className="h-4 w-4" />}
+      label={downloading ? copy.book.downloading : copy.book.download}
+      disabled={downloading}
+      onClick={(event) => {
+        runMenuAction(event, () => {
+          onDownload(event);
+          onClose();
+        });
+      }}
+    />
+  );
+}
 
 export function BookActionsMenu({
   book,
@@ -73,64 +190,25 @@ export function BookActionsMenu({
             align === "right" ? "right-0" : "left-0",
           )}
         >
-          {onShowInfo ? (
-            <MenuItem
-              icon={<Info className="h-4 w-4" />}
-              label={infoLoading ? copy.book.loading : copy.book.info}
-              disabled={infoLoading}
-              onClick={(event) => {
-                event.preventDefault();
-                event.stopPropagation();
-                onShowInfo(book);
-                onClose();
-              }}
-            />
-          ) : null}
-          {onToggleRead ? (
-            <MenuItem
-              icon={
-                book.isRead ? <CheckCircle2 className="h-4 w-4" /> : <Circle className="h-4 w-4" />
-              }
-              label={
-                readToggleLoading
-                  ? copy.book.saving
-                  : book.isRead
-                    ? copy.book.markUnread
-                    : copy.book.markRead
-              }
-              disabled={readToggleLoading}
-              onClick={(event) => {
-                event.preventDefault();
-                event.stopPropagation();
-                onToggleRead(book.id, !book.isRead);
-                onClose();
-              }}
-            />
-          ) : null}
-          {book.progress && onClearProgress ? (
-            <MenuItem
-              icon={<RotateCcw className="h-4 w-4" />}
-              label={clearingProgress ? copy.book.resetting : copy.book.resetProgress}
-              disabled={clearingProgress}
-              onClick={(event) => {
-                event.preventDefault();
-                event.stopPropagation();
-                onClearProgress(book.id);
-                onClose();
-              }}
-            />
-          ) : null}
-          <MenuItem
-            icon={<Download className="h-4 w-4" />}
-            label={downloading ? copy.book.downloading : copy.book.download}
-            disabled={downloading}
-            onClick={(event) => {
-              event.preventDefault();
-              event.stopPropagation();
-              onDownload(event);
-              onClose();
-            }}
+          <InfoAction
+            book={book}
+            onShowInfo={onShowInfo}
+            infoLoading={infoLoading}
+            onClose={onClose}
           />
+          <ReadAction
+            book={book}
+            onToggleRead={onToggleRead}
+            readToggleLoading={readToggleLoading}
+            onClose={onClose}
+          />
+          <ResetAction
+            book={book}
+            onClearProgress={onClearProgress}
+            clearingProgress={clearingProgress}
+            onClose={onClose}
+          />
+          <DownloadAction downloading={downloading} onDownload={onDownload} onClose={onClose} />
         </div>
       ) : null}
     </div>
@@ -143,7 +221,7 @@ function MenuItem({
   disabled,
   onClick,
 }: {
-  icon: React.ReactNode;
+  icon: ReactNode;
   label: string;
   disabled?: boolean;
   onClick: (event: MouseEvent<HTMLButtonElement>) => void;

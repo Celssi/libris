@@ -308,7 +308,7 @@ export function ReaderViewport({
           <div className="mx-auto flex max-w-6xl items-center gap-3">
             <span className="inline-flex h-1.5 flex-1 overflow-hidden rounded-full bg-current/10">
               <span
-                className="h-full rounded-full bg-accent transition-all duration-300"
+                className="h-full rounded-full bg-accent transition-[width] duration-300"
                 style={{ width: `${Math.round(readProgress * 100)}%` }}
               />
             </span>

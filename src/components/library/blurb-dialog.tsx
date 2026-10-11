@@ -29,20 +29,124 @@ function splitBlurbIntoParagraphs(text: string): string[] {
     .filter((paragraph) => paragraph.length > 0);
 }
 
-export function BlurbDialog({
-  book,
-  displayTitle,
-  blurb,
-  error,
-  loadingBookId,
+function RatingScore({ rating, countLabel }: { rating: number; countLabel: string }) {
+  return (
+    <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-base text-ink">
+      <Star className="h-4 w-4 text-accent" aria-hidden="true" />
+      <span className="font-semibold">
+        {rating.toFixed(1)}
+        <span className="font-normal text-ink-muted"> / 5</span>
+      </span>
+      <span className="text-ink-muted">({countLabel})</span>
+    </p>
+  );
+}
+
+function SourceLink({ href, label }: { href: string; label: string }) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noreferrer"
+      className="mt-3 flex w-fit items-center gap-1.5 font-medium text-accent-ink underline underline-offset-2"
+    >
+      {label}
+      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+    </a>
+  );
+}
+
+function BlurbRating({
   openLibraryRating,
   openLibraryRatingsCount,
   openLibraryWorkKey,
   googleRating,
   googleRatingsCount,
   googleInfoLink,
-  onClose,
-}: BlurbDialogProps) {
+}: Pick<
+  BlurbDialogProps,
+  | "openLibraryRating"
+  | "openLibraryRatingsCount"
+  | "openLibraryWorkKey"
+  | "googleRating"
+  | "googleRatingsCount"
+  | "googleInfoLink"
+>) {
+  const openLibraryCount = openLibraryRatingsCount ?? 0;
+  const googleCount = googleRatingsCount ?? 0;
+
+  return (
+    <div className="rounded-lg border border-rule bg-paper p-4 text-sm text-ink">
+      <p className="text-xs font-semibold uppercase tracking-[0.12em] text-ink-subtle">
+        {copy.details.ratings}
+      </p>
+      {openLibraryRating !== null ? (
+        <RatingScore
+          rating={openLibraryRating}
+          countLabel={`${openLibraryCount} ${ratingCountLabel(openLibraryCount)} Open Libraryssa`}
+        />
+      ) : googleRating !== null ? (
+        <RatingScore
+          rating={googleRating}
+          countLabel={`${googleCount} ${ratingCountLabel(googleCount)}`}
+        />
+      ) : (
+        <p className="mt-2 text-ink-muted">{copy.details.ratingUnavailable}</p>
+      )}
+
+      {openLibraryWorkKey ? (
+        <SourceLink
+          href={`https://openlibrary.org${openLibraryWorkKey}`}
+          label={copy.details.openLibrary}
+        />
+      ) : null}
+      {googleInfoLink ? (
+        <SourceLink href={googleInfoLink} label={copy.details.googleBooks} />
+      ) : null}
+    </div>
+  );
+}
+
+function BlurbText({ bookId, blurb }: { bookId: string; blurb: string | null }) {
+  if (!blurb) {
+    return <p className="text-sm text-ink-muted">{copy.details.noBlurb}</p>;
+  }
+
+  return (
+    <div className="space-y-4 text-base leading-8 text-ink">
+      {splitBlurbIntoParagraphs(blurb).map((paragraph) => (
+        <p key={`${bookId}-${paragraph.slice(0, 80)}`}>{paragraph}</p>
+      ))}
+    </div>
+  );
+}
+
+function BlurbLoaded(props: BlurbDialogProps) {
+  return (
+    <div className="space-y-8">
+      <BlurbRating
+        openLibraryRating={props.openLibraryRating}
+        openLibraryRatingsCount={props.openLibraryRatingsCount}
+        openLibraryWorkKey={props.openLibraryWorkKey}
+        googleRating={props.googleRating}
+        googleRatingsCount={props.googleRatingsCount}
+        googleInfoLink={props.googleInfoLink}
+      />
+
+      <div className="pt-8">
+        <p className="mb-2 text-xs font-semibold uppercase tracking-[0.12em] text-ink-subtle">
+          {copy.details.blurb}
+        </p>
+        <BlurbText bookId={props.book.id} blurb={props.blurb} />
+      </div>
+    </div>
+  );
+}
+
+export function BlurbDialog(props: BlurbDialogProps) {
+  const { book, displayTitle, error, loadingBookId, onClose } = props;
+  const loading = loadingBookId === book.id;
+
   return (
     <ModalDialog open aria-label={aboutBookAria(displayTitle)} onClose={onClose}>
       <div
@@ -68,7 +172,7 @@ export function BlurbDialog({
           </div>
 
           <div className="space-y-8 overflow-y-auto px-8 py-7">
-            {loadingBookId === book.id ? (
+            {loading ? (
               <div className="rounded-lg border border-rule bg-paper p-4 text-sm text-ink-muted">
                 {copy.details.fetching}
               </div>
@@ -77,77 +181,7 @@ export function BlurbDialog({
                 {error}
               </StatusMessage>
             ) : (
-              <div className="space-y-8">
-                <div className="rounded-lg border border-rule bg-paper p-4 text-sm text-ink">
-                  <p className="text-xs font-semibold uppercase tracking-[0.12em] text-ink-subtle">
-                    {copy.details.ratings}
-                  </p>
-                  {openLibraryRating !== null ? (
-                    <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-base text-ink">
-                      <Star className="h-4 w-4 text-accent" aria-hidden="true" />
-                      <span className="font-semibold">
-                        {openLibraryRating.toFixed(1)}
-                        <span className="font-normal text-ink-muted"> / 5</span>
-                      </span>
-                      <span className="text-ink-muted">
-                        ({openLibraryRatingsCount ?? 0}{" "}
-                        {ratingCountLabel(openLibraryRatingsCount ?? 0)} Open Libraryssa)
-                      </span>
-                    </p>
-                  ) : googleRating !== null ? (
-                    <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-base text-ink">
-                      <Star className="h-4 w-4 text-accent" aria-hidden="true" />
-                      <span className="font-semibold">
-                        {googleRating.toFixed(1)}
-                        <span className="font-normal text-ink-muted"> / 5</span>
-                      </span>
-                      <span className="text-ink-muted">
-                        ({googleRatingsCount ?? 0} {ratingCountLabel(googleRatingsCount ?? 0)})
-                      </span>
-                    </p>
-                  ) : (
-                    <p className="mt-2 text-ink-muted">{copy.details.ratingUnavailable}</p>
-                  )}
-
-                  {openLibraryWorkKey ? (
-                    <a
-                      href={`https://openlibrary.org${openLibraryWorkKey}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="mt-3 flex w-fit items-center gap-1.5 font-medium text-accent-ink underline underline-offset-2"
-                    >
-                      {copy.details.openLibrary}
-                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                    </a>
-                  ) : null}
-                  {googleInfoLink ? (
-                    <a
-                      href={googleInfoLink}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="mt-3 flex w-fit items-center gap-1.5 font-medium text-accent-ink underline underline-offset-2"
-                    >
-                      {copy.details.googleBooks}
-                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                    </a>
-                  ) : null}
-                </div>
-
-                <div className="pt-8">
-                  <p className="mb-2 text-xs font-semibold uppercase tracking-[0.12em] text-ink-subtle">
-                    {copy.details.blurb}
-                  </p>
-                  {blurb ? (
-                    <div className="space-y-4 text-base leading-8 text-ink">
-                      {splitBlurbIntoParagraphs(blurb).map((paragraph) => (
-                        <p key={`${book.id}-${paragraph.slice(0, 80)}`}>{paragraph}</p>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="text-sm text-ink-muted">{copy.details.noBlurb}</p>
-                  )}
-                </div>
-              </div>
+              <BlurbLoaded {...props} />
             )}
           </div>
         </div>

@@ -150,40 +150,44 @@ export function useLibraryCatalog() {
 
     const runInitialLoad = async () => {
       setInitialLoading(true);
-      const [, bookData] = await Promise.all([
-        refreshSettings(),
-        fetchBooks({
-          searchTerm: "",
-          authorFilter: "",
-          readStatusFilter: "all",
-          sortMode: "author",
-        }),
-      ]);
-
-      if (cancelled) return;
-
-      setTotalBooks(bookData.books.length);
-      if (bookData.books.length === 0) {
-        setScanFeedback({
-          kind: "info",
-          title: copy.scan.buildingTitle,
-          message: copy.scan.buildingMessage,
-        });
-        const scan = await runScan();
-        if (scan && scan.scanned > 0) {
-          await fetchBooks({
+      try {
+        const [, bookData] = await Promise.all([
+          refreshSettings(),
+          fetchBooks({
             searchTerm: "",
             authorFilter: "",
             readStatusFilter: "all",
             sortMode: "author",
-          });
-          await refreshTotalBooks();
-        }
-      }
+          }),
+        ]);
 
-      if (cancelled) return;
-      setHasLoaded(true);
-      setInitialLoading(false);
+        if (cancelled) return;
+
+        setTotalBooks(bookData.books.length);
+        if (bookData.books.length === 0) {
+          setScanFeedback({
+            kind: "info",
+            title: copy.scan.buildingTitle,
+            message: copy.scan.buildingMessage,
+          });
+          const scan = await runScan();
+          if (scan && scan.scanned > 0) {
+            await fetchBooks({
+              searchTerm: "",
+              authorFilter: "",
+              readStatusFilter: "all",
+              sortMode: "author",
+            });
+            await refreshTotalBooks();
+          }
+        }
+
+        if (!cancelled) {
+          setHasLoaded(true);
+        }
+      } finally {
+        setInitialLoading(false);
+      }
     };
 
     void runInitialLoad();

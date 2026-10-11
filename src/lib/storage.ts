@@ -91,8 +91,7 @@ export async function readCoverObject(bookId: string) {
   if (!exists) {
     return null;
   }
-  const [buffer] = await file.download();
-  const [metadata] = await file.getMetadata();
+  const [[buffer], [metadata]] = await Promise.all([file.download(), file.getMetadata()]);
   return {
     buffer,
     contentType: metadata.contentType || "image/jpeg",

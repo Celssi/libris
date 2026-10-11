@@ -17,10 +17,7 @@ export type LoadState =
   | { kind: "error"; message: string };
 
 export type SaveState =
-  | { kind: "idle" }
-  | { kind: "saving" }
-  | { kind: "saved" }
-  | { kind: "error"; message: string };
+  { kind: "idle" } | { kind: "saving" } | { kind: "saved" } | { kind: "error"; message: string };
 
 export const baseReaderStyles = {
   ...ReactReaderStyle,

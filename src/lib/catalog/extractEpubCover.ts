@@ -96,8 +96,7 @@ type ParsedOpf = {
     };
     guide?: {
       reference?:
-        | Array<{ "@_type"?: string; "@_href"?: string }>
-        | { "@_type"?: string; "@_href"?: string };
+        Array<{ "@_type"?: string; "@_href"?: string }> | { "@_type"?: string; "@_href"?: string };
     };
   };
 };
