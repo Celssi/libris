@@ -1,7 +1,10 @@
 /**
  * Minimal service worker so the app meets installability (PWA) criteria.
- * Pass-through fetch — no offline caching (library is dynamic / local API).
+ * Pass-through fetch. No offline caching (library is dynamic / local API).
+ * SW_VERSION is rewritten on each build so phones detect a new version.
  */
+const SW_VERSION = 'libris-20261013T061';
+self.__swVersion = SW_VERSION;
 self.addEventListener("install", () => {
   self.skipWaiting();
 });
