@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { apiFetch } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
@@ -12,6 +12,7 @@ type BookCoverProps = {
   seed?: string;
   className?: string;
   size?: "sm" | "md" | "lg";
+  eager?: boolean;
 };
 
 const palettes = [
@@ -53,15 +54,40 @@ export function BookCover({
   seed,
   className,
   size = "md",
+  eager = false,
 }: BookCoverProps) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(eager);
   const [imageFailed, setImageFailed] = useState(false);
   const [coverUrl, setCoverUrl] = useState<string | null>(null);
   const key = seed ?? `${title}::${author}`;
   const palette = palettes[hashSeed(key) % palettes.length];
 
   useEffect(() => {
-    if (!bookId) {
-      setCoverUrl(null);
+    if (eager || visible) return;
+    if (typeof IntersectionObserver === "undefined") {
+      setVisible(true);
+      return;
+    }
+    const node = rootRef.current;
+    if (!node) return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) {
+          setVisible(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "240px 0px" },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [eager, visible]);
+
+  useEffect(() => {
+    if (!bookId || !visible) {
+      if (!bookId) setCoverUrl(null);
       return;
     }
 
@@ -92,7 +118,7 @@ export function BookCover({
       cancelled = true;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [bookId, cacheKey]);
+  }, [bookId, cacheKey, visible]);
 
   const initials =
     title
@@ -104,6 +130,7 @@ export function BookCover({
 
   return (
     <div
+      ref={rootRef}
       className={cn(
         "relative flex aspect-[2/3] w-full flex-col justify-between overflow-hidden rounded-2xl p-3 shadow-[0_10px_24px_-12px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.08)]",
         "font-display",

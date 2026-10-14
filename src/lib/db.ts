@@ -1,4 +1,10 @@
 import type { QueryDocumentSnapshot } from "firebase-admin/firestore";
+import {
+  buildCatalogList,
+  toPublicCatalogBook,
+  type CatalogListFilters,
+  type CatalogListResult,
+} from "@/lib/catalog/list";
 import { getAdminDb } from "@/lib/firebase-admin";
 import type { AppSettings, Bookmark, LibraryBook, ReadingProgress } from "@/lib/types";
 
@@ -97,38 +103,7 @@ export async function updateAppSettings(
   return next;
 }
 
-function compareSeriesIndex(a: string | null, b: string | null) {
-  const aNum = a && /^[0-9]/.test(a) && a.trim() !== "" ? Number.parseInt(a, 10) : 999999;
-  const bNum = b && /^[0-9]/.test(b) && b.trim() !== "" ? Number.parseInt(b, 10) : 999999;
-  if (aNum !== bNum) return aNum - bNum;
-  return (a ?? "").localeCompare(b ?? "", undefined, { sensitivity: "base" });
-}
-
-function compareSeriesThenTitle(a: LibraryBook, b: LibraryBook) {
-  const aHasSeries = Boolean(a.seriesName?.trim());
-  const bHasSeries = Boolean(b.seriesName?.trim());
-  if (aHasSeries !== bHasSeries) return aHasSeries ? -1 : 1;
-  const series = (a.seriesName ?? "").localeCompare(b.seriesName ?? "", undefined, {
-    sensitivity: "base",
-  });
-  if (series !== 0) return series;
-  const index = compareSeriesIndex(a.seriesIndex, b.seriesIndex);
-  if (index !== 0) return index;
-  const title = a.title.localeCompare(b.title, undefined, { sensitivity: "base" });
-  if (title !== 0) return title;
-  return a.author.localeCompare(b.author, undefined, { sensitivity: "base" });
-}
-
-export async function listBooks(filters: {
-  search?: string;
-  author?: string;
-  readStatus?: "all" | "read" | "unread";
-  sort?: "recent" | "title" | "author" | "series";
-}): Promise<
-  Array<
-    LibraryBook & { progress: { cfi: string; percentage: number | null; updatedAt: string } | null }
-  >
-> {
+export async function listCatalog(filters: CatalogListFilters = {}): Promise<CatalogListResult> {
   const db = getAdminDb();
   const [booksSnap, progressSnap] = await Promise.all([
     db.collection(BOOKS).get(),
@@ -149,58 +124,15 @@ export async function listBooks(filters: {
     }),
   );
 
-  type CatalogRow = LibraryBook & {
-    progress: { cfi: string; percentage: number | null; updatedAt: string } | null;
-  };
-
-  let rows: CatalogRow[] = booksSnap.docs.map((doc: QueryDocumentSnapshot) => {
+  const rows = booksSnap.docs.map((doc: QueryDocumentSnapshot) => {
     const book = toBook(doc.id, doc.data() as BookDoc);
-    const progress = progressByBook.get(doc.id) ?? null;
-    return { ...book, progress };
+    return toPublicCatalogBook({
+      ...book,
+      progress: progressByBook.get(doc.id) ?? null,
+    });
   });
 
-  if (filters.search) {
-    const value = filters.search.toLowerCase();
-    rows = rows.filter(
-      (book) =>
-        book.title.toLowerCase().includes(value) ||
-        book.author.toLowerCase().includes(value) ||
-        (book.seriesName ?? "").toLowerCase().includes(value) ||
-        (book.folderName ?? "").toLowerCase().includes(value),
-    );
-  }
-
-  if (filters.author) {
-    rows = rows.filter((book) => book.author === filters.author);
-  }
-
-  if (filters.readStatus === "read") {
-    rows = rows.filter((book) => book.isRead);
-  } else if (filters.readStatus === "unread") {
-    rows = rows.filter((book) => !book.isRead);
-  }
-
-  if (filters.sort === "title") {
-    rows.sort((a, b) => a.title.localeCompare(b.title, undefined, { sensitivity: "base" }));
-  } else if (filters.sort === "series") {
-    rows.sort(compareSeriesThenTitle);
-  } else if (filters.sort === "author") {
-    rows.sort((a, b) => {
-      const author = a.author.localeCompare(b.author, undefined, { sensitivity: "base" });
-      if (author !== 0) return author;
-      return compareSeriesThenTitle(a, b);
-    });
-  } else {
-    rows.sort((a, b) => {
-      const aTime = a.progress?.updatedAt ?? a.lastScannedAt;
-      const bTime = b.progress?.updatedAt ?? b.lastScannedAt;
-      const byTime = bTime.localeCompare(aTime);
-      if (byTime !== 0) return byTime;
-      return a.title.localeCompare(b.title, undefined, { sensitivity: "base" });
-    });
-  }
-
-  return rows;
+  return buildCatalogList(rows, filters);
 }
 
 export async function listAuthors(): Promise<string[]> {

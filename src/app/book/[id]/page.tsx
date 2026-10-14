@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { BookReader } from "@/components/book-reader";
+import { ErrorBoundary } from "@/components/error-boundary";
 import { copy } from "@/lib/copy";
 
 type BookPageProps = {
@@ -15,5 +16,9 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function BookPage({ params }: BookPageProps) {
   const { id } = await params;
-  return <BookReader id={id} />;
+  return (
+    <ErrorBoundary>
+      <BookReader id={id} />
+    </ErrorBoundary>
+  );
 }

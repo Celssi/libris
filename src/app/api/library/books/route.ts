@@ -1,5 +1,6 @@
 import { requireAllowedUser } from "@/lib/apiAuth";
-import { listAuthors, listBooks } from "@/lib/db";
+import { parseCatalogLimit, parseCatalogPage } from "@/lib/catalog/list";
+import { listCatalog } from "@/lib/db";
 
 export async function GET(request: Request) {
   const auth = await requireAllowedUser(request);
@@ -13,14 +14,10 @@ export async function GET(request: Request) {
     readParam === "read" || readParam === "unread" || readParam === "all" ? readParam : "all";
   const sort =
     (searchParams.get("sort") as "recent" | "title" | "author" | "series" | null) ?? "author";
+  const page = parseCatalogPage(searchParams.get("page"));
+  const limit = parseCatalogLimit(searchParams.get("limit"));
 
-  const [books, authors] = await Promise.all([
-    listBooks({ search, author, readStatus, sort }),
-    listAuthors(),
-  ]);
+  const catalog = await listCatalog({ search, author, readStatus, sort, page, limit });
 
-  return Response.json({
-    books,
-    authors,
-  });
+  return Response.json(catalog);
 }

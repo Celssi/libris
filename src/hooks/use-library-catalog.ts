@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
   CatalogBook,
   CatalogSettings,
@@ -10,16 +10,22 @@ import type {
   ViewMode,
 } from "@/components/library/types";
 import { apiFetch } from "@/lib/api";
+import {
+  bookMatchesFilters,
+  catalogErrorMessage,
+  CATALOG_FETCH_TIMEOUT_MS,
+  CATALOG_PAGE_SIZE,
+  type CatalogListResult,
+} from "@/lib/catalog/list";
 import { copy, scanSummary } from "@/lib/copy";
 
-type BooksResponse = {
-  books: CatalogBook[];
-  authors: string[];
-};
+type LoadReason = "initial" | "filter" | "more" | "retry" | "scan";
 
 export function useLibraryCatalog() {
   const [books, setBooks] = useState<CatalogBook[]>([]);
+  const [continueBooks, setContinueBooks] = useState<CatalogBook[]>([]);
   const [totalBooks, setTotalBooks] = useState(0);
+  const [matchedTotal, setMatchedTotal] = useState(0);
   const [authors, setAuthors] = useState<string[]>([]);
   const [settings, setSettings] = useState<CatalogSettings | null>(null);
   const [search, setSearch] = useState("");
@@ -30,6 +36,9 @@ export function useLibraryCatalog() {
   const [activeSection, setActiveSection] = useState<NavSection>("catalog");
   const [initialLoading, setInitialLoading] = useState(true);
   const [catalogLoading, setCatalogLoading] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [hasMore, setHasMore] = useState(false);
+  const [page, setPage] = useState(1);
   const [scanning, setScanning] = useState(false);
   const [hasLoaded, setHasLoaded] = useState(false);
   const [catalogError, setCatalogError] = useState<string | null>(null);
@@ -37,65 +46,110 @@ export function useLibraryCatalog() {
   const [clearingProgressId, setClearingProgressId] = useState<string | null>(null);
   const [togglingReadId, setTogglingReadId] = useState<string | null>(null);
 
-  const fetchBooks = useCallback(
+  const requestIdRef = useRef(0);
+  const replaceInFlightRef = useRef(0);
+  const moreInFlightRef = useRef(0);
+  const skipFilterFetch = useRef(true);
+  const filtersRef = useRef({ search, author, readStatus, sort });
+  const pageRef = useRef(1);
+  const hasMoreRef = useRef(false);
+  const loadingMoreRef = useRef(false);
+  const catalogLoadingRef = useRef(false);
+
+  useEffect(() => {
+    filtersRef.current = { search, author, readStatus, sort };
+  }, [author, readStatus, search, sort]);
+
+  useEffect(() => {
+    pageRef.current = page;
+    hasMoreRef.current = hasMore;
+    loadingMoreRef.current = loadingMore;
+    catalogLoadingRef.current = catalogLoading;
+  }, [catalogLoading, hasMore, loadingMore, page]);
+
+  const loadPage = useCallback(
     async ({
-      searchTerm,
-      authorFilter,
-      readStatusFilter,
-      sortMode,
+      page: nextPage,
+      append,
     }: {
-      searchTerm: string;
-      authorFilter: string;
-      readStatusFilter: ReadStatusFilter;
-      sortMode: SortMode;
-    }) => {
+      page: number;
+      append: boolean;
+      reason: LoadReason;
+    }): Promise<CatalogListResult | null> => {
+      const requestId = ++requestIdRef.current;
+      const {
+        search: searchTerm,
+        author: authorFilter,
+        readStatus: readStatusFilter,
+        sort: sortMode,
+      } = filtersRef.current;
+
+      if (append) {
+        moreInFlightRef.current += 1;
+        setLoadingMore(true);
+        loadingMoreRef.current = true;
+      } else {
+        replaceInFlightRef.current += 1;
+        setCatalogLoading(true);
+        catalogLoadingRef.current = true;
+      }
+
       const params = new URLSearchParams();
       if (searchTerm.trim()) params.set("search", searchTerm.trim());
       if (authorFilter) params.set("author", authorFilter);
       params.set("read", readStatusFilter);
       params.set("sort", sortMode);
+      params.set("page", String(nextPage));
+      params.set("limit", String(CATALOG_PAGE_SIZE));
+
+      const controller = new AbortController();
+      const timeoutId = window.setTimeout(() => controller.abort(), CATALOG_FETCH_TIMEOUT_MS);
 
       try {
-        const response = await apiFetch(`/api/library/books?${params.toString()}`);
+        const response = await apiFetch(`/api/library/books?${params.toString()}`, {
+          signal: controller.signal,
+        });
         if (!response.ok) {
           throw new Error(`Request failed with ${response.status}`);
         }
-        const data = (await response.json()) as BooksResponse;
-        setBooks(data.books);
+        const data = (await response.json()) as CatalogListResult;
+        if (requestId !== requestIdRef.current) return null;
+
+        setBooks((previous) => (append ? [...previous, ...data.books] : data.books));
+        setContinueBooks(data.continueBooks);
         setAuthors(data.authors);
-        if (!searchTerm && !authorFilter && readStatusFilter === "all") {
-          setTotalBooks(data.books.length);
-        }
+        setMatchedTotal(data.total);
+        setTotalBooks(data.catalogTotal);
+        setPage(data.page);
+        setHasMore(data.hasMore);
         setCatalogError(null);
         return data;
       } catch (error) {
-        const message = error instanceof Error ? error.message : "";
-        setCatalogError(`${copy.scan.loadFailed} ${message}`.trim());
-        return { books: [], authors: [] } satisfies BooksResponse;
+        if (requestId !== requestIdRef.current) return null;
+        setCatalogError(
+          catalogErrorMessage(error, {
+            failed: copy.scan.loadFailed,
+            timeout: copy.scan.loadTimeout,
+          }),
+        );
+        return null;
+      } finally {
+        window.clearTimeout(timeoutId);
+        if (append) {
+          moreInFlightRef.current = Math.max(0, moreInFlightRef.current - 1);
+        } else {
+          replaceInFlightRef.current = Math.max(0, replaceInFlightRef.current - 1);
+        }
+        const replacing = replaceInFlightRef.current > 0;
+        const appending = moreInFlightRef.current > 0;
+        setCatalogLoading(replacing);
+        setLoadingMore(appending);
+        catalogLoadingRef.current = replacing;
+        loadingMoreRef.current = appending;
       }
     },
     [],
   );
-
-  const refreshBooks = useCallback(async () => {
-    return fetchBooks({
-      searchTerm: search,
-      authorFilter: author,
-      readStatusFilter: readStatus,
-      sortMode: sort,
-    });
-  }, [author, fetchBooks, readStatus, search, sort]);
-
-  const refreshTotalBooks = useCallback(async () => {
-    try {
-      const response = await apiFetch("/api/library/books");
-      if (!response.ok) return;
-      const data = (await response.json()) as BooksResponse;
-      setTotalBooks(data.books.length);
-    } catch {
-      // total is a nicety
-    }
-  }, []);
 
   const refreshSettings = useCallback(async () => {
     try {
@@ -153,18 +207,10 @@ export function useLibraryCatalog() {
       try {
         const [, bookData] = await Promise.all([
           refreshSettings(),
-          fetchBooks({
-            searchTerm: "",
-            authorFilter: "",
-            readStatusFilter: "all",
-            sortMode: "author",
-          }),
+          loadPage({ page: 1, append: false, reason: "initial" }),
         ]);
-
         if (cancelled) return;
-
-        setTotalBooks(bookData.books.length);
-        if (bookData.books.length === 0) {
+        if (bookData && bookData.catalogTotal === 0) {
           setScanFeedback({
             kind: "info",
             title: copy.scan.buildingTitle,
@@ -172,55 +218,57 @@ export function useLibraryCatalog() {
           });
           const scan = await runScan();
           if (scan && scan.scanned > 0) {
-            await fetchBooks({
-              searchTerm: "",
-              authorFilter: "",
-              readStatusFilter: "all",
-              sortMode: "author",
-            });
-            await refreshTotalBooks();
+            await loadPage({ page: 1, append: false, reason: "scan" });
           }
-        }
-
-        if (!cancelled) {
-          setHasLoaded(true);
         }
       } finally {
         setInitialLoading(false);
+        if (!cancelled) {
+          setHasLoaded(true);
+        }
       }
     };
 
     void runInitialLoad();
     return () => {
       cancelled = true;
+      requestIdRef.current += 1;
     };
-  }, [fetchBooks, refreshSettings, refreshTotalBooks, runScan]);
+  }, [loadPage, refreshSettings, runScan]);
 
   useEffect(() => {
     if (!hasLoaded) return;
-    const loadingTimer = setTimeout(() => {
-      setCatalogLoading(true);
-    }, 0);
-    const fetchTimer = setTimeout(async () => {
-      try {
-        await refreshBooks();
-      } finally {
-        setCatalogLoading(false);
-      }
+    if (skipFilterFetch.current) {
+      skipFilterFetch.current = false;
+      return;
+    }
+
+    const fetchTimer = window.setTimeout(() => {
+      void loadPage({ page: 1, append: false, reason: "filter" });
     }, 180);
+
     return () => {
-      clearTimeout(loadingTimer);
-      clearTimeout(fetchTimer);
+      window.clearTimeout(fetchTimer);
+      requestIdRef.current += 1;
     };
-  }, [hasLoaded, refreshBooks]);
+  }, [author, hasLoaded, loadPage, readStatus, search, sort]);
+
+  const retryCatalog = useCallback(() => {
+    setCatalogError(null);
+    void loadPage({ page: 1, append: false, reason: "retry" });
+  }, [loadPage]);
+
+  const loadMore = useCallback(() => {
+    if (!hasMoreRef.current || loadingMoreRef.current || catalogLoadingRef.current) return;
+    void loadPage({ page: pageRef.current + 1, append: true, reason: "more" });
+  }, [loadPage]);
 
   const triggerScan = useCallback(async () => {
     const scan = await runScan();
     if (scan) {
-      await refreshBooks();
-      await refreshTotalBooks();
+      await loadPage({ page: 1, append: false, reason: "scan" });
     }
-  }, [refreshBooks, refreshTotalBooks, runScan]);
+  }, [loadPage, runScan]);
 
   const clearProgress = useCallback(async (bookId: string) => {
     setClearingProgressId(bookId);
@@ -231,9 +279,10 @@ export function useLibraryCatalog() {
       if (!response.ok) {
         throw new Error(`Delete failed with ${response.status}`);
       }
-      setBooks((previous) =>
-        previous.map((book) => (book.id === bookId ? { ...book, progress: null } : book)),
-      );
+      const clear = (book: CatalogBook) =>
+        book.id === bookId ? { ...book, progress: null } : book;
+      setBooks((previous) => previous.map(clear));
+      setContinueBooks((previous) => previous.filter((book) => book.id !== bookId));
     } catch (error) {
       const message = error instanceof Error ? error.message : "Unknown error";
       setScanFeedback({
@@ -258,8 +307,9 @@ export function useLibraryCatalog() {
         if (!response.ok) {
           throw new Error(`Update failed with ${response.status}`);
         }
+        const apply = (book: CatalogBook) => (book.id === bookId ? { ...book, isRead } : book);
         setBooks((previous) => {
-          const updated = previous.map((book) => (book.id === bookId ? { ...book, isRead } : book));
+          const updated = previous.map(apply);
           if (readStatus === "read" && !isRead) {
             return updated.filter((book) => book.id !== bookId);
           }
@@ -268,6 +318,7 @@ export function useLibraryCatalog() {
           }
           return updated;
         });
+        setContinueBooks((previous) => previous.map(apply));
       } catch (error) {
         const message = error instanceof Error ? error.message : "Unknown error";
         setScanFeedback({
@@ -284,22 +335,16 @@ export function useLibraryCatalog() {
 
   const visibleBooks = useMemo(() => {
     if (activeSection === "continue") {
-      return books.filter((b) => b.progress !== null);
+      return continueBooks.filter((book) =>
+        bookMatchesFilters(book, { search, author, readStatus }),
+      );
     }
     return books;
-  }, [activeSection, books]);
+  }, [activeSection, author, books, continueBooks, readStatus, search]);
 
-  const continueCount = useMemo(() => books.filter((b) => b.progress !== null).length, [books]);
+  const continueCount = continueBooks.length;
 
-  const lastReadBook = useMemo(() => {
-    const inProgress = books.filter((book) => book.progress !== null);
-    if (inProgress.length === 0) return null;
-    return inProgress.reduce((latest, book) => {
-      const latestAt = latest.progress?.updatedAt ?? "";
-      const bookAt = book.progress?.updatedAt ?? "";
-      return bookAt > latestAt ? book : latest;
-    });
-  }, [books]);
+  const lastReadBook = continueBooks[0] ?? null;
 
   const filtersActive = Boolean(search.trim() || author || readStatus !== "all");
 
@@ -312,6 +357,7 @@ export function useLibraryCatalog() {
   return {
     books: visibleBooks,
     totalBooks,
+    matchedTotal: activeSection === "continue" ? visibleBooks.length : matchedTotal,
     authors,
     settings,
     search,
@@ -328,6 +374,8 @@ export function useLibraryCatalog() {
     setActiveSection,
     initialLoading,
     catalogLoading,
+    loadingMore,
+    hasMore: activeSection === "catalog" && hasMore,
     scanning,
     catalogError,
     scanFeedback,
@@ -339,6 +387,8 @@ export function useLibraryCatalog() {
     filtersActive,
     clearFilters,
     triggerScan,
+    retryCatalog,
+    loadMore,
     clearProgress,
     toggleReadStatus,
     refreshSettings,
