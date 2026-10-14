@@ -7,4 +7,3 @@ data
 *.md
 .env*
 nginx
-scripts
