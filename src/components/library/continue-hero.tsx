@@ -29,6 +29,7 @@ export function ContinueHero({ book }: ContinueHeroProps) {
           bookId={book.id}
           cacheKey={book.mtimeMs}
           size="sm"
+          eager
         />
       </div>
       <div className="flex min-w-0 flex-1 flex-col justify-center gap-3 py-5 pr-5">

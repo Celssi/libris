@@ -88,7 +88,7 @@ function BookListCard({
 
 function BookGridCard({ book, displayTitle, hasProgress, pct, bar, menu }: BookCardViewProps) {
   return (
-    <article className="group relative flex flex-col">
+    <article className="group relative flex flex-col [content-visibility:auto] [contain-intrinsic-size:auto_280px]">
       <Link
         href={`/book/${book.id}`}
         className="flex flex-col rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"

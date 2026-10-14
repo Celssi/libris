@@ -4,13 +4,16 @@ import { useCallback, useState } from "react";
 import { redirect } from "next/navigation";
 import { BlurbDialog } from "@/components/library/blurb-dialog";
 import { CatalogEmpty } from "@/components/library/catalog-empty";
+import { CatalogError } from "@/components/library/catalog-error";
 import { CatalogFilters } from "@/components/library/catalog-filters";
 import { CatalogGrid } from "@/components/library/catalog-grid";
 import { CatalogHeader } from "@/components/library/catalog-header";
 import { CatalogSidebar } from "@/components/library/catalog-sidebar";
 import { CatalogSkeleton } from "@/components/library/catalog-skeleton";
 import { ContinueHero } from "@/components/library/continue-hero";
+import { InfiniteScrollSentinel } from "@/components/library/infinite-scroll-sentinel";
 import { MobileTabBar } from "@/components/library/mobile-tab-bar";
+import { Button } from "@/components/ui/button";
 import { StatusMessage } from "@/components/ui/status-message";
 import { useAuth } from "@/context/AuthContext";
 import { useBlurbModal } from "@/hooks/use-blurb-modal";
@@ -80,12 +83,69 @@ function CatalogAlerts({ catalog }: { catalog: LibraryCatalog }) {
           {catalog.scanFeedback.message}
         </StatusMessage>
       ) : null}
-      {catalog.catalogError ? (
-        <StatusMessage tone="danger" title={copy.library.catalogError}>
-          {catalog.catalogError}
-        </StatusMessage>
+      {catalog.catalogError && catalog.books.length > 0 ? (
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <StatusMessage tone="danger" title={copy.library.catalogError} className="flex-1">
+            {catalog.catalogError}
+          </StatusMessage>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={catalog.retryCatalog}
+            disabled={catalog.catalogLoading}
+          >
+            {catalog.catalogLoading ? copy.library.retrying : copy.library.retry}
+          </Button>
+        </div>
       ) : null}
     </>
+  );
+}
+
+function CatalogPagedGrid({
+  catalog,
+  onShowInfo,
+  infoLoadingId,
+}: {
+  catalog: LibraryCatalog;
+  onShowInfo: (book: CatalogBook) => void;
+  infoLoadingId: string | null;
+}) {
+  return (
+    <div className="space-y-8">
+      <CatalogGrid
+        books={catalog.books}
+        view={catalog.viewMode}
+        onClearProgress={catalog.clearProgress}
+        clearingProgressId={catalog.clearingProgressId}
+        onToggleRead={catalog.toggleReadStatus}
+        readToggleLoadingId={catalog.togglingReadId}
+        onShowInfo={onShowInfo}
+        infoLoadingId={infoLoadingId}
+      />
+      {catalog.hasMore ? (
+        <div className="flex flex-col items-center gap-3">
+          <InfiniteScrollSentinel
+            onVisible={catalog.loadMore}
+            disabled={
+              catalog.loadingMore || catalog.catalogLoading || Boolean(catalog.catalogError)
+            }
+          />
+          {catalog.loadingMore ? (
+            <CatalogSkeleton count={catalog.viewMode === "grid" ? 4 : 6} view={catalog.viewMode} />
+          ) : (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={catalog.loadMore}
+              disabled={catalog.catalogLoading}
+            >
+              {copy.library.loadMore}
+            </Button>
+          )}
+        </div>
+      ) : null}
+    </div>
   );
 }
 
@@ -98,11 +158,23 @@ function CatalogBookArea({
   onShowInfo: (book: CatalogBook) => void;
   infoLoadingId: string | null;
 }) {
-  if (catalog.catalogLoading) {
+  const empty = catalog.books.length === 0;
+
+  if (empty && catalog.catalogError && !catalog.catalogLoading) {
+    return (
+      <CatalogError
+        message={catalog.catalogError}
+        onRetry={catalog.retryCatalog}
+        retrying={catalog.catalogLoading}
+      />
+    );
+  }
+
+  if (empty && catalog.catalogLoading) {
     return <CatalogSkeleton count={catalog.viewMode === "grid" ? 8 : 12} view={catalog.viewMode} />;
   }
 
-  if (catalog.books.length === 0) {
+  if (empty) {
     return (
       <CatalogEmpty
         reason={emptyCatalogReason(catalog.filtersActive, catalog.activeSection === "continue")}
@@ -114,16 +186,7 @@ function CatalogBookArea({
   }
 
   return (
-    <CatalogGrid
-      books={catalog.books}
-      view={catalog.viewMode}
-      onClearProgress={catalog.clearProgress}
-      clearingProgressId={catalog.clearingProgressId}
-      onToggleRead={catalog.toggleReadStatus}
-      readToggleLoadingId={catalog.togglingReadId}
-      onShowInfo={onShowInfo}
-      infoLoadingId={infoLoadingId}
-    />
+    <CatalogPagedGrid catalog={catalog} onShowInfo={onShowInfo} infoLoadingId={infoLoadingId} />
   );
 }
 
@@ -192,7 +255,7 @@ export function LibraryHome() {
               viewMode={catalog.viewMode}
               onViewModeChange={catalog.setViewMode}
               totalCount={catalog.totalBooks}
-              visibleCount={catalog.books.length}
+              visibleCount={catalog.matchedTotal}
             />
 
             <div className="pt-4 md:pt-6">
