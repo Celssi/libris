@@ -3,7 +3,7 @@
  * Pass-through fetch. No offline caching (library is dynamic / local API).
  * SW_VERSION is rewritten on each build so phones detect a new version.
  */
-const SW_VERSION = 'libris-20261014T082';
+const SW_VERSION = 'libris-20261028T082';
 self.__swVersion = SW_VERSION;
 self.addEventListener("install", () => {
   self.skipWaiting();
