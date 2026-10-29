@@ -16,6 +16,7 @@ import { stripReadingOrderPrefix } from "@/lib/title";
 import type { ReaderFontFamily, ReaderTheme } from "@/lib/types";
 import type { Bookmark } from "@/lib/types";
 import { copy } from "@/lib/copy";
+import { forgetOpenBook } from "@/lib/resume-reading";
 import { cn } from "@/lib/utils";
 
 type ReaderHeaderProps = {
@@ -135,7 +136,11 @@ export function ReaderHeader({
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-5 py-3 md:px-8">
         <div className="flex min-w-0 items-center gap-3">
           <Button asChild variant="ghost" size="sm" className="-ml-2 shrink-0">
-            <Link href="/" aria-label={copy.reader.backToLibrary}>
+            <Link
+              href="/"
+              aria-label={copy.reader.backToLibrary}
+              onClick={() => forgetOpenBook()}
+            >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               <span className="hidden sm:inline">{copy.reader.library}</span>
             </Link>

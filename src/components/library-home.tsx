@@ -19,7 +19,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useBlurbModal } from "@/hooks/use-blurb-modal";
 import { useLibraryCatalog } from "@/hooks/use-library-catalog";
 import { copy } from "@/lib/copy";
-import { readResumeBookId } from "@/lib/resume-reading";
+import { takeResumeBookId } from "@/lib/resume-reading";
 import type { CatalogBook, FeedbackState, NavSection } from "@/components/library/types";
 
 type LibraryCatalog = ReturnType<typeof useLibraryCatalog>;
@@ -191,7 +191,7 @@ function CatalogBookArea({
 }
 
 export function LibraryHome() {
-  const [resumeBookId] = useState(readResumeBookId);
+  const [resumeBookId] = useState(takeResumeBookId);
   const catalog = useLibraryCatalog();
   const blurb = useBlurbModal();
   const { signOut } = useAuth();

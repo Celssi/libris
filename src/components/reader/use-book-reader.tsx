@@ -316,7 +316,7 @@ export function BookReaderShell({ id }: { id: string }) {
         description={copy.reader.notFoundLead}
         primaryAction={
           <Button asChild>
-            <Link href="/">
+            <Link href="/" onClick={() => forgetOpenBook()}>
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               {copy.reader.backToLibrary}
             </Link>
@@ -337,7 +337,9 @@ export function BookReaderShell({ id }: { id: string }) {
         }
         secondaryAction={
           <Button asChild variant="outline">
-            <Link href="/">{copy.reader.back}</Link>
+            <Link href="/" onClick={() => forgetOpenBook()}>
+              {copy.reader.back}
+            </Link>
           </Button>
         }
       />
