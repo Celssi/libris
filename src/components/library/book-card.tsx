@@ -32,6 +32,11 @@ type BookCardViewProps = {
   menu: ReactNode;
 };
 
+function coverLinkLabel(title: string, isRead: boolean, pct: string | null) {
+  const state = isRead ? copy.book.read : pct ? `${pct} luettu` : null;
+  return state ? `${copy.book.open}: ${title} (${state})` : `${copy.book.open}: ${title}`;
+}
+
 function BookListCard({
   book,
   displayTitle,
@@ -89,8 +94,12 @@ function BookListCard({
 function BookGridCard({ book, displayTitle, hasProgress, pct, bar, menu }: BookCardViewProps) {
   return (
     <article className="group relative flex flex-col [content-visibility:auto] [contain-intrinsic-size:auto_280px]">
+      {/* The cover repeats the title link below for pointer users; it is
+          named but skipped in the tab order to avoid two stops per book. */}
       <Link
         href={`/book/${book.id}`}
+        aria-label={coverLinkLabel(displayTitle, book.isRead, pct)}
+        tabIndex={-1}
         className="flex flex-col rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
       >
         <div className="relative overflow-hidden rounded-2xl shadow-raised transition-transform group-hover:-translate-y-1">

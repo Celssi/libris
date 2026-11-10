@@ -21,6 +21,18 @@ import { copy, scanSummary } from "@/lib/copy";
 
 type LoadReason = "initial" | "filter" | "more" | "retry" | "scan";
 
+type CatalogFilterState = {
+  search: string;
+  author: string;
+  readStatus: ReadStatusFilter;
+  sort: SortMode;
+};
+
+/** Identity of a filter combination, to tell whether `books` matches it. */
+function filterKeyOf({ search, author, readStatus, sort }: CatalogFilterState): string {
+  return JSON.stringify([search.trim(), author, readStatus, sort]);
+}
+
 export function useLibraryCatalog() {
   const [books, setBooks] = useState<CatalogBook[]>([]);
   const [continueBooks, setContinueBooks] = useState<CatalogBook[]>([]);
@@ -42,6 +54,8 @@ export function useLibraryCatalog() {
   const [scanning, setScanning] = useState(false);
   const [hasLoaded, setHasLoaded] = useState(false);
   const [catalogError, setCatalogError] = useState<string | null>(null);
+  // Filter key the current `books` were loaded for (null before the first load).
+  const [loadedFilterKey, setLoadedFilterKey] = useState<string | null>(null);
   const [scanFeedback, setScanFeedback] = useState<FeedbackState>({ kind: "idle" });
   const [clearingProgressId, setClearingProgressId] = useState<string | null>(null);
   const [togglingReadId, setTogglingReadId] = useState<string | null>(null);
@@ -77,6 +91,7 @@ export function useLibraryCatalog() {
       reason: LoadReason;
     }): Promise<CatalogListResult | null> => {
       const requestId = ++requestIdRef.current;
+      const requestFilterKey = filterKeyOf(filtersRef.current);
       const {
         search: searchTerm,
         author: authorFilter,
@@ -123,6 +138,7 @@ export function useLibraryCatalog() {
         setPage(data.page);
         setHasMore(data.hasMore);
         setCatalogError(null);
+        setLoadedFilterKey(requestFilterKey);
         return data;
       } catch (error) {
         if (requestId !== requestIdRef.current) return null;
@@ -348,6 +364,15 @@ export function useLibraryCatalog() {
 
   const filtersActive = Boolean(search.trim() || author || readStatus !== "all");
 
+  // True from a filter change until results for it arrive (covers the input
+  // debounce too), so the UI never presents stale or "empty" results as final.
+  const resultsPending =
+    activeSection === "catalog" &&
+    !catalogError &&
+    (initialLoading ||
+      catalogLoading ||
+      loadedFilterKey !== filterKeyOf({ search, author, readStatus, sort }));
+
   const clearFilters = useCallback(() => {
     setSearch("");
     setAuthor("");
@@ -374,6 +399,7 @@ export function useLibraryCatalog() {
     setActiveSection,
     initialLoading,
     catalogLoading,
+    resultsPending,
     loadingMore,
     hasMore: activeSection === "catalog" && hasMore,
     scanning,

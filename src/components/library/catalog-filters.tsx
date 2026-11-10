@@ -74,11 +74,11 @@ export function CatalogFilters({
 
   return (
     <div ref={rootRef}>
-      <div className="flex items-center gap-2.5 sm:hidden">
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2 sm:hidden">
         <Button
           type="button"
           variant={open || activeCount > 0 ? "secondary" : "outline"}
-          className="h-10 shrink-0 rounded-full px-3.5"
+          className="h-11 shrink-0 rounded-full px-4"
           aria-expanded={open}
           aria-controls="catalog-filters-panel"
           aria-label={copy.filters.menuAria}
@@ -92,14 +92,15 @@ export function CatalogFilters({
             </span>
           ) : null}
         </Button>
-        <p className="min-w-0 flex-1 truncate text-xs text-ink-muted">
-          <span className="font-medium tabular-nums text-ink-soft">{countLabel}</span>
-        </p>
         <ViewModeSwitch
           viewMode={viewMode}
           onViewModeChange={onViewModeChange}
-          className="shrink-0"
+          className="ml-auto shrink-0"
         />
+        {/* Own row on phones so the count never truncates. */}
+        <p className="order-last w-full text-xs text-ink-muted" aria-live="polite">
+          <span className="font-medium tabular-nums text-ink-soft">{countLabel}</span>
+        </p>
       </div>
 
       <div
@@ -148,7 +149,7 @@ export function CatalogFilters({
               { value: "author", label: copy.filters.author },
             ]}
           />
-          <p className="hidden text-xs text-ink-muted sm:block">
+          <p className="hidden text-xs text-ink-muted sm:block" aria-live="polite">
             <span className="font-medium tabular-nums text-ink-soft">{countLabel}</span>
           </p>
         </div>
@@ -247,8 +248,10 @@ function ViewToggle({
       size="sm"
       onClick={onClick}
       aria-pressed={active}
+      aria-label={label}
+      title={label}
       className={cn(
-        "h-8 gap-1.5 rounded-full px-2.5 text-xs",
+        "h-11 min-w-11 gap-1.5 rounded-full px-2.5 text-xs sm:h-8 sm:min-w-0",
         active ? "bg-paper-sunk text-ink hover:bg-paper-sunk" : "text-ink-muted",
       )}
     >

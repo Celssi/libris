@@ -47,6 +47,7 @@ export const copy = {
     continueTitle: "Jatka siitä, mihin jäit",
     continueLead: "Aloitetut kirjat, tuorein ensin.",
     searchPlaceholder: "Hae nimeä, tekijää, sarjaa tai kansiota…",
+    loadingBooks: "Ladataan kirjoja…",
     searchLabel: "Hae kirjastosta",
     scan: "Skannaa",
     scanning: "Skannataan…",
@@ -259,7 +260,8 @@ export function scanSummary(data: {
   const names = (data.failedFiles ?? []).map((file) => file.split("/").pop() ?? file);
   const shown = names.slice(0, 5).join(", ");
   const extra = names.length > 5 ? "…" : "";
-  return `${base} · ${data.failed} rikkinäistä: ${shown}${extra}.`;
+  const broken = data.failed === 1 ? "rikkinäinen" : "rikkinäistä";
+  return `${base} · ${data.failed} ${broken}: ${shown}${extra}.`;
 }
 
 export function themeAria(label: string): string {
@@ -275,7 +277,7 @@ export function aboutBookAria(title: string): string {
 }
 
 export function filteredCountLabel(visible: number, total: number, filtered: boolean): string {
-  const unit = bookCountLabel(visible);
-  if (!filtered) return `${visible} ${unit}`;
-  return `${visible} / ${total} ${unit}`;
+  if (!filtered) return `${visible} ${bookCountLabel(visible)}`;
+  // Both numbers carry their own form: "1 kirja / 1918 kirjaa".
+  return `${visible} ${bookCountLabel(visible)} / ${total} ${bookCountLabel(total)}`;
 }

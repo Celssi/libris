@@ -16,7 +16,7 @@ function SelectItem({ ref, className, children, ...props }: SelectItemProps) {
     <SelectPrimitive.Item
       ref={ref}
       className={cn(
-        "relative flex w-full cursor-default select-none items-center rounded-md py-2 pl-8 pr-3 text-sm text-ink-soft outline-none",
+        "relative flex min-h-11 w-full cursor-default select-none items-center rounded-md py-2 pl-8 pr-3 text-sm sm:min-h-9 text-ink-soft outline-none",
         "focus:bg-paper-sunk focus:text-ink data-[state=checked]:text-ink data-[state=checked]:font-medium",
         className,
       )}

@@ -7,7 +7,7 @@
   --color-ink: #14110e;
   --color-ink-soft: #322a23;
   --color-ink-muted: #6a5c50;
-  --color-ink-subtle: #948575;
+  --color-ink-subtle: #716252; /* 4.6:1 on paper-sunk, 5.1:1 on paper (AA) */
   --color-ink-faint: #c9bbaa;
   --color-rule: #e4d8c8;
   --color-rule-strong: #d2c3ae;

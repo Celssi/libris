@@ -170,8 +170,15 @@ function CatalogBookArea({
     );
   }
 
-  if (empty && catalog.catalogLoading) {
-    return <CatalogSkeleton count={catalog.viewMode === "grid" ? 8 : 12} view={catalog.viewMode} />;
+  // Until results for the current filters have arrived, never show the
+  // empty state ("Hylly on tyhjä") - it would flash during loading.
+  if (empty && catalog.resultsPending) {
+    return (
+      <div role="status">
+        <span className="sr-only">{copy.library.loadingBooks}</span>
+        <CatalogSkeleton count={catalog.viewMode === "grid" ? 8 : 12} view={catalog.viewMode} />
+      </div>
+    );
   }
 
   if (empty) {
@@ -186,7 +193,12 @@ function CatalogBookArea({
   }
 
   return (
-    <CatalogPagedGrid catalog={catalog} onShowInfo={onShowInfo} infoLoadingId={infoLoadingId} />
+    <div
+      aria-busy={catalog.resultsPending || undefined}
+      className={catalog.resultsPending ? "opacity-60 transition-opacity" : "transition-opacity"}
+    >
+      <CatalogPagedGrid catalog={catalog} onShowInfo={onShowInfo} infoLoadingId={infoLoadingId} />
+    </div>
   );
 }
 

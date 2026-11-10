@@ -12,7 +12,7 @@ export function SelectTrigger({ ref, className, children, ...props }: SelectTrig
     <SelectPrimitive.Trigger
       ref={ref}
       className={cn(
-        "flex h-10 w-full items-center justify-between gap-2 rounded-lg border border-rule bg-paper-raised px-3.5 text-sm text-ink",
+        "flex h-11 w-full items-center justify-between gap-2 rounded-lg sm:h-10 border border-rule bg-paper-raised px-3.5 text-sm text-ink",
         "transition-[border-color,box-shadow] duration-150",
         "focus:border-accent/60 focus:outline-none focus:ring-2 focus:ring-accent/20",
         "data-[placeholder]:text-ink-subtle",

@@ -47,7 +47,7 @@ export function CatalogHeader({ search, onSearchChange, onScan, scanning }: Cata
           disabled={scanning}
           size="icon"
           aria-label={copy.library.scanAria}
-          className="sm:hidden"
+          className="h-11 w-11 sm:hidden"
         >
           <RefreshCw className={cn("h-4 w-4", scanning && "animate-spin")} aria-hidden="true" />
         </Button>
