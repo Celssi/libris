@@ -3,14 +3,12 @@
  * Never cache /api/* — EPUB content, covers, progress and auth must stay on the network.
  * CACHE_NAME is rewritten on each build so phones detect a new version.
  */
-const CACHE_NAME = 'libris-20261111T044';
+const CACHE_NAME = 'libris-20261111T051';
 const OFFLINE_URL = '/offline.html';
 const PRECACHE_URLS = [
   OFFLINE_URL,
-  '/icon.svg',
-  '/icons/icon-192x192.png',
-  '/icons/icon-512x512.png',
-  '/apple-touch-icon.png',
+  '/icons/icon-192.png',
+  '/icons/icon-512.png',
 ];
 
 self.addEventListener('install', (event) => {
@@ -38,10 +36,9 @@ function isStaticAsset(url) {
   return (
     url.pathname.startsWith('/_next/static/') ||
     url.pathname.startsWith('/icons/') ||
-    url.pathname === '/icon.svg' ||
     url.pathname === '/favicon.ico' ||
-    url.pathname === '/apple-touch-icon.png' ||
-    url.pathname === '/apple-icon.png'
+    url.pathname === '/apple-icon.png' ||
+    url.pathname === '/icon.png'
   );
 }
 

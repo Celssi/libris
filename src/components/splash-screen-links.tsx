@@ -1,6 +1,6 @@
 /**
  * iOS “Add to Home Screen” startup images (splash while the PWA boots).
- * Assets live in /public/splash/ — regenerate from assets/brand/hedgehog.svg if branding changes.
+ * Assets live in /public/splash/ — regenerate from Libris.png if branding changes.
  */
 export function SplashScreenLinks() {
   return (
