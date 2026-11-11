@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { requireAllowedUser } from "@/lib/apiAuth";
 import { getAppSettings, updateAppSettings } from "@/lib/db";
+import { parseJsonBody } from "@/lib/parseJsonBody";
 
 const bodySchema = z.object({
   themeMode: z.enum(["dark", "light"]).optional(),
@@ -19,8 +20,9 @@ export async function GET(request: Request) {
 export async function PUT(request: Request) {
   const auth = await requireAllowedUser(request);
   if (auth.error) return auth.error;
-  const json = await request.json();
-  const input = bodySchema.parse(json);
+  const parsed = await parseJsonBody(request, bodySchema);
+  if ("error" in parsed) return parsed.error;
+  const input = parsed.data;
   const settings = await updateAppSettings(input);
   return Response.json(settings);
 }

@@ -103,11 +103,27 @@ export async function updateAppSettings(
   return next;
 }
 
+const CATALOG_BOOK_FIELDS = [
+  "title",
+  "author",
+  "isRead",
+  "language",
+  "identifier",
+  "folderName",
+  "seriesName",
+  "seriesIndex",
+  "mtimeMs",
+  "lastScannedAt",
+] as const;
+
 export async function listCatalog(filters: CatalogListFilters = {}): Promise<CatalogListResult> {
   const db = getAdminDb();
   const [booksSnap, progressSnap] = await Promise.all([
-    db.collection(BOOKS).get(),
-    db.collection(PROGRESS).get(),
+    db
+      .collection(BOOKS)
+      .select(...CATALOG_BOOK_FIELDS)
+      .get(),
+    db.collection(PROGRESS).select("cfi", "percentage", "updatedAt").get(),
   ]);
 
   const progressByBook = new Map(
@@ -125,9 +141,19 @@ export async function listCatalog(filters: CatalogListFilters = {}): Promise<Cat
   );
 
   const rows = booksSnap.docs.map((doc: QueryDocumentSnapshot) => {
-    const book = toBook(doc.id, doc.data() as BookDoc);
+    const data = doc.data() as Partial<BookDoc>;
     return toPublicCatalogBook({
-      ...book,
+      id: doc.id,
+      title: String(data.title ?? ""),
+      author: String(data.author ?? ""),
+      isRead: Boolean(data.isRead),
+      language: data.language ?? null,
+      identifier: data.identifier ?? null,
+      folderName: data.folderName ?? null,
+      seriesName: data.seriesName ?? null,
+      seriesIndex: data.seriesIndex ?? null,
+      mtimeMs: Number(data.mtimeMs ?? 0),
+      lastScannedAt: String(data.lastScannedAt ?? ""),
       progress: progressByBook.get(doc.id) ?? null,
     });
   });

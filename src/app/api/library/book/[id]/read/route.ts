@@ -2,6 +2,7 @@ import { z } from "zod";
 import { requireAllowedUser } from "@/lib/apiAuth";
 import { copy } from "@/lib/copy";
 import { updateBookReadStatus } from "@/lib/db";
+import { parseJsonBody } from "@/lib/parseJsonBody";
 
 const bodySchema = z.object({
   isRead: z.boolean(),
@@ -10,8 +11,9 @@ const bodySchema = z.object({
 export async function PUT(request: Request, context: { params: Promise<{ id: string }> }) {
   const auth = await requireAllowedUser(request);
   if (auth.error) return auth.error;
-  const [{ id }, json] = await Promise.all([context.params, request.json()]);
-  const input = bodySchema.parse(json);
+  const [{ id }, parsed] = await Promise.all([context.params, parseJsonBody(request, bodySchema)]);
+  if ("error" in parsed) return parsed.error;
+  const input = parsed.data;
   const book = await updateBookReadStatus(id, input.isRead);
 
   if (!book) {

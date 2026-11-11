@@ -3,7 +3,7 @@
  * Never cache /api/* — EPUB content, covers, progress and auth must stay on the network.
  * CACHE_NAME is rewritten on each build so phones detect a new version.
  */
-const CACHE_NAME = 'libris-20261111T070';
+const CACHE_NAME = 'libris-20261111T092';
 const OFFLINE_URL = "/offline.html";
 const PRECACHE_URLS = [OFFLINE_URL, "/icons/icon-192.png", "/icons/icon-512.png"];
 
