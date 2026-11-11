@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthContext";
 import { copy } from "@/lib/copy";
@@ -33,7 +34,7 @@ export function LoginPage() {
       />
       <div className="relative w-full max-w-md space-y-10 rounded-3xl border border-rule bg-paper-raised/90 p-10 shadow-raised backdrop-blur">
         <div className="space-y-4">
-          <img
+          <Image
             src="/icons/icon-192.png"
             alt=""
             width={48}

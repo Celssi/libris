@@ -3,15 +3,11 @@
  * Never cache /api/* — EPUB content, covers, progress and auth must stay on the network.
  * CACHE_NAME is rewritten on each build so phones detect a new version.
  */
-const CACHE_NAME = 'libris-20261111T035';
-const OFFLINE_URL = '/offline.html';
-const PRECACHE_URLS = [
-  OFFLINE_URL,
-  '/icons/icon-192.png',
-  '/icons/icon-512.png',
-];
+const CACHE_NAME = 'libris-20261111T070';
+const OFFLINE_URL = "/offline.html";
+const PRECACHE_URLS = [OFFLINE_URL, "/icons/icon-192.png", "/icons/icon-512.png"];
 
-self.addEventListener('install', (event) => {
+self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(CACHE_NAME)
@@ -23,22 +19,24 @@ self.addEventListener('install', (event) => {
   );
 });
 
-self.addEventListener('activate', (event) => {
+self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))))
+      .then((keys) =>
+        Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))),
+      )
       .then(() => self.clients.claim()),
   );
 });
 
 function isStaticAsset(url) {
   return (
-    url.pathname.startsWith('/_next/static/') ||
-    url.pathname.startsWith('/icons/') ||
-    url.pathname === '/favicon.ico' ||
-    url.pathname === '/apple-icon.png' ||
-    url.pathname === '/icon.png'
+    url.pathname.startsWith("/_next/static/") ||
+    url.pathname.startsWith("/icons/") ||
+    url.pathname === "/favicon.ico" ||
+    url.pathname === "/apple-icon.png" ||
+    url.pathname === "/icon.png"
   );
 }
 
@@ -46,23 +44,23 @@ async function cacheFirst(request) {
   const cached = await caches.match(request);
   if (cached) return cached;
   const response = await fetch(request);
-  if (response.ok && response.type === 'basic') {
+  if (response.ok && response.type === "basic") {
     const cache = await caches.open(CACHE_NAME);
     cache.put(request, response.clone());
   }
   return response;
 }
 
-self.addEventListener('fetch', (event) => {
+self.addEventListener("fetch", (event) => {
   const request = event.request;
-  if (request.method !== 'GET') return;
+  if (request.method !== "GET") return;
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
   // EPUB files, covers, bookmarks, progress, auth and other APIs stay on the network.
-  if (url.pathname.startsWith('/api/')) return;
-  if (request.headers.has('range')) return;
+  if (url.pathname.startsWith("/api/")) return;
+  if (request.headers.has("range")) return;
   if (/\.epub(\?|$)/i.test(url.pathname)) return;
 
   if (isStaticAsset(url)) {
@@ -70,21 +68,23 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  if (request.mode === 'navigate' || request.destination === 'document') {
+  if (request.mode === "navigate" || request.destination === "document") {
     event.respondWith(
-      fetch(request).catch(() => caches.match(OFFLINE_URL).then((cached) => cached || Response.error())),
+      fetch(request).catch(() =>
+        caches.match(OFFLINE_URL).then((cached) => cached || Response.error()),
+      ),
     );
   }
 });
 
-self.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'SKIP_WAITING') {
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "SKIP_WAITING") {
     self.skipWaiting();
   }
-  if (event.data && event.data.type === 'GET_VERSION') {
+  if (event.data && event.data.type === "GET_VERSION") {
     const version = CACHE_NAME;
     if (event.ports && event.ports[0]) {
-      event.ports[0].postMessage({ type: 'SW_VERSION', version });
+      event.ports[0].postMessage({ type: "SW_VERSION", version });
     }
   }
 });

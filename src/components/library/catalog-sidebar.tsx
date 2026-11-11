@@ -1,6 +1,7 @@
 "use client";
 
 import { BookMarked, Library, LogOut } from "lucide-react";
+import Image from "next/image";
 import { copy } from "@/lib/copy";
 import { cn } from "@/lib/utils";
 import type { NavSection } from "./types";
@@ -39,7 +40,7 @@ export function CatalogSidebar({
       )}
     >
       <div className="flex items-center gap-3 px-6 py-8">
-        <img
+        <Image
           src="/icons/icon-192.png"
           alt=""
           width={40}
