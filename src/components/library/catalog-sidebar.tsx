@@ -39,9 +39,13 @@ export function CatalogSidebar({
       )}
     >
       <div className="flex items-center gap-3 px-6 py-8">
-        <div className="grid h-10 w-10 place-items-center rounded-2xl bg-accent text-white shadow-paper">
-          <span className="font-display text-lg leading-none">L</span>
-        </div>
+        <img
+          src="/icon.svg"
+          alt=""
+          width={40}
+          height={40}
+          className="h-10 w-10 rounded-2xl shadow-paper"
+        />
         <div className="leading-tight">
           <p className="font-display text-lg font-semibold tracking-tight text-ink">
             {copy.brand.name}
