@@ -1,23 +1,36 @@
 /**
- * Offline app shell and hashed static assets only.
- * Never cache /api/* — EPUB content, covers, progress and auth must stay on the network.
- * CACHE_NAME is rewritten on each build so phones detect a new version.
+ * Offline page and hashed static assets only.
+ * Never cache /api/*: EPUB content, covers, progress and auth stay on the network.
+ * CACHE_NAME is replaced per response with the Cloud Run revision.
  */
-const CACHE_NAME = 'libris-20261111T092';
+const CACHE_NAME = "libris";
 const OFFLINE_URL = "/offline.html";
 const PRECACHE_URLS = [OFFLINE_URL, "/icons/icon-192.png", "/icons/icon-512.png"];
 
+let updating = false;
+
 self.addEventListener("install", (event) => {
+  updating = Boolean(self.registration.active);
   event.waitUntil(
     caches
       .open(CACHE_NAME)
-      .then((cache) => cache.addAll(PRECACHE_URLS))
-      .then(() => {
-        if (!self.registration.active) return self.skipWaiting();
-        return self.skipWaiting();
-      }),
+      .then((cache) =>
+        Promise.all(PRECACHE_URLS.map((url) => cache.add(url).catch(() => undefined))),
+      )
+      .then(() => self.skipWaiting()),
   );
 });
+
+function reloadOpenClients() {
+  return self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) =>
+    Promise.all(
+      clients.map((client) => {
+        if (!client.navigate) return undefined;
+        return client.navigate(client.url).catch(() => undefined);
+      }),
+    ),
+  );
+}
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
@@ -26,7 +39,10 @@ self.addEventListener("activate", (event) => {
       .then((keys) =>
         Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))),
       )
-      .then(() => self.clients.claim()),
+      .then(() => self.clients.claim())
+      .then(() => {
+        if (updating) return reloadOpenClients();
+      }),
   );
 });
 
@@ -70,7 +86,7 @@ self.addEventListener("fetch", (event) => {
 
   if (request.mode === "navigate" || request.destination === "document") {
     event.respondWith(
-      fetch(request).catch(() =>
+      fetch(request, { cache: "no-store" }).catch(() =>
         caches.match(OFFLINE_URL).then((cached) => cached || Response.error()),
       ),
     );
