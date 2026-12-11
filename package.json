@@ -42,6 +42,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@types/unzipper": "^0.10.11",
+    "jsdom": "^31.2.0",
     "oxlint": "^1.93.0",
     "postcss": "^8.5.32",
     "prettier": "^3.9.10",

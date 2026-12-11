@@ -5,6 +5,7 @@ import { Minimize2 } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { applyBionic, clearBionic } from "@/lib/bionic";
+import { shouldTurnPage } from "@/lib/reader-page-turn";
 import { Button } from "@/components/ui/button";
 import { ReaderToc } from "@/components/reader/reader-toc";
 import {
@@ -211,6 +212,38 @@ export function ReaderViewport({
     const frame = requestAnimationFrame(() => resizeRendition(rendition));
     return () => cancelAnimationFrame(frame);
   }, [bionic, rendition]);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented) return;
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.key === "Escape") return;
+
+      const target = event.target;
+      if (
+        target instanceof Element &&
+        (target.closest("[data-reader-tools-panel]") ||
+          target.closest("[data-radix-popper-content-wrapper]"))
+      ) {
+        return;
+      }
+
+      const direction = shouldTurnPage(event.key, target instanceof Element ? target : null);
+      if (!direction) return;
+
+      const active = renditionRef.current;
+      if (!active) return;
+      try {
+        if (direction === "next") void active.next();
+        else void active.prev();
+      } catch {
+        /* at book boundary the rendition rejects; ignore */
+      }
+    };
+
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [renditionRef]);
 
   return (
     <>
