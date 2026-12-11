@@ -15,6 +15,8 @@ import { useBookmarks } from "@/hooks/use-bookmarks";
 import type { ReaderFontFamily, ReaderTheme } from "@/lib/types";
 import { apiFetch } from "@/lib/api";
 import { copy } from "@/lib/copy";
+import { searchEpub } from "@/lib/epub-search";
+import { normalizeReaderSearchQuery, type ReaderSearchHit } from "@/lib/reader-search";
 import { forgetOpenBook, rememberOpenBook } from "@/lib/resume-reading";
 import { cn } from "@/lib/utils";
 
@@ -220,6 +222,35 @@ function useBookReader(id: string) {
     [saveProgress],
   );
 
+  const searchBook = useCallback(
+    async (query: string): Promise<{ hits: ReaderSearchHit[]; truncated: boolean }> => {
+      const normalizedQuery = normalizeReaderSearchQuery(query);
+      if (!normalizedQuery) return { hits: [], truncated: false };
+      const rendition = renditionRef.current;
+      if (!rendition) return { hits: [], truncated: false };
+      try {
+        const result = await searchEpub(rendition, query);
+        return { hits: result.hits, truncated: result.truncated };
+      } catch {
+        return { hits: [], truncated: false };
+      }
+    },
+    [],
+  );
+
+  const navigateToSearchHit = useCallback(
+    (cfi: string) => {
+      const rendition = renditionRef.current;
+      if (!rendition) return;
+      void rendition
+        .display(cfi)
+        .catch(() => {
+          /* invalid or stale CFI */
+        });
+    },
+    [],
+  );
+
   return {
     loadState,
     loadBook,
@@ -241,6 +272,8 @@ function useBookReader(id: string) {
     changeBionic,
     onLocationChanged,
     saveProgress,
+    searchBook,
+    navigateToSearchHit,
   };
 }
 
@@ -404,6 +437,11 @@ export function BookReaderShell({ id }: { id: string }) {
         renditionRef={reader.renditionRef}
         immersive={immersive}
         onEnterFullscreen={enterFullscreen}
+        searchBook={reader.searchBook}
+        onNavigateSearchHit={(cfi) => {
+          reader.dispatch({ type: "setBookmarksOpen", open: false });
+          reader.navigateToSearchHit(cfi);
+        }}
       />
       <ReaderViewport
         readerData={reader.readerData}
