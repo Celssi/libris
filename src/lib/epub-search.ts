@@ -3,6 +3,7 @@ import type { NavItem, Rendition } from "epubjs";
 import {
   clampReaderSearchExcerpt,
   normalizeReaderSearchQuery,
+  toEpubCfi,
   type ReaderSearchResult,
 } from "@/lib/reader-search";
 
@@ -22,10 +23,6 @@ type RawMatch = {
   excerpt: string;
   chapter: string;
 };
-
-function normalizeCfiBase(cfiBase: string): string {
-  return cfiBase.endsWith("!") ? cfiBase : `${cfiBase}!`;
-}
 
 function stripFragment(href: string): string {
   const path = (href ?? "").split("#")[0] ?? href ?? "";
@@ -116,7 +113,7 @@ function matchesInEntry(
       let index = haystack.indexOf(needle);
       while (index !== -1 && matches.length < SECTION_MATCH_LIMIT) {
         matches.push({
-          cfi: normalizeCfiBase(cfiBase),
+          cfi: toEpubCfi(cfiBase),
           excerpt: clampReaderSearchExcerpt(text, index),
           chapter,
         });

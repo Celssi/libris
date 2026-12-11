@@ -23,6 +23,7 @@ export function ReaderSearchField({
   const searchDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const searchRequestIdRef = useRef(0);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const searchRootRef = useRef<HTMLDivElement>(null);
 
   const closeSearch = useCallback(() => {
     if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current);
@@ -66,6 +67,24 @@ export function ReaderSearchField({
     };
   }, []);
 
+  // Close the results list when the user clicks outside the field.
+  useEffect(() => {
+    if (searchResults === null) return;
+
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target;
+      if (target instanceof Node && searchRootRef.current?.contains(target)) return;
+      if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current);
+      searchDebounceRef.current = null;
+      searchRequestIdRef.current += 1;
+      setSearchResults(null);
+      setSearchTruncated(false);
+    };
+
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [searchResults]);
+
   const navigateToHit = useCallback(
     (cfi: string) => {
       onNavigateSearchHit(cfi);
@@ -75,7 +94,7 @@ export function ReaderSearchField({
   );
 
   return (
-    <div className="relative flex-1 md:max-w-xs md:ml-auto">
+    <div ref={searchRootRef} className="relative flex-1 md:max-w-xs md:ml-auto">
       <Search
         className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-subtle"
         aria-hidden="true"

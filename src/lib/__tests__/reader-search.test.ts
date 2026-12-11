@@ -4,11 +4,14 @@ import {
   clampReaderSearchExcerpt,
   filterReaderSearchResults,
   normalizeReaderSearchQuery,
+  toEpubCfi,
   type ReaderSearchHit,
 } from "../reader-search";
 
-function hit(cfi: string, excerpt: string): ReaderSearchHit {
-  return { cfi, chapter: "Luku 1", excerpt };
+// Shaped like the real spine cfiBase epub.js builds via generateChapterComponent
+// (e.g. "/6/4[chapter1]") so tests use production-type values.
+function hit(cfiBase: string, excerpt: string): ReaderSearchHit {
+  return { cfi: toEpubCfi(cfiBase), chapter: "Luku 1", excerpt };
 }
 
 describe("normalizeReaderSearchQuery", () => {
@@ -62,38 +65,63 @@ describe("clampReaderSearchExcerpt", () => {
 
 describe("filterReaderSearchResults", () => {
   it("returns no hits for a query shorter than 2 characters", () => {
-    const result = filterReaderSearchResults("a", [hit("epubcfi(1)", "xx")]);
+    const result = filterReaderSearchResults("a", [hit("/6/4[chapter1]", "xx")]);
     expect(result.hits).toEqual([]);
     expect(result.truncated).toBe(false);
   });
 
   it("returns no hits for a whitespace-only query", () => {
-    const result = filterReaderSearchResults("  ", [hit("epubcfi(1)", "xx")]);
+    const result = filterReaderSearchResults("  ", [hit("/6/4[chapter1]", "xx")]);
     expect(result.hits).toEqual([]);
   });
 
   it("passes hits through unchanged for a valid query", () => {
     const result = filterReaderSearchResults("koira", [
-      hit("epubcfi(1)", "koira"),
-      hit("epubcfi(2)", "koira"),
+      hit("/6/4[chapter1]", "koira"),
+      hit("/8/2[chapter2]", "koira"),
     ]);
     expect(result.hits).toHaveLength(2);
     expect(result.truncated).toBe(false);
     expect(result.query).toBe("koira");
+    // Hits carry the full epubcfi(...) form rendition.display() accepts.
+    expect(result.hits[0].cfi).toBe("epubcfi(/6/4[chapter1]!)");
   });
 
   it("caps the list at 30 hits and reports truncation", () => {
-    const matches = Array.from({ length: 42 }, (_, index) => hit(`epubcfi(${index})`, "koira"));
+    const matches = Array.from(
+      { length: 42 },
+      (_, index) => hit(`/6/${(index + 1) * 2}[chapter${index}]`, "koira"),
+    );
     const result = filterReaderSearchResults("koira", matches);
     expect(result.hits).toHaveLength(30);
     expect(result.truncated).toBe(true);
-    expect(result.hits[29].cfi).toBe("epubcfi(29)");
+    expect(result.hits[29].cfi).toBe("epubcfi(/6/60[chapter29]!)");
   });
 
   it("does not report truncation at exactly 30 hits", () => {
-    const matches = Array.from({ length: 30 }, (_, index) => hit(`epubcfi(${index})`, "koira"));
+    const matches = Array.from(
+      { length: 30 },
+      (_, index) => hit(`/6/${(index + 1) * 2}[chapter${index}]`, "koira"),
+    );
     const result = filterReaderSearchResults("koira", matches);
     expect(result.hits).toHaveLength(30);
     expect(result.truncated).toBe(false);
+  });
+});
+
+describe("toEpubCfi", () => {
+  it("wraps a bare spine cfiBase in full epubcfi(...) framing", () => {
+    expect(toEpubCfi("/6/4[chapter1]")).toBe("epubcfi(/6/4[chapter1]!)");
+  });
+
+  it("does not double the trailing exclamation mark", () => {
+    expect(toEpubCfi("/6/4[chapter1]!")).toBe("epubcfi(/6/4[chapter1]!)");
+  });
+
+  it("produces a form epub.js recognizes as a CFI string", () => {
+    // Mirrors EpubCFI.isCfiString: starts with "epubcfi(" and ends with ")".
+    const cfi = toEpubCfi("/6/4[chapter1]");
+    expect(cfi.startsWith("epubcfi(")).toBe(true);
+    expect(cfi.endsWith(")")).toBe(true);
   });
 });

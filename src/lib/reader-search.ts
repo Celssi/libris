@@ -58,3 +58,14 @@ export function filterReaderSearchResults(
     truncated: matches.length > hits.length,
   };
 }
+
+/**
+ * Spine `cfiBase` values look like `/6/4[chapter]` — bare path segments that
+ * epub.js rejects as display targets unless wrapped. `rendition.display(cfi)`
+ * goes through `EpubCFI.isCfiString`, which requires the full
+ * `epubcfi(...)` framing.
+ */
+export function toEpubCfi(cfiBase: string): string {
+  const base = cfiBase.endsWith("!") ? cfiBase.slice(0, -1) : cfiBase;
+  return `epubcfi(${base}!)`;
+}
