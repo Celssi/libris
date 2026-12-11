@@ -13,10 +13,7 @@ type ReaderSearchFieldProps = {
   onNavigateSearchHit: (cfi: string) => void;
 };
 
-export function ReaderSearchField({
-  searchBook,
-  onNavigateSearchHit,
-}: ReaderSearchFieldProps) {
+export function ReaderSearchField({ searchBook, onNavigateSearchHit }: ReaderSearchFieldProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<ReaderSearchHit[] | null>(null);
   const [searchTruncated, setSearchTruncated] = useState(false);

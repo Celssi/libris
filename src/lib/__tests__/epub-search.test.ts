@@ -59,7 +59,9 @@ describe("searchEpub", () => {
   it("returns full epubcfi(...) targets that rendition.display accepts", async () => {
     // Spine cfiBase is a bare path like "/6/4[chapter1]", exactly what
     // epub.js' generateChapterComponent produces.
-    const sections = [section("/6/4[chapter1]", ["Koira haukkaa portilla."], "text/chapter1.xhtml")];
+    const sections = [
+      section("/6/4[chapter1]", ["Koira haukkaa portilla."], "text/chapter1.xhtml"),
+    ];
 
     const result = await searchEpub(makeRendition(sections) as unknown as Rendition, "koira");
 

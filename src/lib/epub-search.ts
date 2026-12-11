@@ -88,20 +88,13 @@ function chapterLabel(entry: SpineEntry, chapterByHref: Map<string, string>): st
   return heading ?? stripFragment(href).split("/").pop() ?? "";
 }
 
-function matchesInEntry(
-  entry: SpineEntry,
-  needle: string,
-  chapter: string,
-): RawMatch[] {
+function matchesInEntry(entry: SpineEntry, needle: string, chapter: string): RawMatch[] {
   const doc = entry.document;
   const cfiBase = entry.cfiBase;
   if (!doc || !cfiBase) return [];
 
   const matches: RawMatch[] = [];
-  const walker = doc.createTreeWalker(
-    doc.documentElement,
-    4 /* NodeFilter.SHOW_TEXT */,
-  );
+  const walker = doc.createTreeWalker(doc.documentElement, 4 /* NodeFilter.SHOW_TEXT */);
   let scanned = 0;
   let node = walker.nextNode();
 
@@ -131,10 +124,7 @@ function matchesInEntry(
  * rendition exposes one, and otherwise walks the spine sections' text nodes.
  * At most 30 hits are returned; `truncated` says whether more exist.
  */
-export async function searchEpub(
-  rendition: Rendition,
-  query: string,
-): Promise<ReaderSearchResult> {
+export async function searchEpub(rendition: Rendition, query: string): Promise<ReaderSearchResult> {
   const normalizedQuery = normalizeReaderSearchQuery(query);
   if (!normalizedQuery) {
     return { query: query.trim(), hits: [], truncated: false };

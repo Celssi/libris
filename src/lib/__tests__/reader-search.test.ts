@@ -88,9 +88,8 @@ describe("filterReaderSearchResults", () => {
   });
 
   it("caps the list at 30 hits and reports truncation", () => {
-    const matches = Array.from(
-      { length: 42 },
-      (_, index) => hit(`/6/${(index + 1) * 2}[chapter${index}]`, "koira"),
+    const matches = Array.from({ length: 42 }, (_, index) =>
+      hit(`/6/${(index + 1) * 2}[chapter${index}]`, "koira"),
     );
     const result = filterReaderSearchResults("koira", matches);
     expect(result.hits).toHaveLength(30);
@@ -99,9 +98,8 @@ describe("filterReaderSearchResults", () => {
   });
 
   it("does not report truncation at exactly 30 hits", () => {
-    const matches = Array.from(
-      { length: 30 },
-      (_, index) => hit(`/6/${(index + 1) * 2}[chapter${index}]`, "koira"),
+    const matches = Array.from({ length: 30 }, (_, index) =>
+      hit(`/6/${(index + 1) * 2}[chapter${index}]`, "koira"),
     );
     const result = filterReaderSearchResults("koira", matches);
     expect(result.hits).toHaveLength(30);

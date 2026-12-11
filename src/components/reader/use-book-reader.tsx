@@ -238,18 +238,13 @@ function useBookReader(id: string) {
     [],
   );
 
-  const navigateToSearchHit = useCallback(
-    (cfi: string) => {
-      const rendition = renditionRef.current;
-      if (!rendition) return;
-      void rendition
-        .display(cfi)
-        .catch(() => {
-          /* invalid or stale CFI */
-        });
-    },
-    [],
-  );
+  const navigateToSearchHit = useCallback((cfi: string) => {
+    const rendition = renditionRef.current;
+    if (!rendition) return;
+    void rendition.display(cfi).catch(() => {
+      /* invalid or stale CFI */
+    });
+  }, []);
 
   return {
     loadState,

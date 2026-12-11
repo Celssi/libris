@@ -188,10 +188,7 @@ export function ReaderHeader({
           </div>
         </div>
 
-        <ReaderSearchField
-          searchBook={searchBook}
-          onNavigateSearchHit={onNavigateSearchHit}
-        />
+        <ReaderSearchField searchBook={searchBook} onNavigateSearchHit={onNavigateSearchHit} />
 
         <ReaderTtsControls
           key={book.language ?? "default"}
