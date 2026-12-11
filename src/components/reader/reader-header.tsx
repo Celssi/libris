@@ -4,8 +4,10 @@ import type { Rendition } from "epubjs";
 import Link from "next/link";
 import { ArrowLeft, BookOpen, Maximize2, SlidersHorizontal } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import type { ReaderSearchHit } from "@/lib/reader-search";
 import { Button } from "@/components/ui/button";
 import { ReaderBookmarks } from "@/components/reader-bookmarks";
+import { ReaderSearchField } from "@/components/reader/reader-search-field";
 import { ReaderThemeSwitcher } from "@/components/reader-theme-switcher";
 import { ReaderTypography } from "@/components/reader-typography";
 import { ReaderTtsControls } from "@/components/reader-tts-controls";
@@ -50,6 +52,8 @@ type ReaderHeaderProps = {
   renditionRef: React.RefObject<Rendition | null>;
   immersive: boolean;
   onEnterFullscreen: () => void;
+  searchBook: (query: string) => Promise<{ hits: ReaderSearchHit[]; truncated: boolean }>;
+  onNavigateSearchHit: (cfi: string) => void;
 };
 
 export function ReaderHeader({
@@ -80,6 +84,8 @@ export function ReaderHeader({
   renditionRef,
   immersive,
   onEnterFullscreen,
+  searchBook,
+  onNavigateSearchHit,
 }: ReaderHeaderProps) {
   const displayTitle = stripReadingOrderPrefix(book.title);
   const [toolsOpen, setToolsOpen] = useState(false);
@@ -181,6 +187,11 @@ export function ReaderHeader({
             <SaveIndicator state={saveState} onRetry={onRetrySave} />
           </div>
         </div>
+
+        <ReaderSearchField
+          searchBook={searchBook}
+          onNavigateSearchHit={onNavigateSearchHit}
+        />
 
         <ReaderTtsControls
           key={book.language ?? "default"}

@@ -179,6 +179,11 @@ export const copy = {
     saveFailed: "Tallennus epäonnistui · yritä uudelleen",
     saving: "Tallennetaan…",
     saved: "Tallennettu",
+    searchPlaceholder: "Hae kirjasta",
+    searchLabel: "Hae kirjasta",
+    searchNoResults: "Ei osumia",
+    searchResultsLabel: "Hakutulokset kirjasta",
+    searchMore: "Näytetään 30 ensimmäistä osumaa",
   },
   bookmarks: {
     add: "Lisää kirjanmerkki",
