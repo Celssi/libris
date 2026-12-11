@@ -233,12 +233,13 @@ export function ReaderViewport({
 
       const active = renditionRef.current;
       if (!active) return;
-      try {
-        if (direction === "next") void active.next();
-        else void active.prev();
-      } catch {
+      // Same calls as the swipe handler, so TTS keeps resuming from the
+      // current page. next()/prev() can reject at the book boundary; the
+      // rejection is expected and must not crash the reader.
+      const turn = direction === "next" ? active.next() : active.prev();
+      turn.catch(() => {
         /* at book boundary the rendition rejects; ignore */
-      }
+      });
     };
 
     document.addEventListener("keydown", onKeyDown);
