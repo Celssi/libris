@@ -1,48 +1,6 @@
 import path from "node:path";
-import { XMLParser } from "fast-xml-parser";
 import unzipper from "unzipper";
-
-const xmlParser = new XMLParser({
-  ignoreAttributes: false,
-  attributeNamePrefix: "@_",
-  removeNSPrefix: true,
-  trimValues: true,
-});
-
-function asArray<T>(value: T | T[] | undefined): T[] {
-  if (!value) return [];
-  return Array.isArray(value) ? value : [value];
-}
-
-function asString(value: unknown): string | null {
-  if (typeof value === "string") {
-    const cleaned = value.trim();
-    return cleaned.length > 0 ? cleaned : null;
-  }
-
-  if (typeof value === "object" && value && "#text" in value) {
-    const text = (value as { "#text": string })["#text"];
-    return text?.trim() || null;
-  }
-
-  return null;
-}
-
-function parseContainerPath(containerXml: string) {
-  const parsed = xmlParser.parse(containerXml) as {
-    container?: {
-      rootfiles?: {
-        rootfile?: { "@_full-path"?: string } | Array<{ "@_full-path"?: string }>;
-      };
-    };
-  };
-  const rootfiles = asArray(parsed.container?.rootfiles?.rootfile);
-  const rootFilePath = rootfiles.find((item) => item?.["@_full-path"])?.["@_full-path"];
-  if (!rootFilePath) {
-    throw new Error("EPUB container does not include OPF rootfile path");
-  }
-  return rootFilePath;
-}
+import { asArray, asString, parseContainerPath, xmlParser } from "@/lib/catalog/epubXml";
 
 function inferImageContentType(filePath: string) {
   const ext = path.extname(filePath).toLowerCase();
