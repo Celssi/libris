@@ -1,6 +1,7 @@
 import type { Contents, Rendition } from "epubjs";
 import { EpubCFI } from "epubjs";
 
+import { renditionContents } from "@/lib/rendition-contents";
 import { normalizeReaderText, takeSpeakableChunk } from "@/lib/tts/chunk-text";
 
 export type ExtractResult = {
@@ -64,7 +65,7 @@ function findContentsForCfi(rendition: Rendition, cfi: string): Contents | null 
   } catch {
     return null;
   }
-  const list = rendition.getContents() as unknown as Contents[];
+  const list = renditionContents(rendition);
   const match = list.find((c) => c.sectionIndex === spinePos);
   return match ?? list[0] ?? null;
 }
