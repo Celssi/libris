@@ -18,6 +18,11 @@ import {
   tocTheme,
 } from "@/components/reader/reader-styles";
 import { copy } from "@/lib/copy";
+import {
+  isReaderChromeTarget,
+  isSpaceActivationTarget,
+  shouldTurnPage,
+} from "@/lib/reader-page-turn";
 import type { ReaderFontFamily, ReaderTheme } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useSyncExternalStore } from "react";
@@ -211,6 +216,35 @@ export function ReaderViewport({
     const frame = requestAnimationFrame(() => resizeRendition(rendition));
     return () => cancelAnimationFrame(frame);
   }, [bionic, rendition]);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.defaultPrevented) return;
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+
+      const target = event.target;
+      if (isReaderChromeTarget(target)) return;
+
+      const direction = shouldTurnPage(event.key, target);
+      if (!direction) return;
+
+      if (event.key === " " && isSpaceActivationTarget(target)) return;
+
+      const current = renditionRef.current;
+      if (!current) return;
+
+      event.preventDefault();
+      try {
+        if (direction === "next") void current.next();
+        else void current.prev();
+      } catch {
+        /* at book boundary */
+      }
+    };
+
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [renditionRef]);
 
   return (
     <>
