@@ -2,11 +2,11 @@
 
 EPUB-kirjasto ja -lukija. Ajaa Cloud Runissa (`celssi`, `europe-north1`). Kirjat ovat Cloud Storagessa, katalogi ja lukutila Firestoressa, kirjautuminen Firebase Authissa.
 
-Sisään pääsee vain osoitteella `lauri.mukkala.fi@gmail.com`.
+Sisäänpääsy on rajattu `NEXT_PUBLIC_ALLOWED_EMAILS`-listaan (pilkuilla erotetut osoitteet).
 
 ## Ominaisuudet
 
-- Google-kirjautuminen yhdelle tilille
+- Google-kirjautuminen sallituille tilille
 - Katalogi, haku, suodattimet ja lukijan asetukset
 - Lukukohta, kirjanmerkit ja kannet
 - Skannaus Cloud Storage -bucketista

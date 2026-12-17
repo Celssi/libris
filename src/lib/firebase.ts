@@ -1,6 +1,5 @@
 import { initializeApp, getApps } from "firebase/app";
 import { getAuth, GoogleAuthProvider } from "firebase/auth";
-import { ALLOWED_EMAIL } from "@/lib/constants";
 
 const requiredEnvVars = [
   "NEXT_PUBLIC_FIREBASE_API_KEY",
@@ -38,10 +37,8 @@ const app = getApps().length > 0 ? getApps()[0] : initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 
-const allowedEmailsEnv = process.env.NEXT_PUBLIC_ALLOWED_EMAILS;
-export const ALLOWED_EMAILS: string[] = allowedEmailsEnv
-  ? allowedEmailsEnv.split(",").flatMap((email) => {
-      const trimmed = email.trim();
-      return trimmed ? [trimmed] : [];
-    })
-  : [ALLOWED_EMAIL];
+const allowedEmailsEnv = process.env.NEXT_PUBLIC_ALLOWED_EMAILS ?? "";
+export const ALLOWED_EMAILS: string[] = allowedEmailsEnv.split(",").flatMap((email) => {
+  const trimmed = email.trim();
+  return trimmed ? [trimmed] : [];
+});
