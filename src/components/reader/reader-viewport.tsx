@@ -23,6 +23,7 @@ import {
   isSpaceActivationTarget,
   shouldTurnPage,
 } from "@/lib/reader-page-turn";
+import { renditionContents } from "@/lib/rendition-contents";
 import type { ReaderFontFamily, ReaderTheme } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useSyncExternalStore } from "react";
@@ -208,7 +209,7 @@ export function ReaderViewport({
 
   useEffect(() => {
     if (!rendition) return;
-    const pages = rendition.getContents() as unknown as Contents[];
+    const pages = renditionContents(rendition);
     const changed = pages.some((page) =>
       bionic ? applyBionic(page.document) : clearBionic(page.document),
     );
