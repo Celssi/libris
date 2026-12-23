@@ -1,6 +1,6 @@
 "use client";
 
-import { BookMarked, Library, LogOut } from "lucide-react";
+import { BookMarked, Library, LogOut, Settings } from "lucide-react";
 import Image from "next/image";
 import { copy } from "@/lib/copy";
 import { cn } from "@/lib/utils";
@@ -22,6 +22,7 @@ const navItems: Array<{
 }> = [
   { id: "catalog", label: copy.nav.catalog, icon: Library },
   { id: "continue", label: copy.nav.continue, icon: BookMarked },
+  { id: "settings", label: copy.nav.settings, icon: Settings },
 ];
 
 export function CatalogSidebar({

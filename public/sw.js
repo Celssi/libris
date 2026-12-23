@@ -1,6 +1,7 @@
 /**
- * Offline page and hashed static assets only.
- * Never cache /api/*: EPUB content, covers, progress and auth stay on the network.
+ * Offline page, hashed static assets, and the last opened reader shell.
+ * EPUB bytes are not stored here: the reader keeps the current book in IndexedDB
+ * after an authenticated load. Other /api/* traffic stays on the network.
  * CACHE_NAME is replaced per response with the Cloud Run revision.
  */
 const CACHE_NAME = "libris";
@@ -56,6 +57,10 @@ function isStaticAsset(url) {
   );
 }
 
+function isReaderDocument(url) {
+  return url.pathname === "/" || url.pathname.startsWith("/book/");
+}
+
 async function cacheFirst(request) {
   const cached = await caches.match(request);
   if (cached) return cached;
@@ -67,6 +72,21 @@ async function cacheFirst(request) {
   return response;
 }
 
+async function networkFirstDocument(request) {
+  try {
+    const response = await fetch(request, { cache: "no-store" });
+    if (response.ok && response.type === "basic") {
+      const cache = await caches.open(CACHE_NAME);
+      cache.put(request, response.clone());
+    }
+    return response;
+  } catch {
+    const cached = await caches.match(request);
+    if (cached) return cached;
+    return caches.match(OFFLINE_URL).then((offline) => offline || Response.error());
+  }
+}
+
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   if (request.method !== "GET") return;
@@ -74,7 +94,8 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // EPUB files, covers, bookmarks, progress, auth and other APIs stay on the network.
+  // Covers, bookmarks, progress, auth and catalog APIs stay on the network.
+  // The opened EPUB is cached in IndexedDB by the reader after a successful load.
   if (url.pathname.startsWith("/api/")) return;
   if (request.headers.has("range")) return;
   if (/\.epub(\?|$)/i.test(url.pathname)) return;
@@ -85,6 +106,10 @@ self.addEventListener("fetch", (event) => {
   }
 
   if (request.mode === "navigate" || request.destination === "document") {
+    if (isReaderDocument(url)) {
+      event.respondWith(networkFirstDocument(request));
+      return;
+    }
     event.respondWith(
       fetch(request, { cache: "no-store" }).catch(() =>
         caches.match(OFFLINE_URL).then((cached) => cached || Response.error()),

@@ -115,7 +115,6 @@ export function ReaderSearchField({ searchBook, onNavigateSearchHit }: ReaderSea
       {searchResults !== null ? (
         <div
           className="absolute right-0 top-full z-30 mt-1.5 w-full min-w-64 overflow-hidden rounded-xl border border-rule bg-paper-raised shadow-raised"
-          role="listbox"
           aria-label={copy.reader.searchResultsLabel}
         >
           {searchResults.length === 0 ? (

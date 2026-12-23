@@ -17,6 +17,7 @@ import { apiFetch } from "@/lib/api";
 import { copy } from "@/lib/copy";
 import { searchEpub } from "@/lib/epub-search";
 import { normalizeReaderSearchQuery, type ReaderSearchHit } from "@/lib/reader-search";
+import { readOfflineBook, saveOfflineBook, updateOfflineCfi } from "@/lib/offline-book-cache";
 import { forgetOpenBook, rememberOpenBook } from "@/lib/resume-reading";
 import { cn } from "@/lib/utils";
 
@@ -24,6 +25,7 @@ function useBookReader(id: string) {
   const [loadState, setLoadState] = useState<LoadState>({ kind: "loading" });
   const [location, setLocation] = useState<string | null>(null);
   const [readerData, setReaderData] = useState<ArrayBuffer | null>(null);
+  const [offlineCached, setOfflineCached] = useState(false);
   const [saveState, setSaveState] = useState<SaveState>({ kind: "idle" });
   const [ui, dispatch] = useReducer(readerUiReducer, initialReaderUiState);
 
@@ -39,6 +41,7 @@ function useBookReader(id: string) {
   const loadBook = useCallback(async () => {
     setLoadState({ kind: "loading" });
     setReaderData(null);
+    setOfflineCached(false);
     try {
       const [bookResponse, progressResponse, contentResponse, settingsResponse] = await Promise.all(
         [
@@ -101,7 +104,22 @@ function useBookReader(id: string) {
       pendingRestoreCfiRef.current = savedCfi;
       setLocation(savedCfi);
       setLoadState({ kind: "ready", book: bookData.book });
+      void saveOfflineBook({
+        id,
+        book: bookData.book,
+        content,
+        cfi: savedCfi,
+      });
     } catch (error) {
+      const cached = await readOfflineBook(id);
+      if (cached) {
+        pendingRestoreCfiRef.current = cached.cfi;
+        setLocation(cached.cfi);
+        setReaderData(cached.content);
+        setOfflineCached(true);
+        setLoadState({ kind: "ready", book: cached.book });
+        return;
+      }
       const message = error instanceof Error ? error.message : "Unknown error";
       setLoadState({ kind: "error", message });
     }
@@ -217,9 +235,10 @@ function useBookReader(id: string) {
     (cfi: string, percentage: number | null) => {
       setLocation(cfi);
       dispatch({ type: "setReadProgress", progress: percentage });
+      void updateOfflineCfi(id, cfi);
       void saveProgress(cfi, percentage);
     },
-    [saveProgress],
+    [id, saveProgress],
   );
 
   const searchBook = useCallback(
@@ -250,6 +269,7 @@ function useBookReader(id: string) {
     loadState,
     loadBook,
     readerData,
+    offlineCached,
     location,
     saveState,
     ui,
@@ -399,6 +419,11 @@ export function BookReaderShell({ id }: { id: string }) {
           : undefined
       }
     >
+      {reader.offlineCached ? (
+        <p className="bg-paper-sunk px-4 py-2 text-center text-xs text-ink-muted">
+          {copy.reader.offlineCached}
+        </p>
+      ) : null}
       <ReaderHeader
         book={book}
         readerTheme={reader.ui.readerTheme}

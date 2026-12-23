@@ -7,6 +7,7 @@ import { PwaRegister } from "@/components/pwa-register";
 import { SplashScreenLinks } from "@/components/splash-screen-links";
 import { AuthProvider } from "@/context/AuthContext";
 import { copy } from "@/lib/copy";
+import { SHELL_THEME_SCRIPT } from "@/lib/shell-theme";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -47,7 +48,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: "#f4efe7",
-  colorScheme: "light",
+  colorScheme: "light dark",
   viewportFit: "cover",
 };
 
@@ -57,8 +58,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="fi" className={`${geistSans.variable} ${geistMono.variable} ${fraunces.variable}`}>
+    <html
+      lang="fi"
+      data-theme="light"
+      suppressHydrationWarning
+      className={`${geistSans.variable} ${geistMono.variable} ${fraunces.variable}`}
+    >
       <head>
+        <script id="libris-shell-theme" dangerouslySetInnerHTML={{ __html: SHELL_THEME_SCRIPT }} />
         <SplashScreenLinks />
       </head>
       <body>

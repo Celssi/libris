@@ -29,7 +29,7 @@ export function LoginPage() {
         className="pointer-events-none absolute inset-0 opacity-80"
         style={{
           background:
-            "radial-gradient(circle at 20% 15%, #f8e4d3 0%, transparent 42%), radial-gradient(circle at 85% 80%, #ebe3d6 0%, transparent 40%)",
+            "radial-gradient(circle at 20% 15%, var(--color-accent-soft) 0%, transparent 42%), radial-gradient(circle at 85% 80%, var(--color-paper-sunk) 0%, transparent 40%)",
         }}
       />
       <div className="relative w-full max-w-md space-y-10 rounded-3xl border border-rule bg-paper-raised/90 p-10 shadow-raised backdrop-blur">

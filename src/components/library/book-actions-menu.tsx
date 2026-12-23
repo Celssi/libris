@@ -213,14 +213,16 @@ export function BookActionsMenu({
 
   useLayoutEffect(() => {
     if (!open) {
-      setPosition(null);
       return;
     }
-    reposition();
-    // Second pass once the menu has rendered and its height is known.
+    // Position after paint so the menu height is known, and so this layout
+    // effect does not call setState synchronously.
     const frame = requestAnimationFrame(() => {
       reposition();
-      menuRef.current?.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus();
+      requestAnimationFrame(() => {
+        reposition();
+        menuRef.current?.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus();
+      });
     });
     return () => cancelAnimationFrame(frame);
   }, [open]);

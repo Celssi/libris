@@ -45,6 +45,34 @@ html {
   background: var(--color-paper);
 }
 
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --color-paper: #1a1612;
+  --color-paper-sunk: #14110e;
+  --color-paper-raised: #241e19;
+  --color-ink: #f4efe7;
+  --color-ink-soft: #e4d8c8;
+  --color-ink-muted: #c4b5a4;
+  --color-ink-subtle: #b3a394;
+  --color-ink-faint: #5c5146;
+  --color-rule: #3a322b;
+  --color-rule-strong: #4a4036;
+  --color-accent: #e07840;
+  --color-accent-hover: #f08a52;
+  --color-accent-soft: #3a2418;
+  --color-accent-soft-hover: #4a2e1e;
+  --color-accent-ink: #f3c2a3;
+  --color-success-soft: #243024;
+  --color-success-ink: #c5ddb8;
+  --color-danger-soft: #3a2422;
+  --color-danger-ink: #f0b4ad;
+  --color-info-soft: #232a36;
+  --color-info-ink: #c5d0e4;
+  --shadow-paper: 0 1px 0 rgba(0, 0, 0, 0.24), 0 1px 2px rgba(0, 0, 0, 0.28);
+  --shadow-raised: 0 1px 0 rgba(0, 0, 0, 0.24), 0 10px 28px -14px rgba(0, 0, 0, 0.55);
+  --shadow-float: 0 1px 0 rgba(0, 0, 0, 0.28), 0 28px 56px -22px rgba(0, 0, 0, 0.62);
+}
+
 html,
 body {
   max-width: 100vw;

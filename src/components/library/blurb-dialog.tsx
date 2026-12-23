@@ -150,6 +150,7 @@ export function BlurbDialog(props: BlurbDialogProps) {
   return (
     <ModalDialog open aria-label={aboutBookAria(displayTitle)} onClose={onClose}>
       <div
+        role="presentation"
         className="relative w-full max-w-3xl overflow-hidden rounded-3xl border border-rule bg-paper-raised shadow-raised"
         onMouseDown={(event) => event.stopPropagation()}
       >

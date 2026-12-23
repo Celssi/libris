@@ -35,7 +35,7 @@ export type ScanResult = {
 export type SortMode = "recent" | "title" | "author" | "series";
 export type ViewMode = "grid" | "list";
 export type ReadStatusFilter = "all" | "read" | "unread";
-export type NavSection = "catalog" | "continue";
+export type NavSection = "catalog" | "continue" | "settings";
 
 export type FeedbackState =
   | { kind: "idle" }
