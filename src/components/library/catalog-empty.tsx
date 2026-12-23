@@ -1,17 +1,26 @@
 "use client";
 
-import { BookOpen, BookPlus, FolderSearch, RefreshCw } from "lucide-react";
+import { BookOpen, BookPlus, FolderSearch, RefreshCw, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { copy } from "@/lib/copy";
 
 type CatalogEmptyProps = {
   reason: "no-books" | "no-matches" | "no-progress";
   onScan: () => void;
+  onUpload?: (file: File) => void;
   onClearFilters?: () => void;
   scanning?: boolean;
+  uploading?: boolean;
 };
 
-export function CatalogEmpty({ reason, onScan, onClearFilters, scanning }: CatalogEmptyProps) {
+export function CatalogEmpty({
+  reason,
+  onScan,
+  onUpload,
+  onClearFilters,
+  scanning,
+  uploading,
+}: CatalogEmptyProps) {
   if (reason === "no-matches") {
     return (
       <EmptyFrame
@@ -46,7 +55,31 @@ export function CatalogEmpty({ reason, onScan, onClearFilters, scanning }: Catal
       lead={copy.empty.emptyLead}
     >
       <div className="flex flex-wrap items-center justify-center gap-3">
-        <Button onClick={onScan} disabled={scanning}>
+        {onUpload ? (
+          <label
+            className={
+              scanning || uploading
+                ? "pointer-events-none inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-accent px-4 text-sm font-medium text-white opacity-50"
+                : "inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-lg bg-accent px-4 text-sm font-medium text-white shadow-paper hover:bg-accent-hover"
+            }
+          >
+            <Upload className="h-4 w-4" aria-hidden="true" />
+            {uploading ? copy.library.uploading : copy.empty.uploadNow}
+            <input
+              type="file"
+              accept=".epub,application/epub+zip"
+              className="sr-only"
+              disabled={scanning || uploading}
+              aria-label={copy.library.uploadAria}
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                event.target.value = "";
+                if (file) onUpload(file);
+              }}
+            />
+          </label>
+        ) : null}
+        <Button onClick={onScan} disabled={scanning || uploading} variant="outline">
           <RefreshCw className={scanning ? "h-4 w-4 animate-spin" : "h-4 w-4"} aria-hidden="true" />
           {scanning ? copy.library.scanning : copy.empty.scanNow}
         </Button>

@@ -37,7 +37,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   const isAllowedUser = useCallback((email: string | null): boolean => {
-    return email ? ALLOWED_EMAILS.includes(email) : false;
+    return email ? ALLOWED_EMAILS.includes(email.trim().toLowerCase()) : false;
   }, []);
 
   useEffect(() => {

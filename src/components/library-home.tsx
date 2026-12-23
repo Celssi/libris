@@ -9,6 +9,7 @@ import { CatalogFilters } from "@/components/library/catalog-filters";
 import { CatalogGrid } from "@/components/library/catalog-grid";
 import { CatalogHeader } from "@/components/library/catalog-header";
 import { CatalogSidebar } from "@/components/library/catalog-sidebar";
+import { CatalogSettings } from "@/components/library/catalog-settings";
 import { CatalogSkeleton } from "@/components/library/catalog-skeleton";
 import { ContinueHero } from "@/components/library/continue-hero";
 import { InfiniteScrollSentinel } from "@/components/library/infinite-scroll-sentinel";
@@ -51,21 +52,38 @@ function emptyCatalogReason(
   return "no-books";
 }
 
-function CatalogIntro({ isContinue }: { isContinue: boolean }) {
+function CatalogIntro({ section }: { section: NavSection }) {
+  const kicker =
+    section === "continue"
+      ? copy.library.continueKicker
+      : section === "settings"
+        ? copy.library.settingsKicker
+        : copy.library.catalogKicker;
+  const title =
+    section === "continue"
+      ? copy.library.continueTitle
+      : section === "settings"
+        ? copy.library.settingsTitle
+        : copy.library.catalogTitle;
+  const lead =
+    section === "continue"
+      ? copy.library.continueLead
+      : section === "settings"
+        ? copy.library.settingsLead
+        : copy.library.catalogLead;
+
   return (
     <div className="space-y-3">
       <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-subtle">
-        {isContinue ? copy.library.continueKicker : copy.library.catalogKicker}
+        {kicker}
       </p>
       <h1
         id="catalog-heading"
         className="font-display text-3xl font-semibold tracking-tight text-ink sm:text-4xl"
       >
-        {isContinue ? copy.library.continueTitle : copy.library.catalogTitle}
+        {title}
       </h1>
-      <p className="max-w-xl text-sm leading-relaxed text-ink-muted">
-        {isContinue ? copy.library.continueLead : copy.library.catalogLead}
-      </p>
+      <p className="max-w-xl text-sm leading-relaxed text-ink-muted">{lead}</p>
     </div>
   );
 }
@@ -174,10 +192,10 @@ function CatalogBookArea({
   // empty state ("Hylly on tyhjä") - it would flash during loading.
   if (empty && catalog.resultsPending) {
     return (
-      <div role="status">
+      <output className="block">
         <span className="sr-only">{copy.library.loadingBooks}</span>
         <CatalogSkeleton count={catalog.viewMode === "grid" ? 8 : 12} view={catalog.viewMode} />
-      </div>
+      </output>
     );
   }
 
@@ -186,8 +204,10 @@ function CatalogBookArea({
       <CatalogEmpty
         reason={emptyCatalogReason(catalog.filtersActive, catalog.activeSection === "continue")}
         onScan={() => void catalog.triggerScan()}
+        onUpload={(file) => void catalog.triggerUpload(file)}
         onClearFilters={catalog.filtersActive ? catalog.clearFilters : undefined}
         scanning={catalog.scanning}
+        uploading={catalog.uploading}
       />
     );
   }
@@ -226,6 +246,7 @@ export function LibraryHome() {
 
   const showContinueHero =
     catalog.lastReadBook !== null && catalog.activeSection === "catalog" && !catalog.filtersActive;
+  const isSettings = catalog.activeSection === "settings";
 
   return (
     <main className="flex min-h-dvh bg-paper text-ink">
@@ -242,7 +263,10 @@ export function LibraryHome() {
           search={catalog.search}
           onSearchChange={catalog.setSearch}
           onScan={catalog.triggerScan}
+          onUpload={(file) => void catalog.triggerUpload(file)}
           scanning={catalog.scanning}
+          uploading={catalog.uploading}
+          showCatalogTools={!isSettings}
         />
 
         <div className="mx-auto w-full flex-1 space-y-12 px-5 py-10 md:space-y-16 md:px-10 md:py-14">
@@ -253,30 +277,41 @@ export function LibraryHome() {
           ) : null}
 
           <section aria-labelledby="catalog-heading" className="space-y-6 md:space-y-8">
-            <CatalogIntro isContinue={catalog.activeSection === "continue"} />
+            <CatalogIntro section={catalog.activeSection} />
             <CatalogAlerts catalog={catalog} />
 
-            <CatalogFilters
-              author={catalog.author}
-              authors={catalog.authors}
-              onAuthorChange={catalog.setAuthor}
-              readStatus={catalog.readStatus}
-              onReadStatusChange={catalog.setReadStatus}
-              sort={catalog.sort}
-              onSortChange={catalog.setSort}
-              viewMode={catalog.viewMode}
-              onViewModeChange={catalog.setViewMode}
-              totalCount={catalog.totalBooks}
-              visibleCount={catalog.matchedTotal}
-            />
-
-            <div className="pt-4 md:pt-6">
-              <CatalogBookArea
-                catalog={catalog}
-                onShowInfo={blurb.open}
-                infoLoadingId={blurb.loadingBookId}
+            {isSettings ? (
+              <CatalogSettings
+                onScan={() => void catalog.triggerScan()}
+                onUpload={(file) => void catalog.triggerUpload(file)}
+                scanning={catalog.scanning}
+                uploading={catalog.uploading}
               />
-            </div>
+            ) : (
+              <>
+                <CatalogFilters
+                  author={catalog.author}
+                  authors={catalog.authors}
+                  onAuthorChange={catalog.setAuthor}
+                  readStatus={catalog.readStatus}
+                  onReadStatusChange={catalog.setReadStatus}
+                  sort={catalog.sort}
+                  onSortChange={catalog.setSort}
+                  viewMode={catalog.viewMode}
+                  onViewModeChange={catalog.setViewMode}
+                  totalCount={catalog.totalBooks}
+                  visibleCount={catalog.matchedTotal}
+                />
+
+                <div className="pt-4 md:pt-6">
+                  <CatalogBookArea
+                    catalog={catalog}
+                    onShowInfo={blurb.open}
+                    infoLoadingId={blurb.loadingBookId}
+                  />
+                </div>
+              </>
+            )}
           </section>
         </div>
       </div>

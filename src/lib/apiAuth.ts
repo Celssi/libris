@@ -13,8 +13,9 @@ export async function requireAllowedUser(request: Request) {
 
   try {
     const decoded = await verifyIdToken(token);
-    const email = decoded.email ?? "";
-    if (!email || !ALLOWED_EMAILS.includes(email)) {
+    const email = (decoded.email ?? "").trim().toLowerCase();
+    const allowed = ALLOWED_EMAILS.map((item) => item.trim().toLowerCase());
+    if (!email || decoded.email_verified === false || !allowed.includes(email)) {
       return {
         error: Response.json({ error: copy.api.notAuthorized }, { status: 403 }),
       };

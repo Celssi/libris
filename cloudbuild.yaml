@@ -1,7 +1,18 @@
 # Cloud Build for Cloud Run — reuses Kirjasto Firebase secrets in project celssi
 steps:
+  - name: node:24
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        set -euo pipefail
+        npm ci --no-audit --no-fund
+        npm run format:check && npm run lint && npm run typecheck && npm test
+    id: Check
+    waitFor: ["-"]
   - name: gcr.io/cloud-builders/docker
     entrypoint: bash
+    waitFor: ["-"]
     args:
       - -c
       - |
@@ -31,6 +42,7 @@ steps:
       - >-
         $_AR_HOSTNAME/$_AR_PROJECT_ID/$_AR_REPOSITORY/$_REPO_NAME/$_SERVICE_NAME:$COMMIT_SHA
     id: Push
+    waitFor: ["Build", "Check"]
   - name: "gcr.io/google.com/cloudsdktool/cloud-sdk:slim"
     args:
       - run

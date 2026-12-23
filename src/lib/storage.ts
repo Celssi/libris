@@ -64,6 +64,15 @@ export function openBookWebStream(objectName: string) {
   return Readable.toWeb(nodeStream) as ReadableStream<Uint8Array>;
 }
 
+export async function saveBookObject(objectName: string, buffer: Buffer) {
+  const file = getBooksBucket().file(objectName);
+  await file.save(buffer, {
+    contentType: "application/epub+zip",
+    resumable: false,
+    metadata: { cacheControl: "private, max-age=0" },
+  });
+}
+
 export async function saveCoverObject(bookId: string, buffer: Buffer, contentType: string) {
   const file = getBooksBucket().file(`${COVER_OBJECT_PREFIX}${bookId}`);
   await file.save(buffer, {

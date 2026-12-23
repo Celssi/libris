@@ -39,6 +39,6 @@ export const googleProvider = new GoogleAuthProvider();
 
 const allowedEmailsEnv = process.env.NEXT_PUBLIC_ALLOWED_EMAILS ?? "";
 export const ALLOWED_EMAILS: string[] = allowedEmailsEnv.split(",").flatMap((email) => {
-  const trimmed = email.trim();
+  const trimmed = email.trim().toLowerCase();
   return trimmed ? [trimmed] : [];
 });

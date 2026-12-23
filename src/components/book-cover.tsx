@@ -60,14 +60,20 @@ export function BookCover({
   const [visible, setVisible] = useState(eager);
   const [imageFailed, setImageFailed] = useState(false);
   const [coverUrl, setCoverUrl] = useState<string | null>(null);
+  const coverRequest = `${bookId ?? ""}:${cacheKey ?? ""}:${visible}`;
+  const [seenCoverRequest, setSeenCoverRequest] = useState(coverRequest);
+  if (coverRequest !== seenCoverRequest) {
+    setSeenCoverRequest(coverRequest);
+    setImageFailed(false);
+  }
   const key = seed ?? `${title}::${author}`;
   const palette = palettes[hashSeed(key) % palettes.length];
 
   useEffect(() => {
     if (eager || visible) return;
     if (typeof IntersectionObserver === "undefined") {
-      setVisible(true);
-      return;
+      const timer = window.setTimeout(() => setVisible(true), 0);
+      return () => window.clearTimeout(timer);
     }
     const node = rootRef.current;
     if (!node) return;
@@ -87,7 +93,6 @@ export function BookCover({
 
   useEffect(() => {
     if (!bookId || !visible) {
-      if (!bookId) setCoverUrl(null);
       return;
     }
 
@@ -98,7 +103,6 @@ export function BookCover({
         ? `/api/library/book/${bookId}/cover`
         : `/api/library/book/${bookId}/cover?v=${encodeURIComponent(String(cacheKey))}`;
 
-    setImageFailed(false);
     void apiFetch(path)
       .then(async (response) => {
         if (!response.ok) throw new Error("Cover missing");
@@ -143,7 +147,7 @@ export function BookCover({
       }}
       aria-hidden="true"
     >
-      {coverUrl && !imageFailed ? (
+      {bookId && coverUrl && !imageFailed ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
           key={coverUrl}

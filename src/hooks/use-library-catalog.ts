@@ -18,6 +18,7 @@ import {
   type CatalogListResult,
 } from "@/lib/catalog/list";
 import { copy, scanSummary } from "@/lib/copy";
+import { inspectEpubUpload, MAX_EPUB_BYTES } from "@/lib/upload";
 
 type LoadReason = "initial" | "filter" | "more" | "retry" | "scan";
 
@@ -52,6 +53,7 @@ export function useLibraryCatalog() {
   const [hasMore, setHasMore] = useState(false);
   const [page, setPage] = useState(1);
   const [scanning, setScanning] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [hasLoaded, setHasLoaded] = useState(false);
   const [catalogError, setCatalogError] = useState<string | null>(null);
   // Filter key the current `books` were loaded for (null before the first load).
@@ -286,6 +288,76 @@ export function useLibraryCatalog() {
     }
   }, [loadPage, runScan]);
 
+  const triggerUpload = useCallback(
+    async (file: File) => {
+      const issue = inspectEpubUpload(file);
+      if (issue === "not-epub") {
+        setScanFeedback({
+          kind: "error",
+          title: copy.scan.uploadFailedTitle,
+          message: copy.api.uploadNotEpub,
+        });
+        return;
+      }
+      if (issue === "too-large" || file.size > MAX_EPUB_BYTES) {
+        setScanFeedback({
+          kind: "error",
+          title: copy.scan.uploadFailedTitle,
+          message: copy.api.uploadTooLarge,
+        });
+        return;
+      }
+      if (issue === "empty" || issue === "missing") {
+        setScanFeedback({
+          kind: "error",
+          title: copy.scan.uploadFailedTitle,
+          message: issue === "empty" ? copy.api.uploadEmpty : copy.api.uploadMissing,
+        });
+        return;
+      }
+
+      setUploading(true);
+      setScanFeedback({
+        kind: "progress",
+        title: copy.scan.uploadProgressTitle,
+        message: copy.scan.uploadProgressMessage,
+      });
+      try {
+        const body = new FormData();
+        body.set("file", file);
+        const response = await apiFetch("/api/library/upload", { method: "POST", body });
+        if (!response.ok) {
+          let message: string = copy.api.uploadFailed;
+          try {
+            const data = (await response.json()) as { error?: string };
+            if (data.error) message = data.error;
+          } catch {
+            const text = await response.text().catch(() => "");
+            if (text) message = text;
+          }
+          throw new Error(message);
+        }
+        const data = (await response.json()) as ScanResult & { filename?: string };
+        setScanFeedback({
+          kind: data.failed > 0 ? "info" : "success",
+          title: data.failed > 0 ? copy.scan.partialTitle : copy.scan.uploadSuccessTitle,
+          message: scanSummary(data),
+        });
+        await loadPage({ page: 1, append: false, reason: "scan" });
+      } catch (error) {
+        const message = error instanceof Error ? error.message : copy.api.uploadFailed;
+        setScanFeedback({
+          kind: "error",
+          title: copy.scan.uploadFailedTitle,
+          message,
+        });
+      } finally {
+        setUploading(false);
+      }
+    },
+    [loadPage],
+  );
+
   const clearProgress = useCallback(async (bookId: string) => {
     setClearingProgressId(bookId);
     try {
@@ -403,6 +475,7 @@ export function useLibraryCatalog() {
     loadingMore,
     hasMore: activeSection === "catalog" && hasMore,
     scanning,
+    uploading,
     catalogError,
     scanFeedback,
     setScanFeedback,
@@ -413,6 +486,7 @@ export function useLibraryCatalog() {
     filtersActive,
     clearFilters,
     triggerScan,
+    triggerUpload,
     retryCatalog,
     loadMore,
     clearProgress,

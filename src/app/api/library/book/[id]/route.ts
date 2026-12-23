@@ -1,4 +1,5 @@
 import { requireAllowedUser } from "@/lib/apiAuth";
+import { toPublicCatalogBook } from "@/lib/catalog/list";
 import { copy } from "@/lib/copy";
 import { getBookById } from "@/lib/db";
 
@@ -11,5 +12,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
   if (!book) {
     return Response.json({ error: copy.api.bookNotFound }, { status: 404 });
   }
-  return Response.json({ book });
+  return Response.json({
+    book: toPublicCatalogBook({ ...book, progress: null }),
+  });
 }
