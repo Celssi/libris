@@ -1,7 +1,7 @@
-import type { KokoroTTS } from "kokoro-js";
+import type { KokoroTTS } from 'kokoro-js';
 
-import { pickKokoroDevice } from "@/lib/tts/capabilities";
-const MODEL_ID = "onnx-community/Kokoro-82M-v1.0-ONNX";
+import { pickKokoroDevice } from '@/lib/tts/capabilities';
+const MODEL_ID = 'onnx-community/Kokoro-82M-v1.0-ONNX';
 
 let loadPromise: Promise<KokoroTTS> | null = null;
 
@@ -15,20 +15,20 @@ export function loadKokoroModel(onProgress?: (p: KokoroLoadProgress) => void): P
 
   loadPromise = (async () => {
     // ONNX Runtime defaults to "warning" and logs benign EP hints (e.g. shape ops on CPU).
-    if (typeof window !== "undefined") {
-      const { env } = await import("@huggingface/transformers");
-      env.backends.onnx.logLevel = "error";
+    if (typeof window !== 'undefined') {
+      const { env } = await import('@huggingface/transformers');
+      env.backends.onnx.logLevel = 'error';
     }
 
-    const [{ KokoroTTS }, device] = await Promise.all([import("kokoro-js"), pickKokoroDevice()]);
-    const dtype = device === "webgpu" ? "fp32" : "q8";
+    const [{ KokoroTTS }, device] = await Promise.all([import('kokoro-js'), pickKokoroDevice()]);
+    const dtype = device === 'webgpu' ? 'fp32' : 'q8';
 
     return KokoroTTS.from_pretrained(MODEL_ID, {
       dtype,
       device,
       progress_callback: (info: { status?: string; file?: string; progress?: number }) => {
         onProgress?.({
-          status: info.status ?? "",
+          status: info.status ?? '',
           file: info.file,
           progress: info.progress,
         });
@@ -43,7 +43,7 @@ export async function synthesizeToBlob(
   text: string,
   opts: { voice: string; speed: number },
 ): Promise<Blob> {
-  type GenOpts = NonNullable<Parameters<KokoroTTS["generate"]>[1]>;
+  type GenOpts = NonNullable<Parameters<KokoroTTS['generate']>[1]>;
   const raw = await tts.generate(text, {
     voice: opts.voice,
     speed: opts.speed,
@@ -76,7 +76,7 @@ export async function playAudioBlob(blob: Blob, signal: AbortSignal): Promise<vo
 
   const cleanup = () => {
     URL.revokeObjectURL(url);
-    audio.src = "";
+    audio.src = '';
     if (currentKokoroAudio === audio) {
       currentKokoroAudio = null;
     }
@@ -86,30 +86,30 @@ export async function playAudioBlob(blob: Blob, signal: AbortSignal): Promise<vo
     await new Promise<void>((resolve, reject) => {
       if (signal.aborted) {
         cleanup();
-        reject(new DOMException("Aborted", "AbortError"));
+        reject(new DOMException('Aborted', 'AbortError'));
         return;
       }
 
       const onAbort = () => {
         audio.pause();
         cleanup();
-        reject(new DOMException("Aborted", "AbortError"));
+        reject(new DOMException('Aborted', 'AbortError'));
       };
-      signal.addEventListener("abort", onAbort, { once: true });
+      signal.addEventListener('abort', onAbort, { once: true });
 
       audio.onended = () => {
-        signal.removeEventListener("abort", onAbort);
+        signal.removeEventListener('abort', onAbort);
         cleanup();
         resolve();
       };
       audio.onerror = () => {
-        signal.removeEventListener("abort", onAbort);
+        signal.removeEventListener('abort', onAbort);
         cleanup();
-        reject(new Error("Audio playback failed"));
+        reject(new Error('Audio playback failed'));
       };
 
       void audio.play().catch((e: unknown) => {
-        signal.removeEventListener("abort", onAbort);
+        signal.removeEventListener('abort', onAbort);
         cleanup();
         reject(e instanceof Error ? e : new Error(String(e)));
       });

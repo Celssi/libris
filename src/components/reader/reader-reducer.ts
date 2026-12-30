@@ -1,5 +1,5 @@
-import type { TtsPhase } from "@/components/reader-tts-controls";
-import type { ReaderFontFamily, ReaderTheme } from "@/lib/types";
+import type { TtsPhase } from '@/components/reader-tts-controls';
+import type { ReaderFontFamily, ReaderTheme } from '@/lib/types';
 
 export type ReaderUiState = {
   readerTheme: ReaderTheme;
@@ -13,16 +13,16 @@ export type ReaderUiState = {
 };
 
 export type ReaderUiAction =
-  | { type: "setTheme"; theme: ReaderTheme }
-  | { type: "setFontSize"; size: number }
-  | { type: "setFontFamily"; family: ReaderFontFamily }
-  | { type: "setBionic"; enabled: boolean }
-  | { type: "toggleBookmarks" }
-  | { type: "setBookmarksOpen"; open: boolean }
-  | { type: "setTtsStatus"; phase: TtsPhase; line: string | null }
-  | { type: "setReadProgress"; progress: number | null }
+  | { type: 'setTheme'; theme: ReaderTheme }
+  | { type: 'setFontSize'; size: number }
+  | { type: 'setFontFamily'; family: ReaderFontFamily }
+  | { type: 'setBionic'; enabled: boolean }
+  | { type: 'toggleBookmarks' }
+  | { type: 'setBookmarksOpen'; open: boolean }
+  | { type: 'setTtsStatus'; phase: TtsPhase; line: string | null }
+  | { type: 'setReadProgress'; progress: number | null }
   | {
-      type: "applySettings";
+      type: 'applySettings';
       settings: {
         readerTheme?: ReaderTheme;
         readerFontSize?: number;
@@ -32,47 +32,41 @@ export type ReaderUiAction =
     };
 
 export const initialReaderUiState: ReaderUiState = {
-  readerTheme: "light",
+  readerTheme: 'light',
   fontSize: 100,
-  fontFamily: "serif",
+  fontFamily: 'serif',
   bionic: true,
   bookmarksOpen: false,
-  ttsPhase: "idle",
+  ttsPhase: 'idle',
   ttsStatusLine: null,
   readProgress: null,
 };
 
 export function readerUiReducer(state: ReaderUiState, action: ReaderUiAction): ReaderUiState {
   switch (action.type) {
-    case "setTheme":
+    case 'setTheme':
       return { ...state, readerTheme: action.theme };
-    case "setFontSize":
+    case 'setFontSize':
       return { ...state, fontSize: action.size };
-    case "setFontFamily":
+    case 'setFontFamily':
       return { ...state, fontFamily: action.family };
-    case "setBionic":
+    case 'setBionic':
       return { ...state, bionic: action.enabled };
-    case "toggleBookmarks":
+    case 'toggleBookmarks':
       return { ...state, bookmarksOpen: !state.bookmarksOpen };
-    case "setBookmarksOpen":
+    case 'setBookmarksOpen':
       return { ...state, bookmarksOpen: action.open };
-    case "setTtsStatus":
+    case 'setTtsStatus':
       return { ...state, ttsPhase: action.phase, ttsStatusLine: action.line };
-    case "setReadProgress":
+    case 'setReadProgress':
       return { ...state, readProgress: action.progress };
-    case "applySettings":
+    case 'applySettings':
       return {
         ...state,
         ...(action.settings.readerTheme ? { readerTheme: action.settings.readerTheme } : {}),
-        ...(typeof action.settings.readerFontSize === "number"
-          ? { fontSize: action.settings.readerFontSize }
-          : {}),
-        ...(action.settings.readerFontFamily
-          ? { fontFamily: action.settings.readerFontFamily }
-          : {}),
-        ...(typeof action.settings.readerBionic === "boolean"
-          ? { bionic: action.settings.readerBionic }
-          : {}),
+        ...(typeof action.settings.readerFontSize === 'number' ? { fontSize: action.settings.readerFontSize } : {}),
+        ...(action.settings.readerFontFamily ? { fontFamily: action.settings.readerFontFamily } : {}),
+        ...(typeof action.settings.readerBionic === 'boolean' ? { bionic: action.settings.readerBionic } : {}),
       };
     default:
       return state;

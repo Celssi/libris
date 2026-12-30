@@ -1,14 +1,14 @@
-export type KokoroDeviceHint = "wasm" | "webgpu";
+export type KokoroDeviceHint = 'wasm' | 'webgpu';
 
 export async function pickKokoroDevice(): Promise<KokoroDeviceHint> {
-  if (typeof navigator === "undefined") return "wasm";
+  if (typeof navigator === 'undefined') return 'wasm';
   const gpu = (navigator as Navigator & { gpu?: { requestAdapter: () => Promise<unknown> } }).gpu;
-  if (!gpu) return "wasm";
+  if (!gpu) return 'wasm';
   try {
     const adapter = await gpu.requestAdapter();
-    if (adapter) return "webgpu";
+    if (adapter) return 'webgpu';
   } catch {
     /* ignore */
   }
-  return "wasm";
+  return 'wasm';
 }

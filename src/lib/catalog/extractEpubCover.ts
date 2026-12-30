@@ -1,16 +1,16 @@
-import path from "node:path";
-import unzipper from "unzipper";
-import { asArray, asString, parseContainerPath, xmlParser } from "@/lib/catalog/epubXml";
+import path from 'node:path';
+import unzipper from 'unzipper';
+import { asArray, asString, parseContainerPath, xmlParser } from '@/lib/catalog/epubXml';
 
 function inferImageContentType(filePath: string) {
   const ext = path.extname(filePath).toLowerCase();
-  if (ext === ".jpg" || ext === ".jpeg") return "image/jpeg";
-  if (ext === ".png") return "image/png";
-  if (ext === ".webp") return "image/webp";
-  if (ext === ".gif") return "image/gif";
-  if (ext === ".avif") return "image/avif";
-  if (ext === ".svg") return "image/svg+xml";
-  return "application/octet-stream";
+  if (ext === '.jpg' || ext === '.jpeg') return 'image/jpeg';
+  if (ext === '.png') return 'image/png';
+  if (ext === '.webp') return 'image/webp';
+  if (ext === '.gif') return 'image/gif';
+  if (ext === '.avif') return 'image/avif';
+  if (ext === '.svg') return 'image/svg+xml';
+  return 'application/octet-stream';
 }
 
 function isImagePath(filePath: string) {
@@ -18,7 +18,7 @@ function isImagePath(filePath: string) {
 }
 
 function resolveZipPath(basePath: string, relativePath: string) {
-  const cleanRelativePath = relativePath.split("#")[0]?.split("?")[0] ?? relativePath;
+  const cleanRelativePath = relativePath.split('#')[0]?.split('?')[0] ?? relativePath;
   let decoded = cleanRelativePath;
   try {
     decoded = decodeURIComponent(cleanRelativePath);
@@ -26,8 +26,8 @@ function resolveZipPath(basePath: string, relativePath: string) {
     // Keep original path if malformed percent-encoding.
   }
   const joined = path.posix.normalize(path.posix.join(path.posix.dirname(basePath), decoded));
-  if (joined.startsWith("../")) return null;
-  return joined.replace(/^\/+/, "");
+  if (joined.startsWith('../')) return null;
+  return joined.replace(/^\/+/, '');
 }
 
 type ParsedOpf = {
@@ -35,26 +35,25 @@ type ParsedOpf = {
     metadata?: {
       meta?:
         | Array<{
-            "@_name"?: string;
-            "@_content"?: string;
-            "@_property"?: string;
-            "#text"?: string;
+            '@_name'?: string;
+            '@_content'?: string;
+            '@_property'?: string;
+            '#text'?: string;
           }>
-        | { "@_name"?: string; "@_content"?: string; "@_property"?: string; "#text"?: string };
+        | { '@_name'?: string; '@_content'?: string; '@_property'?: string; '#text'?: string };
     };
     manifest?: {
       item?:
         | Array<{
-            "@_id"?: string;
-            "@_href"?: string;
-            "@_media-type"?: string;
-            "@_properties"?: string;
+            '@_id'?: string;
+            '@_href'?: string;
+            '@_media-type'?: string;
+            '@_properties'?: string;
           }>
-        | { "@_id"?: string; "@_href"?: string; "@_media-type"?: string; "@_properties"?: string };
+        | { '@_id'?: string; '@_href'?: string; '@_media-type'?: string; '@_properties'?: string };
     };
     guide?: {
-      reference?:
-        Array<{ "@_type"?: string; "@_href"?: string }> | { "@_type"?: string; "@_href"?: string };
+      reference?: Array<{ '@_type'?: string; '@_href'?: string }> | { '@_type'?: string; '@_href'?: string };
     };
   };
 };
@@ -76,7 +75,7 @@ async function readEpubCover(epubPath: string): Promise<{
 } | null> {
   const archive = await unzipper.Open.file(epubPath);
   const readEntry = async (entryPath: string) => {
-    const normalized = entryPath.replace(/\\/g, "/");
+    const normalized = entryPath.replace(/\\/g, '/');
     const entry =
       archive.files.find((file) => file.path === normalized) ??
       archive.files.find((file) => file.path.toLowerCase() === normalized.toLowerCase());
@@ -84,43 +83,41 @@ async function readEpubCover(epubPath: string): Promise<{
     return entry.buffer();
   };
 
-  const containerBuffer = await readEntry("META-INF/container.xml");
+  const containerBuffer = await readEntry('META-INF/container.xml');
   if (!containerBuffer) return null;
 
-  const opfPath = parseContainerPath(containerBuffer.toString("utf8"));
+  const opfPath = parseContainerPath(containerBuffer.toString('utf8'));
   const opfBuffer = await readEntry(opfPath);
   if (!opfBuffer) return null;
 
-  const parsed = xmlParser.parse(opfBuffer.toString("utf8")) as ParsedOpf;
+  const parsed = xmlParser.parse(opfBuffer.toString('utf8')) as ParsedOpf;
   const metaEntries = asArray(parsed.package?.metadata?.meta);
   const manifestItems = asArray(parsed.package?.manifest?.item);
   const guideReferences = asArray(parsed.package?.guide?.reference);
 
-  const coverId = metaEntries.find((entry) => entry?.["@_name"] === "cover")?.["@_content"];
+  const coverId = metaEntries.find((entry) => entry?.['@_name'] === 'cover')?.['@_content'];
   const coverMetaPath = asString(coverId);
-  const byCoverId = manifestItems.find((item) => item?.["@_id"] === coverId);
+  const byCoverId = manifestItems.find((item) => item?.['@_id'] === coverId);
   const byCoverHref = coverMetaPath
     ? manifestItems.find((item) => {
-        const itemHref = asString(item?.["@_href"]);
+        const itemHref = asString(item?.['@_href']);
         if (!itemHref) return false;
         const resolvedItem = resolveZipPath(opfPath, itemHref);
         const resolvedMeta = resolveZipPath(opfPath, coverMetaPath);
         return Boolean(resolvedItem && resolvedMeta && resolvedItem === resolvedMeta);
       })
     : undefined;
-  const byProperty = manifestItems.find((item) =>
-    item?.["@_properties"]?.split(/\s+/).includes("cover-image"),
-  );
+  const byProperty = manifestItems.find((item) => item?.['@_properties']?.split(/\s+/).includes('cover-image'));
   const byName = manifestItems.find((item) => {
-    const href = item?.["@_href"]?.toLowerCase() ?? "";
-    const mediaType = item?.["@_media-type"]?.toLowerCase() ?? "";
-    return href.includes("cover") && mediaType.startsWith("image/");
+    const href = item?.['@_href']?.toLowerCase() ?? '';
+    const mediaType = item?.['@_media-type']?.toLowerCase() ?? '';
+    return href.includes('cover') && mediaType.startsWith('image/');
   });
-  const guideCoverHref = guideReferences.find((reference) =>
-    reference?.["@_type"]?.toLowerCase().includes("cover"),
-  )?.["@_href"];
+  const guideCoverHref = guideReferences.find((reference) => reference?.['@_type']?.toLowerCase().includes('cover'))?.[
+    '@_href'
+  ];
   const byGuideHref = manifestItems.find((item) => {
-    const itemHref = asString(item?.["@_href"]);
+    const itemHref = asString(item?.['@_href']);
     if (!itemHref || !guideCoverHref) return false;
     const resolvedItem = resolveZipPath(opfPath, itemHref);
     const resolvedGuide = resolveZipPath(opfPath, guideCoverHref);
@@ -129,37 +126,36 @@ async function readEpubCover(epubPath: string): Promise<{
 
   const imageCandidates = manifestItems
     .reduce<Array<{ item: (typeof manifestItems)[number]; score: number }>>((acc, item) => {
-      const mediaType = (item?.["@_media-type"] ?? "").toLowerCase();
-      if (!mediaType.startsWith("image/")) return acc;
+      const mediaType = (item?.['@_media-type'] ?? '').toLowerCase();
+      if (!mediaType.startsWith('image/')) return acc;
 
-      const href = (item?.["@_href"] ?? "").toLowerCase();
-      const id = (item?.["@_id"] ?? "").toLowerCase();
+      const href = (item?.['@_href'] ?? '').toLowerCase();
+      const id = (item?.['@_id'] ?? '').toLowerCase();
       let score = 0;
 
-      if (href.includes("cover") || href.includes("jacket")) score += 120;
-      if (href.includes("front")) score += 90;
-      if (id.includes("cover")) score += 80;
-      if (mediaType === "image/jpeg") score += 20;
-      if (mediaType === "image/png") score += 15;
-      if (href.endsWith(".jpg") || href.endsWith(".jpeg")) score += 10;
-      if (href.endsWith(".png")) score += 8;
+      if (href.includes('cover') || href.includes('jacket')) score += 120;
+      if (href.includes('front')) score += 90;
+      if (id.includes('cover')) score += 80;
+      if (mediaType === 'image/jpeg') score += 20;
+      if (mediaType === 'image/png') score += 15;
+      if (href.endsWith('.jpg') || href.endsWith('.jpeg')) score += 10;
+      if (href.endsWith('.png')) score += 8;
 
       acc.push({ item, score });
       return acc;
     }, [])
     .sort((a, b) => b.score - a.score);
 
-  const coverItem =
-    byProperty ?? byCoverId ?? byCoverHref ?? byName ?? byGuideHref ?? imageCandidates[0]?.item;
-  const coverHref = asString(coverItem?.["@_href"]);
+  const coverItem = byProperty ?? byCoverId ?? byCoverHref ?? byName ?? byGuideHref ?? imageCandidates[0]?.item;
+  const coverHref = asString(coverItem?.['@_href']);
   let coverBuffer: Buffer | null = null;
-  let contentType = coverItem?.["@_media-type"] || "application/octet-stream";
+  let contentType = coverItem?.['@_media-type'] || 'application/octet-stream';
 
   if (coverHref) {
     const coverPath = resolveZipPath(opfPath, coverHref);
     if (coverPath) {
       coverBuffer = await readEntry(coverPath);
-      contentType = coverItem?.["@_media-type"] || inferImageContentType(coverPath);
+      contentType = coverItem?.['@_media-type'] || inferImageContentType(coverPath);
     }
   }
 

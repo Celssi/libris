@@ -1,6 +1,6 @@
-import { Readable } from "node:stream";
-import { Storage } from "@google-cloud/storage";
-import { COVER_OBJECT_PREFIX, LIBRIS_BOOKS_BUCKET } from "@/lib/constants";
+import { Readable } from 'node:stream';
+import { Storage } from '@google-cloud/storage';
+import { COVER_OBJECT_PREFIX, LIBRIS_BOOKS_BUCKET } from '@/lib/constants';
 
 let storage: Storage | null = null;
 
@@ -13,7 +13,7 @@ function getStorage() {
 
 export function getBooksBucket() {
   if (!LIBRIS_BOOKS_BUCKET) {
-    throw new Error("LIBRIS_BOOKS_BUCKET is required.");
+    throw new Error('LIBRIS_BOOKS_BUCKET is required.');
   }
   return getStorage().bucket(LIBRIS_BOOKS_BUCKET);
 }
@@ -25,11 +25,11 @@ export type EpubObject = {
 };
 
 function isEpubObject(name: string) {
-  if (name.startsWith(COVER_OBJECT_PREFIX) || name.startsWith("_libris/")) {
+  if (name.startsWith(COVER_OBJECT_PREFIX) || name.startsWith('_libris/')) {
     return false;
   }
   const lower = name.toLowerCase();
-  return lower.endsWith(".epub") && !lower.endsWith(".epub.part");
+  return lower.endsWith('.epub') && !lower.endsWith('.epub.part');
 }
 
 export async function listEpubObjects(): Promise<EpubObject[]> {
@@ -67,9 +67,9 @@ export function openBookWebStream(objectName: string) {
 export async function saveBookObject(objectName: string, buffer: Buffer) {
   const file = getBooksBucket().file(objectName);
   await file.save(buffer, {
-    contentType: "application/epub+zip",
+    contentType: 'application/epub+zip',
     resumable: false,
-    metadata: { cacheControl: "private, max-age=0" },
+    metadata: { cacheControl: 'private, max-age=0' },
   });
 }
 
@@ -78,7 +78,7 @@ export async function saveCoverObject(bookId: string, buffer: Buffer, contentTyp
   await file.save(buffer, {
     contentType,
     resumable: false,
-    metadata: { cacheControl: "public, max-age=86400" },
+    metadata: { cacheControl: 'public, max-age=86400' },
   });
 }
 
@@ -103,6 +103,6 @@ export async function readCoverObject(bookId: string) {
   const [[buffer], [metadata]] = await Promise.all([file.download(), file.getMetadata()]);
   return {
     buffer,
-    contentType: metadata.contentType || "image/jpeg",
+    contentType: metadata.contentType || 'image/jpeg',
   };
 }

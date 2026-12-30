@@ -1,5 +1,5 @@
-import * as React from "react";
-import { cn } from "@/lib/utils";
+import * as React from 'react';
+import { cn } from '@/lib/utils';
 
 export type InputProps = React.InputHTMLAttributes<HTMLInputElement> & {
   ref?: React.Ref<HTMLInputElement>;
@@ -9,11 +9,11 @@ export function Input({ ref, className, ...props }: InputProps) {
   return (
     <input
       className={cn(
-        "h-10 w-full rounded-lg border border-rule bg-paper-raised px-3.5 text-sm text-ink",
-        "placeholder:text-ink-subtle",
-        "transition-[border-color,box-shadow] duration-150",
-        "focus:border-accent/60 focus:outline-none focus:ring-2 focus:ring-accent/20",
-        "disabled:cursor-not-allowed disabled:opacity-60",
+        'h-10 w-full rounded-lg border border-rule bg-paper-raised px-3.5 text-sm text-ink',
+        'placeholder:text-ink-subtle',
+        'transition-[border-color,box-shadow] duration-150',
+        'focus:border-accent/60 focus:outline-none focus:ring-2 focus:ring-accent/20',
+        'disabled:cursor-not-allowed disabled:opacity-60',
         className,
       )}
       ref={ref}

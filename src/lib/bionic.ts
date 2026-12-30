@@ -1,5 +1,5 @@
-const MARK = "bionic";
-const FLAG = "data-bionic";
+const MARK = 'bionic';
+const FLAG = 'data-bionic';
 
 export function bionicEmphasisCount(length: number): number {
   if (length <= 1) return length;
@@ -16,25 +16,20 @@ export function splitBionicWord(word: string): { bold: string; rest: string } {
 function skipElement(element: Element | null): boolean {
   if (!element) return true;
   const tag = element.tagName;
-  return (
-    tag === "SCRIPT" ||
-    tag === "STYLE" ||
-    tag === "NOSCRIPT" ||
-    element.closest("b.bionic") !== null
-  );
+  return tag === 'SCRIPT' || tag === 'STYLE' || tag === 'NOSCRIPT' || element.closest('b.bionic') !== null;
 }
 
 export function applyBionic(doc: Document): boolean {
   const root = doc.documentElement;
   const body = doc.body;
-  if (!root || !body || root.getAttribute(FLAG) === "on") return false;
+  if (!root || !body || root.getAttribute(FLAG) === 'on') return false;
 
   const walker = doc.createTreeWalker(body, NodeFilter.SHOW_TEXT);
   const nodes: Text[] = [];
   let current = walker.nextNode();
   while (current) {
     const text = current as Text;
-    const value = text.nodeValue ?? "";
+    const value = text.nodeValue ?? '';
     if (value.trim() && /\p{L}/u.test(value) && !skipElement(text.parentElement)) {
       nodes.push(text);
     }
@@ -42,25 +37,25 @@ export function applyBionic(doc: Document): boolean {
   }
 
   for (const text of nodes) {
-    const value = text.nodeValue ?? "";
+    const value = text.nodeValue ?? '';
     const parent = text.parentNode;
     if (!parent) continue;
     parent.replaceChild(bionicFragment(doc, value), text);
   }
 
-  root.setAttribute(FLAG, "on");
+  root.setAttribute(FLAG, 'on');
   return true;
 }
 
 export function clearBionic(doc: Document): boolean {
   const root = doc.documentElement;
   const body = doc.body;
-  if (!root || !body || root.getAttribute(FLAG) !== "on") return false;
+  if (!root || !body || root.getAttribute(FLAG) !== 'on') return false;
 
-  for (const mark of body.querySelectorAll("b.bionic")) {
+  for (const mark of body.querySelectorAll('b.bionic')) {
     const parent = mark.parentNode;
     if (!parent) continue;
-    parent.replaceChild(doc.createTextNode(mark.textContent ?? ""), mark);
+    parent.replaceChild(doc.createTextNode(mark.textContent ?? ''), mark);
   }
   body.normalize();
   root.removeAttribute(FLAG);
@@ -78,7 +73,7 @@ function bionicFragment(doc: Document, value: string): DocumentFragment {
     if (index > last) fragment.append(doc.createTextNode(value.slice(last, index)));
 
     const { bold, rest } = splitBionicWord(word);
-    const mark = doc.createElement("b");
+    const mark = doc.createElement('b');
     mark.className = MARK;
     mark.textContent = bold;
     fragment.append(mark);

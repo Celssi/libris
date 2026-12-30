@@ -1,7 +1,7 @@
-import { requireAllowedUser } from "@/lib/apiAuth";
-import { toPublicCatalogBook } from "@/lib/catalog/list";
-import { copy } from "@/lib/copy";
-import { getBookById } from "@/lib/db";
+import { requireAllowedUser } from '@/lib/apiAuth';
+import { toPublicCatalogBook } from '@/lib/catalog/list';
+import { copy } from '@/lib/copy';
+import { getBookById } from '@/lib/db';
 
 export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
   const auth = await requireAllowedUser(request);

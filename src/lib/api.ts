@@ -1,10 +1,10 @@
-import { auth } from "@/lib/firebase";
+import { auth } from '@/lib/firebase';
 
 export async function apiFetch(input: string, init: RequestInit = {}) {
   const token = auth.currentUser ? await auth.currentUser.getIdToken() : null;
   const headers = new Headers(init.headers);
   if (token) {
-    headers.set("Authorization", `Bearer ${token}`);
+    headers.set('Authorization', `Bearer ${token}`);
   }
   return fetch(input, { ...init, headers });
 }
@@ -16,7 +16,7 @@ export async function downloadAuthenticatedFile(url: string, filename: string) {
   }
   const blob = await response.blob();
   const objectUrl = URL.createObjectURL(blob);
-  const link = document.createElement("a");
+  const link = document.createElement('a');
   link.href = objectUrl;
   link.download = filename;
   document.body.append(link);

@@ -1,4 +1,4 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
 @theme {
   --color-paper: #f4efe7;
@@ -24,8 +24,7 @@
   --color-info-ink: #2c3a55;
 
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-serif:
-    var(--font-fraunces), "Iowan Old Style", "Apple Garamond", Georgia, "Times New Roman", serif;
+  --font-serif: var(--font-fraunces), 'Iowan Old Style', 'Apple Garamond', Georgia, 'Times New Roman', serif;
   --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
 
   --radius-sm: 0.5rem;
@@ -45,7 +44,7 @@ html {
   background: var(--color-paper);
 }
 
-html[data-theme="dark"] {
+html[data-theme='dark'] {
   color-scheme: dark;
   --color-paper: #1a1612;
   --color-paper-sunk: #14110e;
@@ -85,7 +84,7 @@ body {
   color: var(--color-ink);
   background: var(--color-paper);
   font-family: var(--font-sans);
-  font-feature-settings: "ss01", "cv01";
+  font-feature-settings: 'ss01', 'cv01';
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
@@ -113,16 +112,16 @@ body {
 
 .font-display {
   font-family: var(--font-serif);
-  font-feature-settings: "ss01", "ss02", "liga", "dlig";
+  font-feature-settings: 'ss01', 'ss02', 'liga', 'dlig';
   letter-spacing: -0.02em;
 }
 
 button,
-[role="button"] {
+[role='button'] {
   cursor: pointer;
 }
 
-:where(button, a, input, select, textarea, [role="button"]):focus-visible {
+:where(button, a, input, select, textarea, [role='button']):focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
   border-radius: var(--radius-md);

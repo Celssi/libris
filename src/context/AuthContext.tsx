@@ -1,22 +1,9 @@
-"use client";
+'use client';
 
-import {
-  createContext,
-  use,
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-  type ReactNode,
-} from "react";
-import {
-  type User,
-  onAuthStateChanged,
-  signInWithPopup,
-  signOut as firebaseSignOut,
-} from "firebase/auth";
-import { copy } from "@/lib/copy";
-import { ALLOWED_EMAILS, auth, googleProvider } from "@/lib/firebase";
+import { createContext, use, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { type User, onAuthStateChanged, signInWithPopup, signOut as firebaseSignOut } from 'firebase/auth';
+import { copy } from '@/lib/copy';
+import { ALLOWED_EMAILS, auth, googleProvider } from '@/lib/firebase';
 
 type AuthContextType = {
   user: User | null;
@@ -69,10 +56,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
+// oxlint-disable-next-line react/only-export-components -- hook is tied to provider context
 export function useAuth() {
   const context = use(AuthContext);
   if (context === undefined) {
-    throw new Error("useAuth must be used within an AuthProvider");
+    throw new Error('useAuth must be used within an AuthProvider');
   }
   return context;
 }

@@ -1,4 +1,4 @@
-import type { z } from "zod";
+import type { z } from 'zod';
 
 export async function parseJsonBody<T>(
   request: Request,
@@ -8,16 +8,13 @@ export async function parseJsonBody<T>(
   try {
     json = await request.json();
   } catch {
-    return { error: Response.json({ error: "Invalid JSON body." }, { status: 400 }) };
+    return { error: Response.json({ error: 'Invalid JSON body.' }, { status: 400 }) };
   }
 
   const parsed = schema.safeParse(json);
   if (!parsed.success) {
     return {
-      error: Response.json(
-        { error: "Invalid input.", details: parsed.error.flatten() },
-        { status: 400 },
-      ),
+      error: Response.json({ error: 'Invalid input.', details: parsed.error.flatten() }, { status: 400 }),
     };
   }
 

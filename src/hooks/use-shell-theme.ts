@@ -1,24 +1,19 @@
-"use client";
+'use client';
 
-import { useSyncExternalStore } from "react";
-import {
-  applyShellTheme,
-  readShellTheme,
-  SHELL_THEME_EVENT,
-  type ShellTheme,
-} from "@/lib/shell-theme";
+import { useSyncExternalStore } from 'react';
+import { applyShellTheme, readShellTheme, SHELL_THEME_EVENT, type ShellTheme } from '@/lib/shell-theme';
 
 function subscribe(onStoreChange: () => void) {
   window.addEventListener(SHELL_THEME_EVENT, onStoreChange);
-  window.addEventListener("storage", onStoreChange);
+  window.addEventListener('storage', onStoreChange);
   return () => {
     window.removeEventListener(SHELL_THEME_EVENT, onStoreChange);
-    window.removeEventListener("storage", onStoreChange);
+    window.removeEventListener('storage', onStoreChange);
   };
 }
 
 function getServerSnapshot(): ShellTheme {
-  return "light";
+  return 'light';
 }
 
 export function useShellTheme() {
@@ -29,7 +24,7 @@ export function useShellTheme() {
   };
 
   const toggleTheme = () => {
-    applyShellTheme(theme === "dark" ? "light" : "dark");
+    applyShellTheme(theme === 'dark' ? 'light' : 'dark');
   };
 
   return { theme, setTheme, toggleTheme };

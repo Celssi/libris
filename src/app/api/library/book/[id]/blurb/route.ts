@@ -1,20 +1,14 @@
-import { requireAllowedUser } from "@/lib/apiAuth";
-import { copy } from "@/lib/copy";
-import { getBookById } from "@/lib/db";
-import { extractIsbnCandidates } from "@/lib/catalog/lookup-utils";
-import { sanitizeBlurb, looksEnglish } from "@/lib/catalog/sanitize-blurb";
-import * as openLibrary from "@/lib/catalog/open-library";
-import * as googleBooks from "@/lib/catalog/google-books";
-import type { GoogleRating } from "@/lib/catalog/google-books";
+import { requireAllowedUser } from '@/lib/apiAuth';
+import { copy } from '@/lib/copy';
+import { getBookById } from '@/lib/db';
+import { extractIsbnCandidates } from '@/lib/catalog/lookup-utils';
+import { sanitizeBlurb, looksEnglish } from '@/lib/catalog/sanitize-blurb';
+import * as openLibrary from '@/lib/catalog/open-library';
+import * as googleBooks from '@/lib/catalog/google-books';
+import type { GoogleRating } from '@/lib/catalog/google-books';
 
-async function resolveWorkKey(
-  isbnCandidates: string[],
-  title: string,
-  author: string,
-): Promise<string | null> {
-  const isbnKeys = await Promise.all(
-    isbnCandidates.map((isbn) => openLibrary.getWorkKeyByIsbn(isbn)),
-  );
+async function resolveWorkKey(isbnCandidates: string[], title: string, author: string): Promise<string | null> {
+  const isbnKeys = await Promise.all(isbnCandidates.map((isbn) => openLibrary.getWorkKeyByIsbn(isbn)));
   const fromIsbn = isbnKeys.find((key): key is string => Boolean(key));
   if (fromIsbn) return fromIsbn;
   return openLibrary.getWorkKeyFromSearch(title, author);
@@ -24,13 +18,13 @@ async function resolveBlurb(
   isbnCandidates: string[],
   title: string,
   author: string,
-): Promise<{ blurb: string; via: "isbn" | "search" } | null> {
+): Promise<{ blurb: string; via: 'isbn' | 'search' } | null> {
   const isbnBlurbs = await Promise.all(
     isbnCandidates.map(async (isbn) => {
       const candidate = await openLibrary.getBlurbFromIsbn(isbn);
       const sanitized = candidate ? sanitizeBlurb(candidate) : null;
       if (sanitized && looksEnglish(sanitized)) {
-        return { blurb: sanitized, via: "isbn" as const };
+        return { blurb: sanitized, via: 'isbn' as const };
       }
       return null;
     }),
@@ -41,7 +35,7 @@ async function resolveBlurb(
   const fromSearch = await openLibrary.getBlurbFromSearch(title, author);
   const sanitized = fromSearch ? sanitizeBlurb(fromSearch) : null;
   if (sanitized && looksEnglish(sanitized)) {
-    return { blurb: sanitized, via: "search" };
+    return { blurb: sanitized, via: 'search' };
   }
 
   return null;
@@ -94,21 +88,19 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
 
   let blurb = olBlurb?.blurb ?? null;
   let blurbVia = olBlurb?.via ?? null;
-  let blurbSource: "openlibrary" | "googlebooks" | null = blurb ? "openlibrary" : null;
+  let blurbSource: 'openlibrary' | 'googlebooks' | null = blurb ? 'openlibrary' : null;
 
   if (!blurb && google.description) {
     blurb = google.description;
-    blurbVia = "search";
-    blurbSource = "googlebooks";
+    blurbVia = 'search';
+    blurbSource = 'googlebooks';
   }
 
   if (!blurb && !google.rating) {
     return Response.json({ error: copy.api.noBlurb }, { status: 404 });
   }
 
-  const openLibraryRating = openLibraryWorkKey
-    ? await openLibrary.fetchRating(openLibraryWorkKey)
-    : null;
+  const openLibraryRating = openLibraryWorkKey ? await openLibrary.fetchRating(openLibraryWorkKey) : null;
 
   return Response.json({
     blurb,

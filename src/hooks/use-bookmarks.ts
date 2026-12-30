@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
-import { apiFetch } from "@/lib/api";
-import type { Bookmark } from "@/lib/types";
+import { useCallback, useEffect, useState } from 'react';
+import { apiFetch } from '@/lib/api';
+import type { Bookmark } from '@/lib/types';
 
 async function fetchBookmarks(bookId: string): Promise<Bookmark[]> {
   const response = await apiFetch(`/api/library/book/${bookId}/bookmarks`);
@@ -32,8 +32,8 @@ export function useBookmarks(bookId: string) {
     async (cfi: string, label: string) => {
       try {
         const response = await apiFetch(`/api/library/book/${bookId}/bookmarks`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ cfi, label }),
         });
         if (!response.ok) return null;
@@ -51,7 +51,7 @@ export function useBookmarks(bookId: string) {
     async (bookmarkId: string) => {
       try {
         const response = await apiFetch(`/api/library/book/${bookId}/bookmarks/${bookmarkId}`, {
-          method: "DELETE",
+          method: 'DELETE',
         });
         if (!response.ok) return;
         setBookmarks((prev) => prev.filter((b) => b.id !== bookmarkId));

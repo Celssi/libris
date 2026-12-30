@@ -1,10 +1,10 @@
-"use client";
+'use client';
 
-import { Search } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Input } from "@/components/ui/input";
-import type { ReaderSearchHit } from "@/lib/reader-search";
-import { copy } from "@/lib/copy";
+import { Search } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Input } from '@/components/ui/input';
+import type { ReaderSearchHit } from '@/lib/reader-search';
+import { copy } from '@/lib/copy';
 
 const SEARCH_DEBOUNCE_MS = 300;
 
@@ -14,7 +14,7 @@ type ReaderSearchFieldProps = {
 };
 
 export function ReaderSearchField({ searchBook, onNavigateSearchHit }: ReaderSearchFieldProps) {
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<ReaderSearchHit[] | null>(null);
   const [searchTruncated, setSearchTruncated] = useState(false);
   const searchDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -28,7 +28,7 @@ export function ReaderSearchField({ searchBook, onNavigateSearchHit }: ReaderSea
     searchRequestIdRef.current += 1;
     setSearchResults(null);
     setSearchTruncated(false);
-    setSearchQuery("");
+    setSearchQuery('');
     searchInputRef.current?.blur();
   }, []);
 
@@ -78,8 +78,8 @@ export function ReaderSearchField({ searchBook, onNavigateSearchHit }: ReaderSea
       setSearchTruncated(false);
     };
 
-    document.addEventListener("pointerdown", onPointerDown);
-    return () => document.removeEventListener("pointerdown", onPointerDown);
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => document.removeEventListener('pointerdown', onPointerDown);
   }, [searchResults]);
 
   const navigateToHit = useCallback(
@@ -91,58 +91,56 @@ export function ReaderSearchField({ searchBook, onNavigateSearchHit }: ReaderSea
   );
 
   return (
-    <div ref={searchRootRef} className="relative flex-1 md:max-w-xs md:ml-auto">
+    <div ref={searchRootRef} className='relative flex-1 md:max-w-xs md:ml-auto'>
       <Search
-        className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-subtle"
-        aria-hidden="true"
+        className='pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-subtle'
+        aria-hidden='true'
       />
       <Input
         ref={searchInputRef}
-        type="search"
+        type='search'
         value={searchQuery}
         onChange={(event) => onSearchChange(event.target.value)}
         onKeyDown={(event) => {
-          if (event.key === "Escape") {
+          if (event.key === 'Escape') {
             event.stopPropagation();
             closeSearch();
           }
         }}
         placeholder={copy.reader.searchPlaceholder}
         aria-label={copy.reader.searchLabel}
-        className="!h-9 !pl-9 !text-sm"
+        className='!h-9 !pl-9 !text-sm'
       />
 
       {searchResults !== null ? (
         <div
-          className="absolute right-0 top-full z-30 mt-1.5 w-full min-w-64 overflow-hidden rounded-xl border border-rule bg-paper-raised shadow-raised"
+          className='absolute right-0 top-full z-30 mt-1.5 w-full min-w-64 overflow-hidden rounded-xl border border-rule bg-paper-raised shadow-raised'
           aria-label={copy.reader.searchResultsLabel}
         >
           {searchResults.length === 0 ? (
-            <p className="px-3.5 py-2.5 text-sm text-ink-muted">{copy.reader.searchNoResults}</p>
+            <p className='px-3.5 py-2.5 text-sm text-ink-muted'>{copy.reader.searchNoResults}</p>
           ) : (
-            <ul className="max-h-72 overflow-y-auto py-1">
+            <ul className='max-h-72 overflow-y-auto py-1'>
               {searchResults.map((hit) => (
                 <li key={hit.cfi}>
                   <button
-                    type="button"
+                    type='button'
                     onClick={() => navigateToHit(hit.cfi)}
-                    className="block w-full px-3.5 py-2 text-left hover:bg-paper-sunk"
+                    className='block w-full px-3.5 py-2 text-left hover:bg-paper-sunk'
                   >
                     {hit.chapter ? (
-                      <span className="block truncate text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-subtle">
+                      <span className='block truncate text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-subtle'>
                         {hit.chapter}
                       </span>
                     ) : null}
-                    <span className="block text-[13px] leading-snug text-ink">{hit.excerpt}</span>
+                    <span className='block text-[13px] leading-snug text-ink'>{hit.excerpt}</span>
                   </button>
                 </li>
               ))}
             </ul>
           )}
           {searchTruncated ? (
-            <p className="border-t border-rule px-3.5 py-1.5 text-[11px] text-ink-subtle">
-              {copy.reader.searchMore}
-            </p>
+            <p className='border-t border-rule px-3.5 py-1.5 text-[11px] text-ink-subtle'>{copy.reader.searchMore}</p>
           ) : null}
         </div>
       ) : null}

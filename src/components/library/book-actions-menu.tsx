@@ -1,4 +1,4 @@
-"use client";
+'use client';
 
 import {
   useEffect,
@@ -9,19 +9,19 @@ import {
   useState,
   type MouseEvent,
   type ReactNode,
-} from "react";
-import { createPortal } from "react-dom";
-import { CheckCircle2, Circle, Download, Info, MoreHorizontal, RotateCcw } from "lucide-react";
-import { copy } from "@/lib/copy";
-import { stripReadingOrderPrefix } from "@/lib/title";
-import type { CatalogBook } from "./types";
+} from 'react';
+import { createPortal } from 'react-dom';
+import { CheckCircle2, Circle, Download, Info, MoreHorizontal, RotateCcw } from 'lucide-react';
+import { copy } from '@/lib/copy';
+import { stripReadingOrderPrefix } from '@/lib/title';
+import type { CatalogBook } from './types';
 
 type BookActionsMenuProps = {
   book: CatalogBook;
   open: boolean;
   onToggle: () => void;
   onClose: () => void;
-  align?: "left" | "right";
+  align?: 'left' | 'right';
   onClearProgress?: (bookId: string) => void;
   clearingProgress?: boolean;
   onToggleRead?: (bookId: string, isRead: boolean) => void;
@@ -58,7 +58,7 @@ function InfoAction({
   if (!onShowInfo) return null;
   return (
     <MenuItem
-      icon={<Info className="h-4 w-4" />}
+      icon={<Info className='h-4 w-4' />}
       label={infoLoading ? copy.book.loading : copy.book.info}
       disabled={infoLoading}
       onClick={(event) => {
@@ -85,7 +85,7 @@ function ReadAction({
   if (!onToggleRead) return null;
   return (
     <MenuItem
-      icon={book.isRead ? <CheckCircle2 className="h-4 w-4" /> : <Circle className="h-4 w-4" />}
+      icon={book.isRead ? <CheckCircle2 className='h-4 w-4' /> : <Circle className='h-4 w-4' />}
       label={readToggleLabel(book.isRead, Boolean(readToggleLoading))}
       disabled={readToggleLoading}
       onClick={(event) => {
@@ -112,7 +112,7 @@ function ResetAction({
   if (!book.progress || !onClearProgress) return null;
   return (
     <MenuItem
-      icon={<RotateCcw className="h-4 w-4" />}
+      icon={<RotateCcw className='h-4 w-4' />}
       label={clearingProgress ? copy.book.resetting : copy.book.resetProgress}
       disabled={clearingProgress}
       onClick={(event) => {
@@ -136,7 +136,7 @@ function DownloadAction({
 }) {
   return (
     <MenuItem
-      icon={<Download className="h-4 w-4" />}
+      icon={<Download className='h-4 w-4' />}
       label={downloading ? copy.book.downloading : copy.book.download}
       disabled={downloading}
       onClick={(event) => {
@@ -153,7 +153,7 @@ const MENU_WIDTH = 208;
 const MENU_GAP = 4;
 const VIEWPORT_MARGIN = 8;
 
-type MenuPosition = { top: number; left: number; placement: "below" | "above" };
+type MenuPosition = { top: number; left: number; placement: 'below' | 'above' };
 
 /**
  * Fixed-position coordinates for the menu next to its trigger. The menu is
@@ -161,10 +161,10 @@ type MenuPosition = { top: number; left: number; placement: "below" | "above" };
  * no longer clip it; it flips above the trigger near the bottom edge and is
  * clamped inside the viewport horizontally.
  */
-function menuPosition(trigger: DOMRect, menuHeight: number, align: "left" | "right"): MenuPosition {
+function menuPosition(trigger: DOMRect, menuHeight: number, align: 'left' | 'right'): MenuPosition {
   const vw = window.innerWidth;
   const vh = window.innerHeight;
-  const rawLeft = align === "right" ? trigger.right - MENU_WIDTH : trigger.left;
+  const rawLeft = align === 'right' ? trigger.right - MENU_WIDTH : trigger.left;
   const left = Math.min(
     Math.max(VIEWPORT_MARGIN, rawLeft),
     Math.max(VIEWPORT_MARGIN, vw - MENU_WIDTH - VIEWPORT_MARGIN),
@@ -173,9 +173,9 @@ function menuPosition(trigger: DOMRect, menuHeight: number, align: "left" | "rig
   const fitsBelow = below + menuHeight <= vh - VIEWPORT_MARGIN;
   const above = trigger.top - MENU_GAP - menuHeight;
   if (fitsBelow || above < VIEWPORT_MARGIN) {
-    return { top: below, left, placement: "below" };
+    return { top: below, left, placement: 'below' };
   }
-  return { top: above, left, placement: "above" };
+  return { top: above, left, placement: 'above' };
 }
 
 export function BookActionsMenu({
@@ -183,7 +183,7 @@ export function BookActionsMenu({
   open,
   onToggle,
   onClose,
-  align = "right",
+  align = 'right',
   onClearProgress,
   clearingProgress,
   onToggleRead,
@@ -221,7 +221,7 @@ export function BookActionsMenu({
       reposition();
       requestAnimationFrame(() => {
         reposition();
-        menuRef.current?.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus();
+        menuRef.current?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus();
       });
     });
     return () => cancelAnimationFrame(frame);
@@ -236,19 +236,17 @@ export function BookActionsMenu({
       close(false);
     };
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
+      if (event.key === 'Escape') {
         event.preventDefault();
         close(true);
         return;
       }
-      if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
-      const items = [
-        ...(menuRef.current?.querySelectorAll<HTMLButtonElement>("button:not(:disabled)") ?? []),
-      ];
+      if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+      const items = [...(menuRef.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? [])];
       if (items.length === 0) return;
       event.preventDefault();
       const index = items.indexOf(document.activeElement as HTMLButtonElement);
-      const step = event.key === "ArrowDown" ? 1 : -1;
+      const step = event.key === 'ArrowDown' ? 1 : -1;
       items[(index + step + items.length) % items.length]?.focus();
     };
     // Close rather than chase the trigger while the page scrolls.
@@ -257,26 +255,26 @@ export function BookActionsMenu({
       close(false);
     };
     const onResize = () => reposition();
-    document.addEventListener("pointerdown", onPointer);
-    document.addEventListener("keydown", onKey);
-    window.addEventListener("scroll", onScroll, true);
-    window.addEventListener("resize", onResize);
+    document.addEventListener('pointerdown', onPointer);
+    document.addEventListener('keydown', onKey);
+    window.addEventListener('scroll', onScroll, true);
+    window.addEventListener('resize', onResize);
     return () => {
-      document.removeEventListener("pointerdown", onPointer);
-      document.removeEventListener("keydown", onKey);
-      window.removeEventListener("scroll", onScroll, true);
-      window.removeEventListener("resize", onResize);
+      document.removeEventListener('pointerdown', onPointer);
+      document.removeEventListener('keydown', onKey);
+      window.removeEventListener('scroll', onScroll, true);
+      window.removeEventListener('resize', onResize);
     };
   }, [open]);
 
   return (
-    <div className="relative shrink-0">
+    <div className='relative shrink-0'>
       <button
         ref={triggerRef}
-        type="button"
-        className="inline-flex h-11 w-11 items-center justify-center rounded-full text-ink-muted hover:bg-paper-sunk hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+        type='button'
+        className='inline-flex h-11 w-11 items-center justify-center rounded-full text-ink-muted hover:bg-paper-sunk hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40'
         aria-expanded={open}
-        aria-haspopup="menu"
+        aria-haspopup='menu'
         aria-controls={open ? menuId : undefined}
         aria-label={`${copy.book.moreActions}: ${title}`}
         onClick={(event) => {
@@ -285,30 +283,25 @@ export function BookActionsMenu({
           onToggle();
         }}
       >
-        <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+        <MoreHorizontal className='h-4 w-4' aria-hidden='true' />
       </button>
-      {open && typeof document !== "undefined"
+      {open && typeof document !== 'undefined'
         ? createPortal(
             <div
               ref={menuRef}
               id={menuId}
-              role="menu"
+              role='menu'
               aria-label={`${copy.book.moreActions}: ${title}`}
               style={{
-                position: "fixed",
+                position: 'fixed',
                 top: position?.top ?? -9999,
                 left: position?.left ?? -9999,
                 width: MENU_WIDTH,
-                visibility: position ? "visible" : "hidden",
+                visibility: position ? 'visible' : 'hidden',
               }}
-              className="z-50 overflow-hidden rounded-xl border border-rule bg-paper-raised py-1 shadow-float"
+              className='z-50 overflow-hidden rounded-xl border border-rule bg-paper-raised py-1 shadow-float'
             >
-              <InfoAction
-                book={book}
-                onShowInfo={onShowInfo}
-                infoLoading={infoLoading}
-                onClose={onClose}
-              />
+              <InfoAction book={book} onShowInfo={onShowInfo} infoLoading={infoLoading} onClose={onClose} />
               <ReadAction
                 book={book}
                 onToggleRead={onToggleRead}
@@ -343,13 +336,13 @@ function MenuItem({
 }) {
   return (
     <button
-      type="button"
-      role="menuitem"
+      type='button'
+      role='menuitem'
       disabled={disabled}
       onClick={onClick}
-      className="flex min-h-11 w-full items-center gap-2.5 px-3 text-left text-sm text-ink-soft hover:bg-paper-sunk hover:text-ink disabled:opacity-50"
+      className='flex min-h-11 w-full items-center gap-2.5 px-3 text-left text-sm text-ink-soft hover:bg-paper-sunk hover:text-ink disabled:opacity-50'
     >
-      <span className="text-ink-subtle" aria-hidden="true">
+      <span className='text-ink-subtle' aria-hidden='true'>
         {icon}
       </span>
       {label}

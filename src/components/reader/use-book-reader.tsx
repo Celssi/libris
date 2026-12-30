@@ -1,32 +1,32 @@
-"use client";
+'use client';
 
-import type { Rendition } from "epubjs";
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
-import { useCallback, useEffect, useReducer, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { ReaderHeader } from "@/components/reader/reader-header";
-import { ReaderViewport } from "@/components/reader/reader-viewport";
-import { initialReaderUiState, readerUiReducer } from "@/components/reader/reader-reducer";
-import { ReaderLoadingShell, ReaderMessage } from "@/components/reader/reader-states";
-import { applyEpubTheme, pageThemeClass } from "@/components/reader/reader-styles";
-import type { Book, LoadState, SaveState } from "@/components/reader/reader-styles";
-import { useBookmarks } from "@/hooks/use-bookmarks";
-import type { ReaderFontFamily, ReaderTheme } from "@/lib/types";
-import { apiFetch } from "@/lib/api";
-import { copy } from "@/lib/copy";
-import { searchEpub } from "@/lib/epub-search";
-import { normalizeReaderSearchQuery, type ReaderSearchHit } from "@/lib/reader-search";
-import { readOfflineBook, saveOfflineBook, updateOfflineCfi } from "@/lib/offline-book-cache";
-import { forgetOpenBook, rememberOpenBook } from "@/lib/resume-reading";
-import { cn } from "@/lib/utils";
+import type { Rendition } from 'epubjs';
+import Link from 'next/link';
+import { ArrowLeft } from 'lucide-react';
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { ReaderHeader } from '@/components/reader/reader-header';
+import { ReaderViewport } from '@/components/reader/reader-viewport';
+import { initialReaderUiState, readerUiReducer } from '@/components/reader/reader-reducer';
+import { ReaderLoadingShell, ReaderMessage } from '@/components/reader/reader-states';
+import { applyEpubTheme, pageThemeClass } from '@/components/reader/reader-styles';
+import type { Book, LoadState, SaveState } from '@/components/reader/reader-styles';
+import { useBookmarks } from '@/hooks/use-bookmarks';
+import type { ReaderFontFamily, ReaderTheme } from '@/lib/types';
+import { apiFetch } from '@/lib/api';
+import { copy } from '@/lib/copy';
+import { searchEpub } from '@/lib/epub-search';
+import { normalizeReaderSearchQuery, type ReaderSearchHit } from '@/lib/reader-search';
+import { readOfflineBook, saveOfflineBook, updateOfflineCfi } from '@/lib/offline-book-cache';
+import { forgetOpenBook, rememberOpenBook } from '@/lib/resume-reading';
+import { cn } from '@/lib/utils';
 
 function useBookReader(id: string) {
-  const [loadState, setLoadState] = useState<LoadState>({ kind: "loading" });
+  const [loadState, setLoadState] = useState<LoadState>({ kind: 'loading' });
   const [location, setLocation] = useState<string | null>(null);
   const [readerData, setReaderData] = useState<ArrayBuffer | null>(null);
   const [offlineCached, setOfflineCached] = useState(false);
-  const [saveState, setSaveState] = useState<SaveState>({ kind: "idle" });
+  const [saveState, setSaveState] = useState<SaveState>({ kind: 'idle' });
   const [ui, dispatch] = useReducer(readerUiReducer, initialReaderUiState);
 
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -39,21 +39,19 @@ function useBookReader(id: string) {
   const bm = useBookmarks(id);
 
   const loadBook = useCallback(async () => {
-    setLoadState({ kind: "loading" });
+    setLoadState({ kind: 'loading' });
     setReaderData(null);
     setOfflineCached(false);
     try {
-      const [bookResponse, progressResponse, contentResponse, settingsResponse] = await Promise.all(
-        [
-          apiFetch(`/api/library/book/${id}`),
-          apiFetch(`/api/library/book/${id}/progress`),
-          apiFetch(`/api/library/book/${id}/content`),
-          apiFetch("/api/library/settings"),
-        ],
-      );
+      const [bookResponse, progressResponse, contentResponse, settingsResponse] = await Promise.all([
+        apiFetch(`/api/library/book/${id}`),
+        apiFetch(`/api/library/book/${id}/progress`),
+        apiFetch(`/api/library/book/${id}/content`),
+        apiFetch('/api/library/settings'),
+      ]);
 
       if (bookResponse.status === 404) {
-        setLoadState({ kind: "not-found" });
+        setLoadState({ kind: 'not-found' });
         return;
       }
 
@@ -78,24 +76,19 @@ function useBookReader(id: string) {
           readerFontFamily?: string;
           readerBionic?: boolean;
         };
-        const validThemes = new Set<ReaderTheme>(["light", "dark", "sepia"]);
-        const validFonts = new Set<ReaderFontFamily>(["serif", "sans-serif", "monospace"]);
+        const validThemes = new Set<ReaderTheme>(['light', 'dark', 'sepia']);
+        const validFonts = new Set<ReaderFontFamily>(['serif', 'sans-serif', 'monospace']);
         dispatch({
-          type: "applySettings",
+          type: 'applySettings',
           settings: {
             ...(settings.readerTheme && validThemes.has(settings.readerTheme as ReaderTheme)
               ? { readerTheme: settings.readerTheme as ReaderTheme }
               : {}),
-            ...(typeof settings.readerFontSize === "number"
-              ? { readerFontSize: settings.readerFontSize }
-              : {}),
-            ...(settings.readerFontFamily &&
-            validFonts.has(settings.readerFontFamily as ReaderFontFamily)
+            ...(typeof settings.readerFontSize === 'number' ? { readerFontSize: settings.readerFontSize } : {}),
+            ...(settings.readerFontFamily && validFonts.has(settings.readerFontFamily as ReaderFontFamily)
               ? { readerFontFamily: settings.readerFontFamily as ReaderFontFamily }
               : {}),
-            ...(typeof settings.readerBionic === "boolean"
-              ? { readerBionic: settings.readerBionic }
-              : {}),
+            ...(typeof settings.readerBionic === 'boolean' ? { readerBionic: settings.readerBionic } : {}),
           },
         });
       }
@@ -103,7 +96,7 @@ function useBookReader(id: string) {
       const savedCfi = progressData.progress?.cfi ?? null;
       pendingRestoreCfiRef.current = savedCfi;
       setLocation(savedCfi);
-      setLoadState({ kind: "ready", book: bookData.book });
+      setLoadState({ kind: 'ready', book: bookData.book });
       void saveOfflineBook({
         id,
         book: bookData.book,
@@ -117,11 +110,11 @@ function useBookReader(id: string) {
         setLocation(cached.cfi);
         setReaderData(cached.content);
         setOfflineCached(true);
-        setLoadState({ kind: "ready", book: cached.book });
+        setLoadState({ kind: 'ready', book: cached.book });
         return;
       }
-      const message = error instanceof Error ? error.message : "Unknown error";
-      setLoadState({ kind: "error", message });
+      const message = error instanceof Error ? error.message : 'Unknown error';
+      setLoadState({ kind: 'error', message });
     }
   }, [id]);
 
@@ -142,11 +135,11 @@ function useBookReader(id: string) {
 
   const saveProgress = useCallback(
     async (cfi: string, percentage?: number | null) => {
-      setSaveState({ kind: "saving" });
+      setSaveState({ kind: 'saving' });
       try {
         const response = await apiFetch(`/api/library/book/${id}/progress`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             cfi,
             ...(percentage != null ? { percentage } : {}),
@@ -155,14 +148,14 @@ function useBookReader(id: string) {
         if (!response.ok) {
           throw new Error(`Save failed (${response.status})`);
         }
-        setSaveState({ kind: "saved" });
+        setSaveState({ kind: 'saved' });
         if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
         saveTimerRef.current = setTimeout(() => {
-          setSaveState({ kind: "idle" });
+          setSaveState({ kind: 'idle' });
         }, 1500);
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown error";
-        setSaveState({ kind: "error", message });
+        const message = error instanceof Error ? error.message : 'Unknown error';
+        setSaveState({ kind: 'error', message });
       }
     },
     [id],
@@ -177,12 +170,12 @@ function useBookReader(id: string) {
 
   const changeReaderTheme = useCallback(
     (theme: ReaderTheme) => {
-      dispatch({ type: "setTheme", theme });
+      dispatch({ type: 'setTheme', theme });
       const rendition = renditionRef.current;
       if (rendition) applyEpubTheme(rendition, theme, ui.fontSize, ui.fontFamily);
-      void apiFetch("/api/library/settings", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
+      void apiFetch('/api/library/settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ readerTheme: theme }),
       });
     },
@@ -191,12 +184,12 @@ function useBookReader(id: string) {
 
   const changeFontSize = useCallback(
     (size: number) => {
-      dispatch({ type: "setFontSize", size });
+      dispatch({ type: 'setFontSize', size });
       const rendition = renditionRef.current;
       if (rendition) applyEpubTheme(rendition, ui.readerTheme, size, ui.fontFamily);
-      void apiFetch("/api/library/settings", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
+      void apiFetch('/api/library/settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ readerFontSize: size }),
       });
     },
@@ -204,22 +197,22 @@ function useBookReader(id: string) {
   );
 
   const changeBionic = useCallback((enabled: boolean) => {
-    dispatch({ type: "setBionic", enabled });
-    void apiFetch("/api/library/settings", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
+    dispatch({ type: 'setBionic', enabled });
+    void apiFetch('/api/library/settings', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ readerBionic: enabled }),
     });
   }, []);
 
   const changeFontFamily = useCallback(
     (family: ReaderFontFamily) => {
-      dispatch({ type: "setFontFamily", family });
+      dispatch({ type: 'setFontFamily', family });
       const rendition = renditionRef.current;
       if (rendition) applyEpubTheme(rendition, ui.readerTheme, ui.fontSize, family);
-      void apiFetch("/api/library/settings", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
+      void apiFetch('/api/library/settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ readerFontFamily: family }),
       });
     },
@@ -234,28 +227,25 @@ function useBookReader(id: string) {
   const onLocationChanged = useCallback(
     (cfi: string, percentage: number | null) => {
       setLocation(cfi);
-      dispatch({ type: "setReadProgress", progress: percentage });
+      dispatch({ type: 'setReadProgress', progress: percentage });
       void updateOfflineCfi(id, cfi);
       void saveProgress(cfi, percentage);
     },
     [id, saveProgress],
   );
 
-  const searchBook = useCallback(
-    async (query: string): Promise<{ hits: ReaderSearchHit[]; truncated: boolean }> => {
-      const normalizedQuery = normalizeReaderSearchQuery(query);
-      if (!normalizedQuery) return { hits: [], truncated: false };
-      const rendition = renditionRef.current;
-      if (!rendition) return { hits: [], truncated: false };
-      try {
-        const result = await searchEpub(rendition, query);
-        return { hits: result.hits, truncated: result.truncated };
-      } catch {
-        return { hits: [], truncated: false };
-      }
-    },
-    [],
-  );
+  const searchBook = useCallback(async (query: string): Promise<{ hits: ReaderSearchHit[]; truncated: boolean }> => {
+    const normalizedQuery = normalizeReaderSearchQuery(query);
+    if (!normalizedQuery) return { hits: [], truncated: false };
+    const rendition = renditionRef.current;
+    if (!rendition) return { hits: [], truncated: false };
+    try {
+      const result = await searchEpub(rendition, query);
+      return { hits: result.hits, truncated: result.truncated };
+    } catch {
+      return { hits: [], truncated: false };
+    }
+  }, []);
 
   const navigateToSearchHit = useCallback((cfi: string) => {
     const rendition = renditionRef.current;
@@ -297,11 +287,11 @@ export function BookReaderShell({ id }: { id: string }) {
   const rootRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    if (reader.loadState.kind === "not-found") {
+    if (reader.loadState.kind === 'not-found') {
       forgetOpenBook();
       return;
     }
-    if (reader.loadState.kind !== "ready") {
+    if (reader.loadState.kind !== 'ready') {
       return;
     }
     rememberOpenBook(id);
@@ -309,9 +299,9 @@ export function BookReaderShell({ id }: { id: string }) {
     const onPageHide = () => {
       unloading = true;
     };
-    window.addEventListener("pagehide", onPageHide);
+    window.addEventListener('pagehide', onPageHide);
     return () => {
-      window.removeEventListener("pagehide", onPageHide);
+      window.removeEventListener('pagehide', onPageHide);
       if (!unloading) forgetOpenBook();
     };
   }, [id, reader.loadState.kind]);
@@ -349,23 +339,23 @@ export function BookReaderShell({ id }: { id: string }) {
         setImmersive(false);
       }
     };
-    document.addEventListener("fullscreenchange", onChange);
-    return () => document.removeEventListener("fullscreenchange", onChange);
+    document.addEventListener('fullscreenchange', onChange);
+    return () => document.removeEventListener('fullscreenchange', onChange);
   }, []);
 
-  if (reader.loadState.kind === "loading") {
+  if (reader.loadState.kind === 'loading') {
     return <ReaderLoadingShell message={copy.reader.loading} />;
   }
 
-  if (reader.loadState.kind === "not-found") {
+  if (reader.loadState.kind === 'not-found') {
     return (
       <ReaderMessage
         title={copy.reader.notFoundTitle}
         description={copy.reader.notFoundLead}
         primaryAction={
           <Button asChild>
-            <Link href="/" onClick={() => forgetOpenBook()}>
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            <Link href='/' onClick={() => forgetOpenBook()}>
+              <ArrowLeft className='h-4 w-4' aria-hidden='true' />
               {copy.reader.backToLibrary}
             </Link>
           </Button>
@@ -374,18 +364,16 @@ export function BookReaderShell({ id }: { id: string }) {
     );
   }
 
-  if (reader.loadState.kind === "error") {
+  if (reader.loadState.kind === 'error') {
     return (
       <ReaderMessage
         title={copy.reader.openFailed}
         description={reader.loadState.message}
-        tone="danger"
-        primaryAction={
-          <Button onClick={() => void reader.loadBook()}>{copy.reader.tryAgain}</Button>
-        }
+        tone='danger'
+        primaryAction={<Button onClick={() => void reader.loadBook()}>{copy.reader.tryAgain}</Button>}
         secondaryAction={
-          <Button asChild variant="outline">
-            <Link href="/" onClick={() => forgetOpenBook()}>
+          <Button asChild variant='outline'>
+            <Link href='/' onClick={() => forgetOpenBook()}>
               {copy.reader.back}
             </Link>
           </Button>
@@ -404,25 +392,23 @@ export function BookReaderShell({ id }: { id: string }) {
     <main
       ref={rootRef}
       className={cn(
-        "flex min-h-dvh flex-col transition-colors duration-200",
+        'flex min-h-dvh flex-col transition-colors duration-200',
         pageThemeClass[reader.ui.readerTheme],
-        immersive && "fixed inset-0 z-40 h-dvh min-h-0",
+        immersive && 'fixed inset-0 z-40 h-dvh min-h-0',
       )}
       style={
         immersive
           ? {
-              paddingTop: "env(safe-area-inset-top)",
-              paddingRight: "env(safe-area-inset-right)",
-              paddingBottom: "env(safe-area-inset-bottom)",
-              paddingLeft: "env(safe-area-inset-left)",
+              paddingTop: 'env(safe-area-inset-top)',
+              paddingRight: 'env(safe-area-inset-right)',
+              paddingBottom: 'env(safe-area-inset-bottom)',
+              paddingLeft: 'env(safe-area-inset-left)',
             }
           : undefined
       }
     >
       {reader.offlineCached ? (
-        <p className="bg-paper-sunk px-4 py-2 text-center text-xs text-ink-muted">
-          {copy.reader.offlineCached}
-        </p>
+        <p className='bg-paper-sunk px-4 py-2 text-center text-xs text-ink-muted'>{copy.reader.offlineCached}</p>
       ) : null}
       <ReaderHeader
         book={book}
@@ -430,17 +416,17 @@ export function BookReaderShell({ id }: { id: string }) {
         location={reader.location}
         stopTtsRef={reader.stopTtsRef}
         ttsActiveRef={reader.ttsActiveRef}
-        onTtsStatusChange={(phase, line) => reader.dispatch({ type: "setTtsStatus", phase, line })}
+        onTtsStatusChange={(phase, line) => reader.dispatch({ type: 'setTtsStatus', phase, line })}
         applyProgressFromTts={reader.applyProgressFromTts}
         bookmarks={reader.bm.bookmarks}
         bookmarksOpen={reader.ui.bookmarksOpen}
-        onToggleBookmarks={() => reader.dispatch({ type: "toggleBookmarks" })}
+        onToggleBookmarks={() => reader.dispatch({ type: 'toggleBookmarks' })}
         onAddBookmark={(label) => {
           if (reader.location) void reader.bm.add(reader.location, label);
         }}
         onRemoveBookmark={(bmId) => void reader.bm.remove(bmId)}
         onNavigateBookmark={(cfi) => {
-          reader.dispatch({ type: "setBookmarksOpen", open: false });
+          reader.dispatch({ type: 'setBookmarksOpen', open: false });
           reader.onLocationChanged(cfi, null);
         }}
         onThemeChange={reader.changeReaderTheme}
@@ -459,7 +445,7 @@ export function BookReaderShell({ id }: { id: string }) {
         onEnterFullscreen={enterFullscreen}
         searchBook={reader.searchBook}
         onNavigateSearchHit={(cfi) => {
-          reader.dispatch({ type: "setBookmarksOpen", open: false });
+          reader.dispatch({ type: 'setBookmarksOpen', open: false });
           reader.navigateToSearchHit(cfi);
         }}
       />

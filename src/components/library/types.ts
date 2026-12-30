@@ -18,7 +18,7 @@ export type CatalogBook = {
 };
 
 export type CatalogSettings = {
-  themeMode: "dark" | "light";
+  themeMode: 'dark' | 'light';
   updatedAt: string;
 };
 
@@ -32,14 +32,14 @@ export type ScanResult = {
   failedFiles: string[];
 };
 
-export type SortMode = "recent" | "title" | "author" | "series";
-export type ViewMode = "grid" | "list";
-export type ReadStatusFilter = "all" | "read" | "unread";
-export type NavSection = "catalog" | "continue" | "settings";
+export type SortMode = 'recent' | 'title' | 'author' | 'series';
+export type ViewMode = 'grid' | 'list';
+export type ReadStatusFilter = 'all' | 'read' | 'unread';
+export type NavSection = 'catalog' | 'continue' | 'settings';
 
 export type FeedbackState =
-  | { kind: "idle" }
-  | { kind: "info"; title: string; message?: string }
-  | { kind: "progress"; title: string; message?: string }
-  | { kind: "success"; title: string; message?: string }
-  | { kind: "error"; title: string; message?: string };
+  | { kind: 'idle' }
+  | { kind: 'info'; title: string; message?: string }
+  | { kind: 'progress'; title: string; message?: string }
+  | { kind: 'success'; title: string; message?: string }
+  | { kind: 'error'; title: string; message?: string };

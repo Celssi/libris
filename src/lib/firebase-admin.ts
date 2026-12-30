@@ -1,6 +1,6 @@
-import { initializeApp, getApps } from "firebase-admin/app";
-import { getAuth } from "firebase-admin/auth";
-import { getFirestore } from "firebase-admin/firestore";
+import { initializeApp, getApps } from 'firebase-admin/app';
+import { getAuth } from 'firebase-admin/auth';
+import { getFirestore } from 'firebase-admin/firestore';
 
 function getAdminApp() {
   const existing = getApps()[0];
@@ -10,7 +10,7 @@ function getAdminApp() {
 
   const projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
   if (!projectId) {
-    throw new Error("NEXT_PUBLIC_FIREBASE_PROJECT_ID is required for Firebase Admin");
+    throw new Error('NEXT_PUBLIC_FIREBASE_PROJECT_ID is required for Firebase Admin');
   }
 
   return initializeApp({ projectId });

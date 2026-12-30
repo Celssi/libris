@@ -1,11 +1,11 @@
-import { z } from "zod";
-import { requireAllowedUser } from "@/lib/apiAuth";
-import { copy } from "@/lib/copy";
-import { createBookmark, getBookById, listBookmarks } from "@/lib/db";
+import { z } from 'zod';
+import { requireAllowedUser } from '@/lib/apiAuth';
+import { copy } from '@/lib/copy';
+import { createBookmark, getBookById, listBookmarks } from '@/lib/db';
 
 const createSchema = z.object({
   cfi: z.string().min(1),
-  label: z.string().default(""),
+  label: z.string().default(''),
 });
 
 export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
@@ -32,15 +32,12 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   try {
     json = await request.json();
   } catch {
-    return Response.json({ error: "Invalid JSON body." }, { status: 400 });
+    return Response.json({ error: 'Invalid JSON body.' }, { status: 400 });
   }
 
   const parsed = createSchema.safeParse(json);
   if (!parsed.success) {
-    return Response.json(
-      { error: "Invalid input.", details: parsed.error.flatten() },
-      { status: 400 },
-    );
+    return Response.json({ error: 'Invalid input.', details: parsed.error.flatten() }, { status: 400 });
   }
 
   const bookmark = await createBookmark(id, parsed.data.cfi, parsed.data.label);

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   CatalogBook,
   CatalogSettings,
@@ -8,19 +8,19 @@ import type {
   ScanResult,
   SortMode,
   ViewMode,
-} from "@/components/library/types";
-import { apiFetch } from "@/lib/api";
+} from '@/components/library/types';
+import { apiFetch } from '@/lib/api';
 import {
   bookMatchesFilters,
   catalogErrorMessage,
   CATALOG_FETCH_TIMEOUT_MS,
   CATALOG_PAGE_SIZE,
   type CatalogListResult,
-} from "@/lib/catalog/list";
-import { copy, scanSummary } from "@/lib/copy";
-import { inspectEpubUpload, MAX_EPUB_BYTES } from "@/lib/upload";
+} from '@/lib/catalog/list';
+import { copy, scanSummary } from '@/lib/copy';
+import { inspectEpubUpload, MAX_EPUB_BYTES } from '@/lib/upload';
 
-type LoadReason = "initial" | "filter" | "more" | "retry" | "scan";
+type LoadReason = 'initial' | 'filter' | 'more' | 'retry' | 'scan';
 
 type CatalogFilterState = {
   search: string;
@@ -41,12 +41,12 @@ export function useLibraryCatalog() {
   const [matchedTotal, setMatchedTotal] = useState(0);
   const [authors, setAuthors] = useState<string[]>([]);
   const [settings, setSettings] = useState<CatalogSettings | null>(null);
-  const [search, setSearch] = useState("");
-  const [author, setAuthor] = useState("");
-  const [readStatus, setReadStatus] = useState<ReadStatusFilter>("all");
-  const [sort, setSort] = useState<SortMode>("author");
-  const [viewMode, setViewMode] = useState<ViewMode>("grid");
-  const [activeSection, setActiveSection] = useState<NavSection>("catalog");
+  const [search, setSearch] = useState('');
+  const [author, setAuthor] = useState('');
+  const [readStatus, setReadStatus] = useState<ReadStatusFilter>('all');
+  const [sort, setSort] = useState<SortMode>('author');
+  const [viewMode, setViewMode] = useState<ViewMode>('grid');
+  const [activeSection, setActiveSection] = useState<NavSection>('catalog');
   const [initialLoading, setInitialLoading] = useState(true);
   const [catalogLoading, setCatalogLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -58,7 +58,7 @@ export function useLibraryCatalog() {
   const [catalogError, setCatalogError] = useState<string | null>(null);
   // Filter key the current `books` were loaded for (null before the first load).
   const [loadedFilterKey, setLoadedFilterKey] = useState<string | null>(null);
-  const [scanFeedback, setScanFeedback] = useState<FeedbackState>({ kind: "idle" });
+  const [scanFeedback, setScanFeedback] = useState<FeedbackState>({ kind: 'idle' });
   const [clearingProgressId, setClearingProgressId] = useState<string | null>(null);
   const [togglingReadId, setTogglingReadId] = useState<string | null>(null);
 
@@ -112,12 +112,12 @@ export function useLibraryCatalog() {
       }
 
       const params = new URLSearchParams();
-      if (searchTerm.trim()) params.set("search", searchTerm.trim());
-      if (authorFilter) params.set("author", authorFilter);
-      params.set("read", readStatusFilter);
-      params.set("sort", sortMode);
-      params.set("page", String(nextPage));
-      params.set("limit", String(CATALOG_PAGE_SIZE));
+      if (searchTerm.trim()) params.set('search', searchTerm.trim());
+      if (authorFilter) params.set('author', authorFilter);
+      params.set('read', readStatusFilter);
+      params.set('sort', sortMode);
+      params.set('page', String(nextPage));
+      params.set('limit', String(CATALOG_PAGE_SIZE));
 
       const controller = new AbortController();
       const timeoutId = window.setTimeout(() => controller.abort(), CATALOG_FETCH_TIMEOUT_MS);
@@ -171,7 +171,7 @@ export function useLibraryCatalog() {
 
   const refreshSettings = useCallback(async () => {
     try {
-      const response = await apiFetch("/api/library/settings");
+      const response = await apiFetch('/api/library/settings');
       if (!response.ok) {
         throw new Error(`Settings request failed with ${response.status}`);
       }
@@ -187,27 +187,27 @@ export function useLibraryCatalog() {
   const runScan = useCallback(async (): Promise<ScanResult | null> => {
     setScanning(true);
     setScanFeedback({
-      kind: "progress",
+      kind: 'progress',
       title: copy.scan.progressTitle,
       message: copy.scan.progressMessage,
     });
     try {
-      const response = await apiFetch("/api/library/scan", { method: "POST" });
+      const response = await apiFetch('/api/library/scan', { method: 'POST' });
       if (!response.ok) {
-        const text = await response.text().catch(() => "");
+        const text = await response.text().catch(() => '');
         throw new Error(text || `Scan failed with ${response.status}`);
       }
       const data = (await response.json()) as ScanResult;
       setScanFeedback({
-        kind: data.failed > 0 ? "info" : "success",
+        kind: data.failed > 0 ? 'info' : 'success',
         title: data.failed > 0 ? copy.scan.partialTitle : copy.scan.successTitle,
         message: scanSummary(data),
       });
       return data;
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Unknown error";
+      const message = error instanceof Error ? error.message : 'Unknown error';
       setScanFeedback({
-        kind: "error",
+        kind: 'error',
         title: copy.scan.failedTitle,
         message,
       });
@@ -225,18 +225,18 @@ export function useLibraryCatalog() {
       try {
         const [, bookData] = await Promise.all([
           refreshSettings(),
-          loadPage({ page: 1, append: false, reason: "initial" }),
+          loadPage({ page: 1, append: false, reason: 'initial' }),
         ]);
         if (cancelled) return;
         if (bookData && bookData.catalogTotal === 0) {
           setScanFeedback({
-            kind: "info",
+            kind: 'info',
             title: copy.scan.buildingTitle,
             message: copy.scan.buildingMessage,
           });
           const scan = await runScan();
           if (scan && scan.scanned > 0) {
-            await loadPage({ page: 1, append: false, reason: "scan" });
+            await loadPage({ page: 1, append: false, reason: 'scan' });
           }
         }
       } finally {
@@ -262,7 +262,7 @@ export function useLibraryCatalog() {
     }
 
     const fetchTimer = window.setTimeout(() => {
-      void loadPage({ page: 1, append: false, reason: "filter" });
+      void loadPage({ page: 1, append: false, reason: 'filter' });
     }, 180);
 
     return () => {
@@ -273,81 +273,81 @@ export function useLibraryCatalog() {
 
   const retryCatalog = useCallback(() => {
     setCatalogError(null);
-    void loadPage({ page: 1, append: false, reason: "retry" });
+    void loadPage({ page: 1, append: false, reason: 'retry' });
   }, [loadPage]);
 
   const loadMore = useCallback(() => {
     if (!hasMoreRef.current || loadingMoreRef.current || catalogLoadingRef.current) return;
-    void loadPage({ page: pageRef.current + 1, append: true, reason: "more" });
+    void loadPage({ page: pageRef.current + 1, append: true, reason: 'more' });
   }, [loadPage]);
 
   const triggerScan = useCallback(async () => {
     const scan = await runScan();
     if (scan) {
-      await loadPage({ page: 1, append: false, reason: "scan" });
+      await loadPage({ page: 1, append: false, reason: 'scan' });
     }
   }, [loadPage, runScan]);
 
   const triggerUpload = useCallback(
     async (file: File) => {
       const issue = inspectEpubUpload(file);
-      if (issue === "not-epub") {
+      if (issue === 'not-epub') {
         setScanFeedback({
-          kind: "error",
+          kind: 'error',
           title: copy.scan.uploadFailedTitle,
           message: copy.api.uploadNotEpub,
         });
         return;
       }
-      if (issue === "too-large" || file.size > MAX_EPUB_BYTES) {
+      if (issue === 'too-large' || file.size > MAX_EPUB_BYTES) {
         setScanFeedback({
-          kind: "error",
+          kind: 'error',
           title: copy.scan.uploadFailedTitle,
           message: copy.api.uploadTooLarge,
         });
         return;
       }
-      if (issue === "empty" || issue === "missing") {
+      if (issue === 'empty' || issue === 'missing') {
         setScanFeedback({
-          kind: "error",
+          kind: 'error',
           title: copy.scan.uploadFailedTitle,
-          message: issue === "empty" ? copy.api.uploadEmpty : copy.api.uploadMissing,
+          message: issue === 'empty' ? copy.api.uploadEmpty : copy.api.uploadMissing,
         });
         return;
       }
 
       setUploading(true);
       setScanFeedback({
-        kind: "progress",
+        kind: 'progress',
         title: copy.scan.uploadProgressTitle,
         message: copy.scan.uploadProgressMessage,
       });
       try {
         const body = new FormData();
-        body.set("file", file);
-        const response = await apiFetch("/api/library/upload", { method: "POST", body });
+        body.set('file', file);
+        const response = await apiFetch('/api/library/upload', { method: 'POST', body });
         if (!response.ok) {
           let message: string = copy.api.uploadFailed;
           try {
             const data = (await response.json()) as { error?: string };
             if (data.error) message = data.error;
           } catch {
-            const text = await response.text().catch(() => "");
+            const text = await response.text().catch(() => '');
             if (text) message = text;
           }
           throw new Error(message);
         }
         const data = (await response.json()) as ScanResult & { filename?: string };
         setScanFeedback({
-          kind: data.failed > 0 ? "info" : "success",
+          kind: data.failed > 0 ? 'info' : 'success',
           title: data.failed > 0 ? copy.scan.partialTitle : copy.scan.uploadSuccessTitle,
           message: scanSummary(data),
         });
-        await loadPage({ page: 1, append: false, reason: "scan" });
+        await loadPage({ page: 1, append: false, reason: 'scan' });
       } catch (error) {
         const message = error instanceof Error ? error.message : copy.api.uploadFailed;
         setScanFeedback({
-          kind: "error",
+          kind: 'error',
           title: copy.scan.uploadFailedTitle,
           message,
         });
@@ -362,19 +362,18 @@ export function useLibraryCatalog() {
     setClearingProgressId(bookId);
     try {
       const response = await apiFetch(`/api/library/book/${bookId}/progress`, {
-        method: "DELETE",
+        method: 'DELETE',
       });
       if (!response.ok) {
         throw new Error(`Delete failed with ${response.status}`);
       }
-      const clear = (book: CatalogBook) =>
-        book.id === bookId ? { ...book, progress: null } : book;
+      const clear = (book: CatalogBook) => (book.id === bookId ? { ...book, progress: null } : book);
       setBooks((previous) => previous.map(clear));
       setContinueBooks((previous) => previous.filter((book) => book.id !== bookId));
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Unknown error";
+      const message = error instanceof Error ? error.message : 'Unknown error';
       setScanFeedback({
-        kind: "error",
+        kind: 'error',
         title: copy.scan.progressRemoveFailed,
         message,
       });
@@ -388,8 +387,8 @@ export function useLibraryCatalog() {
       setTogglingReadId(bookId);
       try {
         const response = await apiFetch(`/api/library/book/${bookId}/read`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ isRead }),
         });
         if (!response.ok) {
@@ -398,19 +397,19 @@ export function useLibraryCatalog() {
         const apply = (book: CatalogBook) => (book.id === bookId ? { ...book, isRead } : book);
         setBooks((previous) => {
           const updated = previous.map(apply);
-          if (readStatus === "read" && !isRead) {
+          if (readStatus === 'read' && !isRead) {
             return updated.filter((book) => book.id !== bookId);
           }
-          if (readStatus === "unread" && isRead) {
+          if (readStatus === 'unread' && isRead) {
             return updated.filter((book) => book.id !== bookId);
           }
           return updated;
         });
         setContinueBooks((previous) => previous.map(apply));
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown error";
+        const message = error instanceof Error ? error.message : 'Unknown error';
         setScanFeedback({
-          kind: "error",
+          kind: 'error',
           title: copy.scan.readToggleFailed,
           message,
         });
@@ -422,10 +421,8 @@ export function useLibraryCatalog() {
   );
 
   const visibleBooks = useMemo(() => {
-    if (activeSection === "continue") {
-      return continueBooks.filter((book) =>
-        bookMatchesFilters(book, { search, author, readStatus }),
-      );
+    if (activeSection === 'continue') {
+      return continueBooks.filter((book) => bookMatchesFilters(book, { search, author, readStatus }));
     }
     return books;
   }, [activeSection, author, books, continueBooks, readStatus, search]);
@@ -434,27 +431,25 @@ export function useLibraryCatalog() {
 
   const lastReadBook = continueBooks[0] ?? null;
 
-  const filtersActive = Boolean(search.trim() || author || readStatus !== "all");
+  const filtersActive = Boolean(search.trim() || author || readStatus !== 'all');
 
   // True from a filter change until results for it arrive (covers the input
   // debounce too), so the UI never presents stale or "empty" results as final.
   const resultsPending =
-    activeSection === "catalog" &&
+    activeSection === 'catalog' &&
     !catalogError &&
-    (initialLoading ||
-      catalogLoading ||
-      loadedFilterKey !== filterKeyOf({ search, author, readStatus, sort }));
+    (initialLoading || catalogLoading || loadedFilterKey !== filterKeyOf({ search, author, readStatus, sort }));
 
   const clearFilters = useCallback(() => {
-    setSearch("");
-    setAuthor("");
-    setReadStatus("all");
+    setSearch('');
+    setAuthor('');
+    setReadStatus('all');
   }, []);
 
   return {
     books: visibleBooks,
     totalBooks,
-    matchedTotal: activeSection === "continue" ? visibleBooks.length : matchedTotal,
+    matchedTotal: activeSection === 'continue' ? visibleBooks.length : matchedTotal,
     authors,
     settings,
     search,
@@ -473,7 +468,7 @@ export function useLibraryCatalog() {
     catalogLoading,
     resultsPending,
     loadingMore,
-    hasMore: activeSection === "catalog" && hasMore,
+    hasMore: activeSection === 'catalog' && hasMore,
     scanning,
     uploading,
     catalogError,

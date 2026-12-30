@@ -21,12 +21,12 @@ export type ReadingProgress = {
   updatedAt: string;
 };
 
-export type ReaderTheme = "light" | "dark" | "sepia";
+export type ReaderTheme = 'light' | 'dark' | 'sepia';
 
-export type ReaderFontFamily = "serif" | "sans-serif" | "monospace";
+export type ReaderFontFamily = 'serif' | 'sans-serif' | 'monospace';
 
 export type AppSettings = {
-  themeMode: "dark" | "light";
+  themeMode: 'dark' | 'light';
   readerTheme: ReaderTheme;
   readerFontSize: number;
   readerFontFamily: ReaderFontFamily;

@@ -1,23 +1,17 @@
-"use client";
+'use client';
 
-import { useCallback, useRef, type ReactNode } from "react";
-import { copy } from "@/lib/copy";
+import { useCallback, useRef, type ReactNode } from 'react';
+import { copy } from '@/lib/copy';
 
 type ModalDialogProps = {
   open: boolean;
   onClose: () => void;
-  "aria-label": string;
+  'aria-label': string;
   className?: string;
   children: ReactNode;
 };
 
-export function ModalDialog({
-  open,
-  onClose,
-  "aria-label": ariaLabel,
-  className,
-  children,
-}: ModalDialogProps) {
+export function ModalDialog({ open, onClose, 'aria-label': ariaLabel, className, children }: ModalDialogProps) {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
 
   const bindDialog = useCallback(
@@ -39,17 +33,17 @@ export function ModalDialog({
       aria-label={ariaLabel}
       className={
         className ??
-        "fixed inset-0 z-50 m-0 flex h-full max-h-none w-full max-w-none items-center justify-center border-0 bg-transparent p-6 backdrop:bg-ink/55 open:flex"
+        'fixed inset-0 z-50 m-0 flex h-full max-h-none w-full max-w-none items-center justify-center border-0 bg-transparent p-6 backdrop:bg-ink/55 open:flex'
       }
       onClose={onClose}
     >
       <button
-        type="button"
-        className="absolute inset-0 cursor-default bg-transparent"
+        type='button'
+        className='absolute inset-0 cursor-default bg-transparent'
         aria-label={copy.dialog.close}
         onClick={onClose}
       />
-      <div className="relative z-10">{children}</div>
+      <div className='relative z-10'>{children}</div>
     </dialog>
   );
 }

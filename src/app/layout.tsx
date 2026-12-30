@@ -1,29 +1,29 @@
-import type { Metadata, Viewport } from "next";
-import { Fraunces, Geist, Geist_Mono } from "next/font/google";
-import "./globals.css";
-import { AuthGate } from "@/components/auth-gate";
-import { ErrorBoundary } from "@/components/error-boundary";
-import { PwaRegister } from "@/components/pwa-register";
-import { SplashScreenLinks } from "@/components/splash-screen-links";
-import { AuthProvider } from "@/context/AuthContext";
-import { copy } from "@/lib/copy";
-import { SHELL_THEME_SCRIPT } from "@/lib/shell-theme";
+import type { Metadata, Viewport } from 'next';
+import { Fraunces, Geist, Geist_Mono } from 'next/font/google';
+import './globals.css';
+import { AuthGate } from '@/components/auth-gate';
+import { ErrorBoundary } from '@/components/error-boundary';
+import { PwaRegister } from '@/components/pwa-register';
+import { SplashScreenLinks } from '@/components/splash-screen-links';
+import { AuthProvider } from '@/context/AuthContext';
+import { copy } from '@/lib/copy';
+import { SHELL_THEME_SCRIPT } from '@/lib/shell-theme';
 
 const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
+  variable: '--font-geist-sans',
+  subsets: ['latin'],
 });
 
 const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
+  variable: '--font-geist-mono',
+  subsets: ['latin'],
 });
 
 const fraunces = Fraunces({
-  variable: "--font-fraunces",
-  subsets: ["latin"],
-  display: "swap",
-  axes: ["opsz", "SOFT"],
+  variable: '--font-fraunces',
+  subsets: ['latin'],
+  display: 'swap',
+  axes: ['opsz', 'SOFT'],
 });
 
 export const metadata: Metadata = {
@@ -33,23 +33,23 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     title: copy.brand.name,
-    statusBarStyle: "default",
+    statusBarStyle: 'default',
   },
   icons: {
     icon: [
-      { url: "/favicon.ico", sizes: "48x48" },
-      { url: "/icons/favicon-32x32.png", sizes: "32x32", type: "image/png" },
-      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
-      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+      { url: '/favicon.ico', sizes: '48x48' },
+      { url: '/icons/favicon-32x32.png', sizes: '32x32', type: 'image/png' },
+      { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+      { url: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
     ],
-    apple: "/apple-icon.png",
+    apple: '/apple-icon.png',
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#f4efe7",
-  colorScheme: "light dark",
-  viewportFit: "cover",
+  themeColor: '#f4efe7',
+  colorScheme: 'light dark',
+  viewportFit: 'cover',
 };
 
 export default function RootLayout({
@@ -59,13 +59,13 @@ export default function RootLayout({
 }>) {
   return (
     <html
-      lang="fi"
-      data-theme="light"
+      lang='fi'
+      data-theme='light'
       suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} ${fraunces.variable}`}
     >
       <head>
-        <script id="libris-shell-theme" dangerouslySetInnerHTML={{ __html: SHELL_THEME_SCRIPT }} />
+        <script id='libris-shell-theme' dangerouslySetInnerHTML={{ __html: SHELL_THEME_SCRIPT }} />
         <SplashScreenLinks />
       </head>
       <body>

@@ -1,23 +1,23 @@
-import { initializeApp, getApps } from "firebase/app";
-import { getAuth, GoogleAuthProvider } from "firebase/auth";
+import { initializeApp, getApps } from 'firebase/app';
+import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 
 const requiredEnvVars = [
-  "NEXT_PUBLIC_FIREBASE_API_KEY",
-  "NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN",
-  "NEXT_PUBLIC_FIREBASE_PROJECT_ID",
-  "NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET",
-  "NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID",
-  "NEXT_PUBLIC_FIREBASE_APP_ID",
+  'NEXT_PUBLIC_FIREBASE_API_KEY',
+  'NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN',
+  'NEXT_PUBLIC_FIREBASE_PROJECT_ID',
+  'NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET',
+  'NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID',
+  'NEXT_PUBLIC_FIREBASE_APP_ID',
 ] as const;
 
 function validateFirebaseConfig() {
-  if (typeof window !== "undefined") {
+  if (typeof window !== 'undefined') {
     return;
   }
 
   const missing = requiredEnvVars.filter((key) => !process.env[key]);
   if (missing.length > 0) {
-    throw new Error(`Missing required Firebase env vars: ${missing.join(", ")}. Check .env file.`);
+    throw new Error(`Missing required Firebase env vars: ${missing.join(', ')}. Check .env file.`);
   }
 }
 
@@ -37,8 +37,8 @@ const app = getApps().length > 0 ? getApps()[0] : initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 
-const allowedEmailsEnv = process.env.NEXT_PUBLIC_ALLOWED_EMAILS ?? "";
-export const ALLOWED_EMAILS: string[] = allowedEmailsEnv.split(",").flatMap((email) => {
+const allowedEmailsEnv = process.env.NEXT_PUBLIC_ALLOWED_EMAILS ?? '';
+export const ALLOWED_EMAILS: string[] = allowedEmailsEnv.split(',').flatMap((email) => {
   const trimmed = email.trim().toLowerCase();
   return trimmed ? [trimmed] : [];
 });

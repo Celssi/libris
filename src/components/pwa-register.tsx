@@ -1,7 +1,7 @@
-"use client";
+'use client';
 
-import { useEffect } from "react";
-import { startPwaUpdates } from "@/lib/pwaUpdate";
+import { useEffect } from 'react';
+import { startPwaUpdates } from '@/lib/pwaUpdate';
 
 /**
  * Registers the service worker so Chrome and Android can offer install,

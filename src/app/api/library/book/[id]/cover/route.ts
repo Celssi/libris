@@ -1,11 +1,11 @@
-import fs from "node:fs/promises";
-import os from "node:os";
-import path from "node:path";
-import { extractEpubCover } from "@/lib/catalog/extractEpubCover";
-import { requireAllowedUser } from "@/lib/apiAuth";
-import { copy } from "@/lib/copy";
-import { getBookById } from "@/lib/db";
-import { downloadBookToFile, readCoverObject, saveCoverObject } from "@/lib/storage";
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { extractEpubCover } from '@/lib/catalog/extractEpubCover';
+import { requireAllowedUser } from '@/lib/apiAuth';
+import { copy } from '@/lib/copy';
+import { getBookById } from '@/lib/db';
+import { downloadBookToFile, readCoverObject, saveCoverObject } from '@/lib/storage';
 
 export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
   const auth = await requireAllowedUser(request);
@@ -23,8 +23,8 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
     if (cached) {
       return new Response(new Uint8Array(cached.buffer), {
         headers: {
-          "Content-Type": cached.contentType,
-          "Cache-Control": "private, max-age=86400",
+          'Content-Type': cached.contentType,
+          'Cache-Control': 'private, max-age=86400',
         },
       });
     }
@@ -34,13 +34,13 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
     try {
       const cover = await extractEpubCover(tmpPath);
       if (!cover) {
-        return Response.json({ error: "No cover image available." }, { status: 404 });
+        return Response.json({ error: 'No cover image available.' }, { status: 404 });
       }
       await saveCoverObject(id, cover.buffer, cover.contentType);
       return new Response(new Uint8Array(cover.buffer), {
         headers: {
-          "Content-Type": cover.contentType,
-          "Cache-Control": "private, max-age=86400",
+          'Content-Type': cover.contentType,
+          'Cache-Control': 'private, max-age=86400',
         },
       });
     } finally {

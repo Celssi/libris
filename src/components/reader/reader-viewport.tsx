@@ -1,12 +1,12 @@
-"use client";
+'use client';
 
-import type { Contents, Location, NavItem, Rendition } from "epubjs";
-import { Minimize2 } from "lucide-react";
-import dynamic from "next/dynamic";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { applyBionic, clearBionic } from "@/lib/bionic";
-import { Button } from "@/components/ui/button";
-import { ReaderToc } from "@/components/reader/reader-toc";
+import type { Contents, Location, NavItem, Rendition } from 'epubjs';
+import { Minimize2 } from 'lucide-react';
+import dynamic from 'next/dynamic';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { applyBionic, clearBionic } from '@/lib/bionic';
+import { Button } from '@/components/ui/button';
+import { ReaderToc } from '@/components/reader/reader-toc';
 import {
   applyEpubTheme,
   baseReaderStyles,
@@ -16,21 +16,16 @@ import {
   readerEpubOptions,
   subscribeDesktop,
   tocTheme,
-} from "@/components/reader/reader-styles";
-import { copy } from "@/lib/copy";
-import {
-  isReaderChromeTarget,
-  isSpaceActivationTarget,
-  shouldTurnPage,
-} from "@/lib/reader-page-turn";
-import { renditionContents } from "@/lib/rendition-contents";
-import type { ReaderFontFamily, ReaderTheme } from "@/lib/types";
-import { cn } from "@/lib/utils";
-import { useSyncExternalStore } from "react";
+} from '@/components/reader/reader-styles';
+import { copy } from '@/lib/copy';
+import { isReaderChromeTarget, isSpaceActivationTarget, shouldTurnPage } from '@/lib/reader-page-turn';
+import { renditionContents } from '@/lib/rendition-contents';
+import type { ReaderFontFamily, ReaderTheme } from '@/lib/types';
+import { cn } from '@/lib/utils';
+import { useSyncExternalStore } from 'react';
 
 function resizeRendition(rendition: Rendition) {
-  const container = (rendition as Rendition & { manager?: { container?: HTMLElement } }).manager
-    ?.container;
+  const container = (rendition as Rendition & { manager?: { container?: HTMLElement } }).manager?.container;
   // The stage locks its own pixel size, so measure the inset parent instead.
   const box = container?.parentElement ?? container;
   const width = Math.floor(box?.clientWidth ?? 0);
@@ -81,19 +76,15 @@ function attachPageSwipe(rendition: Rendition) {
       tracking = false;
     };
 
-    doc.addEventListener("touchstart", onStart, { passive: true });
-    doc.addEventListener("touchend", onEnd, { passive: true });
-    doc.addEventListener("touchcancel", stop, { passive: true });
+    doc.addEventListener('touchstart', onStart, { passive: true });
+    doc.addEventListener('touchend', onEnd, { passive: true });
+    doc.addEventListener('touchcancel', stop, { passive: true });
   });
 }
 
-const ReactReader = dynamic(() => import("react-reader").then((module) => module.ReactReader), {
+const ReactReader = dynamic(() => import('react-reader').then((module) => module.ReactReader), {
   ssr: false,
-  loading: () => (
-    <div className="grid h-full place-items-center text-sm text-ink-muted">
-      {copy.reader.preparing}
-    </div>
-  ),
+  loading: () => <div className='grid h-full place-items-center text-sm text-ink-muted'>{copy.reader.preparing}</div>,
 });
 
 type ReaderViewportProps = {
@@ -153,12 +144,12 @@ export function ReaderViewport({
       ...baseReaderStyles,
       readerArea: {
         ...baseReaderStyles.readerArea,
-        maxWidth: isDesktop && !immersive ? 800 : "100%",
-        width: "100%",
-        marginLeft: "auto",
-        marginRight: "auto",
+        maxWidth: isDesktop && !immersive ? 800 : '100%',
+        width: '100%',
+        marginLeft: 'auto',
+        marginRight: 'auto',
         background: readerAreaBg[readerTheme],
-        transition: "background 0.2s ease",
+        transition: 'background 0.2s ease',
       },
       reader: {
         ...baseReaderStyles.reader,
@@ -184,12 +175,12 @@ export function ReaderViewport({
       },
       tocButton: {
         ...baseReaderStyles.tocButton,
-        display: isDesktop ? "none" : "block",
+        display: isDesktop ? 'none' : 'block',
         zIndex: 30,
       },
       tocBackground: {
         ...baseReaderStyles.tocBackground,
-        display: isDesktop ? "none" : "block",
+        display: isDesktop ? 'none' : 'block',
       },
     }),
     [immersive, isDesktop, readerTheme, toc],
@@ -210,9 +201,7 @@ export function ReaderViewport({
   useEffect(() => {
     if (!rendition) return;
     const pages = renditionContents(rendition);
-    const changed = pages.some((page) =>
-      bionic ? applyBionic(page.document) : clearBionic(page.document),
-    );
+    const changed = pages.some((page) => (bionic ? applyBionic(page.document) : clearBionic(page.document)));
     if (!changed) return;
     const frame = requestAnimationFrame(() => resizeRendition(rendition));
     return () => cancelAnimationFrame(frame);
@@ -229,27 +218,27 @@ export function ReaderViewport({
       const direction = shouldTurnPage(event.key, target);
       if (!direction) return;
 
-      if (event.key === " " && isSpaceActivationTarget(target)) return;
+      if (event.key === ' ' && isSpaceActivationTarget(target)) return;
 
       const current = renditionRef.current;
       if (!current) return;
 
       event.preventDefault();
       try {
-        if (direction === "next") void current.next();
+        if (direction === 'next') void current.next();
         else void current.prev();
       } catch {
         /* at book boundary */
       }
     };
 
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
   }, [renditionRef]);
 
   return (
     <>
-      <div className="relative flex min-h-0 flex-1">
+      <div className='relative flex min-h-0 flex-1'>
         {isDesktop && !immersive && tocItems.length > 0 ? (
           <ReaderToc
             toc={tocItems}
@@ -259,18 +248,18 @@ export function ReaderViewport({
             onNavigate={navigateToHref}
           />
         ) : null}
-        <section className="relative flex-1">
-          <div className="absolute inset-0">
+        <section className='relative flex-1'>
+          <div className='absolute inset-0'>
             {immersive ? (
               <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="absolute top-3 right-3 z-[300] h-9 w-9 rounded-full p-0 shadow-raised"
+                type='button'
+                variant='outline'
+                size='sm'
+                className='absolute top-3 right-3 z-[300] h-9 w-9 rounded-full p-0 shadow-raised'
                 aria-label={copy.reader.exitFullscreen}
                 onClick={onExitFullscreen}
               >
-                <Minimize2 className="h-4 w-4" aria-hidden="true" />
+                <Minimize2 className='h-4 w-4' aria-hidden='true' />
               </Button>
             ) : null}
             <ReactReader
@@ -282,7 +271,7 @@ export function ReaderViewport({
               getRendition={(rendition) => {
                 renditionRef.current = rendition;
                 setRendition(rendition);
-                rendition.on("relocated", (loc: Location) => {
+                rendition.on('relocated', (loc: Location) => {
                   setCurrentSpineIndex(loc.start.index);
                 });
                 void rendition.book.loaded.navigation.then((navigation) => {
@@ -334,22 +323,15 @@ export function ReaderViewport({
       </div>
 
       {readProgress !== null && !immersive ? (
-        <footer
-          className={cn(
-            "border-t px-5 py-2.5 transition-colors duration-200",
-            headerThemeClass[readerTheme],
-          )}
-        >
-          <div className="mx-auto flex max-w-6xl items-center gap-3">
-            <span className="inline-flex h-1.5 flex-1 overflow-hidden rounded-full bg-current/10">
+        <footer className={cn('border-t px-5 py-2.5 transition-colors duration-200', headerThemeClass[readerTheme])}>
+          <div className='mx-auto flex max-w-6xl items-center gap-3'>
+            <span className='inline-flex h-1.5 flex-1 overflow-hidden rounded-full bg-current/10'>
               <span
-                className="h-full rounded-full bg-accent transition-[width] duration-300"
+                className='h-full rounded-full bg-accent transition-[width] duration-300'
                 style={{ width: `${Math.round(readProgress * 100)}%` }}
               />
             </span>
-            <span className="shrink-0 text-[11px] tabular-nums opacity-60">
-              {Math.round(readProgress * 100)}%
-            </span>
+            <span className='shrink-0 text-[11px] tabular-nums opacity-60'>{Math.round(readProgress * 100)}%</span>
           </div>
         </footer>
       ) : null}

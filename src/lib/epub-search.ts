@@ -1,11 +1,11 @@
-import type { NavItem, Rendition } from "epubjs";
+import type { NavItem, Rendition } from 'epubjs';
 
 import {
   clampReaderSearchExcerpt,
   normalizeReaderSearchQuery,
   toEpubCfi,
   type ReaderSearchResult,
-} from "@/lib/reader-search";
+} from '@/lib/reader-search';
 
 const SECTION_TEXT_LIMIT = 2_000_000;
 const SECTION_MATCH_LIMIT = 20;
@@ -25,7 +25,7 @@ type RawMatch = {
 };
 
 function stripFragment(href: string): string {
-  const path = (href ?? "").split("#")[0] ?? href ?? "";
+  const path = (href ?? '').split('#')[0] ?? href ?? '';
   return path;
 }
 
@@ -51,7 +51,7 @@ async function loadChapters(rendition: Rendition): Promise<SpineEntry[]> {
   const loaded: SpineEntry[] = [];
   await Promise.all(
     entries.map(async (entry) => {
-      if (!entry || typeof entry.cfiBase !== "string") return;
+      if (!entry || typeof entry.cfiBase !== 'string') return;
       try {
         // epub.js' section.load() resolves the document element; use the
         // document when the section already has one loaded.
@@ -73,7 +73,7 @@ async function loadChapters(rendition: Rendition): Promise<SpineEntry[]> {
 }
 
 function entryHref(entry: SpineEntry): string {
-  return entry.href ?? "";
+  return entry.href ?? '';
 }
 
 function chapterLabel(entry: SpineEntry, chapterByHref: Map<string, string>): string {
@@ -81,11 +81,11 @@ function chapterLabel(entry: SpineEntry, chapterByHref: Map<string, string>): st
   const fromToc = chapterByHref.get(stripFragment(href));
   if (fromToc) return fromToc;
   const doc = entry.document;
-  if (!doc) return "";
-  const title = doc.querySelector("title")?.textContent?.trim();
+  if (!doc) return '';
+  const title = doc.querySelector('title')?.textContent?.trim();
   if (title) return title;
-  const heading = doc.querySelector("h1, h2, h3")?.textContent?.trim();
-  return heading ?? stripFragment(href).split("/").pop() ?? "";
+  const heading = doc.querySelector('h1, h2, h3')?.textContent?.trim();
+  return heading ?? stripFragment(href).split('/').pop() ?? '';
 }
 
 function matchesInEntry(entry: SpineEntry, needle: string, chapter: string): RawMatch[] {
@@ -99,7 +99,7 @@ function matchesInEntry(entry: SpineEntry, needle: string, chapter: string): Raw
   let node = walker.nextNode();
 
   while (node && matches.length < SECTION_MATCH_LIMIT && scanned < SECTION_TEXT_LIMIT) {
-    const text = node.textContent ?? "";
+    const text = node.textContent ?? '';
     if (text) {
       scanned += text.length;
       const haystack = text.toLowerCase();
@@ -137,7 +137,7 @@ export async function searchEpub(rendition: Rendition, query: string): Promise<R
         search?: (q: string) => Array<{ cfi?: string; excerpt?: string }> | undefined;
       }
     ).search;
-    if (typeof ownSearch === "function") {
+    if (typeof ownSearch === 'function') {
       try {
         const found = ownSearch.call(rendition, normalizedQuery);
         if (Array.isArray(found)) {
@@ -145,8 +145,8 @@ export async function searchEpub(rendition: Rendition, query: string): Promise<R
             .filter((item) => Boolean(item?.cfi))
             .map((item) => ({
               cfi: item.cfi as string,
-              excerpt: clampReaderSearchExcerpt(item.excerpt ?? "", 0),
-              chapter: "",
+              excerpt: clampReaderSearchExcerpt(item.excerpt ?? '', 0),
+              chapter: '',
             }));
         }
       } catch {

@@ -1,7 +1,7 @@
-import path from "node:path";
-import unzipper from "unzipper";
-import { asArray, asString, parseContainerPath, xmlParser } from "@/lib/catalog/epubXml";
-import { parseFilenameFallback } from "@/lib/catalog/filenameFallback";
+import path from 'node:path';
+import unzipper from 'unzipper';
+import { asArray, asString, parseContainerPath, xmlParser } from '@/lib/catalog/epubXml';
+import { parseFilenameFallback } from '@/lib/catalog/filenameFallback';
 
 type ExtractedMetadata = {
   title: string;
@@ -15,24 +15,21 @@ type ExtractedMetadata = {
 
 async function readZipEntry(epubPath: string, entryPath: string) {
   const archive = await unzipper.Open.file(epubPath);
-  const normalizedEntry = entryPath.replace(/\\/g, "/");
+  const normalizedEntry = entryPath.replace(/\\/g, '/');
   const entry = archive.files.find((file) => file.path === normalizedEntry);
   if (!entry) {
     throw new Error(`Missing EPUB entry: ${entryPath}`);
   }
 
   const buffer = await entry.buffer();
-  return buffer.toString("utf8");
+  return buffer.toString('utf8');
 }
 
-export async function extractEpubMetadata(
-  epubPath: string,
-  displayPath = epubPath,
-): Promise<ExtractedMetadata> {
+export async function extractEpubMetadata(epubPath: string, displayPath = epubPath): Promise<ExtractedMetadata> {
   const fallback = parseFilenameFallback(displayPath);
 
   try {
-    const containerXml = await readZipEntry(epubPath, "META-INF/container.xml");
+    const containerXml = await readZipEntry(epubPath, 'META-INF/container.xml');
     const opfPath = parseContainerPath(containerXml);
     const opfXml = await readZipEntry(epubPath, opfPath);
 
@@ -43,26 +40,20 @@ export async function extractEpubMetadata(
           creator?: unknown;
           language?: unknown;
           identifier?: unknown;
-          meta?:
-            | Array<{ "@_property"?: string; "#text"?: string }>
-            | { "@_property"?: string; "#text"?: string };
+          meta?: Array<{ '@_property'?: string; '#text'?: string }> | { '@_property'?: string; '#text'?: string };
         };
       };
     };
 
     const metadata = parsed.package?.metadata;
-    const title = fallback.title || asString(metadata?.title) || "Untitled";
-    const author = fallback.author || asString(metadata?.creator) || "Unknown Author";
+    const title = fallback.title || asString(metadata?.title) || 'Untitled';
+    const author = fallback.author || asString(metadata?.creator) || 'Unknown Author';
     const language = asString(metadata?.language);
     const identifier = asString(metadata?.identifier);
 
     const metaEntries = asArray(metadata?.meta);
-    const calibreSeries = metaEntries.find((entry) => entry?.["@_property"] === "calibre:series")?.[
-      "#text"
-    ];
-    const calibreSeriesIndex = metaEntries.find(
-      (entry) => entry?.["@_property"] === "calibre:series_index",
-    )?.["#text"];
+    const calibreSeries = metaEntries.find((entry) => entry?.['@_property'] === 'calibre:series')?.['#text'];
+    const calibreSeriesIndex = metaEntries.find((entry) => entry?.['@_property'] === 'calibre:series_index')?.['#text'];
 
     return {
       title,

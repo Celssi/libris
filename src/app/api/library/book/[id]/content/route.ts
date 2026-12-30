@@ -1,7 +1,7 @@
-import { requireAllowedUser } from "@/lib/apiAuth";
-import { copy } from "@/lib/copy";
-import { getBookById } from "@/lib/db";
-import { openBookWebStream } from "@/lib/storage";
+import { requireAllowedUser } from '@/lib/apiAuth';
+import { copy } from '@/lib/copy';
+import { getBookById } from '@/lib/db';
+import { openBookWebStream } from '@/lib/storage';
 
 export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
   const auth = await requireAllowedUser(request);
@@ -16,11 +16,11 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
 
   try {
     const { searchParams } = new URL(request.url);
-    const shouldDownload = searchParams.get("download") === "1";
+    const shouldDownload = searchParams.get('download') === '1';
     return new Response(openBookWebStream(book.filePath), {
       headers: {
-        "Content-Type": "application/epub+zip",
-        "Content-Disposition": `${shouldDownload ? "attachment" : "inline"}; filename="${encodeURIComponent(book.title)}.epub"`,
+        'Content-Type': 'application/epub+zip',
+        'Content-Disposition': `${shouldDownload ? 'attachment' : 'inline'}; filename="${encodeURIComponent(book.title)}.epub"`,
       },
     });
   } catch {

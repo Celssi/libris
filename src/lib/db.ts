@@ -1,24 +1,24 @@
-import type { QueryDocumentSnapshot } from "firebase-admin/firestore";
+import type { QueryDocumentSnapshot } from 'firebase-admin/firestore';
 import {
   buildCatalogList,
   toPublicCatalogBook,
   type CatalogListFilters,
   type CatalogListResult,
-} from "@/lib/catalog/list";
-import { getAdminDb } from "@/lib/firebase-admin";
-import type { AppSettings, Bookmark, LibraryBook, ReadingProgress } from "@/lib/types";
+} from '@/lib/catalog/list';
+import { getAdminDb } from '@/lib/firebase-admin';
+import type { AppSettings, Bookmark, LibraryBook, ReadingProgress } from '@/lib/types';
 
-const BOOKS = "librisBooks";
-const PROGRESS = "librisProgress";
-const BOOKMARKS = "librisBookmarks";
-const SETTINGS = "librisSettings";
-const SETTINGS_ID = "app";
+const BOOKS = 'librisBooks';
+const PROGRESS = 'librisProgress';
+const BOOKMARKS = 'librisBookmarks';
+const SETTINGS = 'librisSettings';
+const SETTINGS_ID = 'app';
 
-const DEFAULT_SETTINGS: Omit<AppSettings, "updatedAt"> = {
-  themeMode: "dark",
-  readerTheme: "light",
+const DEFAULT_SETTINGS: Omit<AppSettings, 'updatedAt'> = {
+  themeMode: 'dark',
+  readerTheme: 'light',
   readerFontSize: 100,
-  readerFontFamily: "serif",
+  readerFontFamily: 'serif',
   readerBionic: true,
 };
 
@@ -65,28 +65,23 @@ export async function getAppSettings(): Promise<AppSettings> {
   }
 
   const data = snap.data() ?? {};
-  const validReaderThemes = new Set(["light", "dark", "sepia"]);
-  const validFontFamilies = new Set(["serif", "sans-serif", "monospace"]);
+  const validReaderThemes = new Set(['light', 'dark', 'sepia']);
+  const validFontFamilies = new Set(['serif', 'sans-serif', 'monospace']);
   const fontSize = Number(data.readerFontSize);
 
   return {
-    themeMode: data.themeMode === "light" ? "light" : "dark",
-    readerTheme: validReaderThemes.has(data.readerTheme) ? data.readerTheme : "light",
+    themeMode: data.themeMode === 'light' ? 'light' : 'dark',
+    readerTheme: validReaderThemes.has(data.readerTheme) ? data.readerTheme : 'light',
     readerFontSize: fontSize >= 80 && fontSize <= 150 ? fontSize : 100,
-    readerFontFamily: validFontFamilies.has(data.readerFontFamily)
-      ? data.readerFontFamily
-      : "serif",
+    readerFontFamily: validFontFamilies.has(data.readerFontFamily) ? data.readerFontFamily : 'serif',
     readerBionic: data.readerBionic !== false,
-    updatedAt: typeof data.updatedAt === "string" ? data.updatedAt : new Date().toISOString(),
+    updatedAt: typeof data.updatedAt === 'string' ? data.updatedAt : new Date().toISOString(),
   };
 }
 
 export async function updateAppSettings(
   input: Partial<
-    Pick<
-      AppSettings,
-      "themeMode" | "readerTheme" | "readerFontSize" | "readerFontFamily" | "readerBionic"
-    >
+    Pick<AppSettings, 'themeMode' | 'readerTheme' | 'readerFontSize' | 'readerFontFamily' | 'readerBionic'>
   >,
 ) {
   const current = await getAppSettings();
@@ -104,16 +99,16 @@ export async function updateAppSettings(
 }
 
 const CATALOG_BOOK_FIELDS = [
-  "title",
-  "author",
-  "isRead",
-  "language",
-  "identifier",
-  "folderName",
-  "seriesName",
-  "seriesIndex",
-  "mtimeMs",
-  "lastScannedAt",
+  'title',
+  'author',
+  'isRead',
+  'language',
+  'identifier',
+  'folderName',
+  'seriesName',
+  'seriesIndex',
+  'mtimeMs',
+  'lastScannedAt',
 ] as const;
 
 export async function listCatalog(filters: CatalogListFilters = {}): Promise<CatalogListResult> {
@@ -123,7 +118,7 @@ export async function listCatalog(filters: CatalogListFilters = {}): Promise<Cat
       .collection(BOOKS)
       .select(...CATALOG_BOOK_FIELDS)
       .get(),
-    db.collection(PROGRESS).select("cfi", "percentage", "updatedAt").get(),
+    db.collection(PROGRESS).select('cfi', 'percentage', 'updatedAt').get(),
   ]);
 
   const progressByBook = new Map(
@@ -144,8 +139,8 @@ export async function listCatalog(filters: CatalogListFilters = {}): Promise<Cat
     const data = doc.data() as Partial<BookDoc>;
     return toPublicCatalogBook({
       id: doc.id,
-      title: String(data.title ?? ""),
-      author: String(data.author ?? ""),
+      title: String(data.title ?? ''),
+      author: String(data.author ?? ''),
       isRead: Boolean(data.isRead),
       language: data.language ?? null,
       identifier: data.identifier ?? null,
@@ -153,7 +148,7 @@ export async function listCatalog(filters: CatalogListFilters = {}): Promise<Cat
       seriesName: data.seriesName ?? null,
       seriesIndex: data.seriesIndex ?? null,
       mtimeMs: Number(data.mtimeMs ?? 0),
-      lastScannedAt: String(data.lastScannedAt ?? ""),
+      lastScannedAt: String(data.lastScannedAt ?? ''),
       progress: progressByBook.get(doc.id) ?? null,
     });
   });
@@ -163,11 +158,9 @@ export async function listCatalog(filters: CatalogListFilters = {}): Promise<Cat
 
 export async function listAuthors(): Promise<string[]> {
   const snap = await getAdminDb().collection(BOOKS).get();
-  const authors = snap.docs.map((doc: QueryDocumentSnapshot) =>
-    String((doc.data() as BookDoc).author ?? ""),
-  );
+  const authors = snap.docs.map((doc: QueryDocumentSnapshot) => String((doc.data() as BookDoc).author ?? ''));
   return [...new Set(authors.filter((author) => author.length > 0))].sort((a, b) =>
-    a.localeCompare(b, undefined, { sensitivity: "base" }),
+    a.localeCompare(b, undefined, { sensitivity: 'base' }),
   );
 }
 
@@ -208,15 +201,13 @@ export async function listBookRecords(): Promise<BookRecord[]> {
 }
 
 export async function upsertBook(
-  book: Omit<LibraryBook, "isRead"> & { isRead?: boolean },
+  book: Omit<LibraryBook, 'isRead'> & { isRead?: boolean },
   options?: { preserveReadStatus?: boolean },
 ) {
   const ref = getAdminDb().collection(BOOKS).doc(book.id);
   const existing = await ref.get();
   const isRead =
-    options?.preserveReadStatus && existing.exists
-      ? Boolean(existing.data()?.isRead)
-      : Boolean(book.isRead);
+    options?.preserveReadStatus && existing.exists ? Boolean(existing.data()?.isRead) : Boolean(book.isRead);
 
   await ref.set(
     {
@@ -253,11 +244,11 @@ export async function updateBookMetadata(
 
 export async function deleteBook(id: string) {
   const db = getAdminDb();
-  const bookmarks = await db.collection(BOOKMARKS).where("bookId", "==", id).get();
+  const bookmarks = await db.collection(BOOKMARKS).where('bookId', '==', id).get();
   const batch = db.batch();
   batch.delete(db.collection(BOOKS).doc(id));
   batch.delete(db.collection(PROGRESS).doc(id));
-  for (const doc of bookmarks.docs as QueryDocumentSnapshot[]) {
+  for (const doc of bookmarks.docs) {
     batch.delete(doc.ref);
   }
   await batch.commit();
@@ -309,7 +300,7 @@ export async function updateBookReadStatus(bookId: string, isRead: boolean) {
 }
 
 export async function listBookmarks(bookId: string): Promise<Bookmark[]> {
-  const snap = await getAdminDb().collection(BOOKMARKS).where("bookId", "==", bookId).get();
+  const snap = await getAdminDb().collection(BOOKMARKS).where('bookId', '==', bookId).get();
 
   return snap.docs
     .map((doc: QueryDocumentSnapshot) => {
@@ -318,18 +309,14 @@ export async function listBookmarks(bookId: string): Promise<Bookmark[]> {
         id: doc.id,
         bookId: data.bookId as string,
         cfi: data.cfi as string,
-        label: (data.label as string) ?? "",
+        label: (data.label as string) ?? '',
         createdAt: data.createdAt as string,
       };
     })
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
-export async function createBookmark(
-  bookId: string,
-  cfi: string,
-  label: string,
-): Promise<Bookmark> {
+export async function createBookmark(bookId: string, cfi: string, label: string): Promise<Bookmark> {
   const createdAt = new Date().toISOString();
   const ref = await getAdminDb().collection(BOOKMARKS).add({
     bookId,

@@ -1,7 +1,7 @@
-import type { Metadata } from "next";
-import { BookReader } from "@/components/book-reader";
-import { ErrorBoundary } from "@/components/error-boundary";
-import { copy } from "@/lib/copy";
+import type { Metadata } from 'next';
+import { BookReader } from '@/components/book-reader';
+import { ErrorBoundary } from '@/components/error-boundary';
+import { copy } from '@/lib/copy';
 
 type BookPageProps = {
   params: Promise<{ id: string }>;

@@ -1,6 +1,6 @@
-"use client";
+'use client';
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef } from 'react';
 
 type InfiniteScrollSentinelProps = {
   onVisible: () => void;
@@ -13,17 +13,17 @@ export function InfiniteScrollSentinel({ onVisible, disabled }: InfiniteScrollSe
   useEffect(() => {
     if (disabled) return;
     const node = ref.current;
-    if (!node || typeof IntersectionObserver === "undefined") return;
+    if (!node || typeof IntersectionObserver === 'undefined') return;
 
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry?.isIntersecting) onVisible();
       },
-      { rootMargin: "480px 0px" },
+      { rootMargin: '480px 0px' },
     );
     observer.observe(node);
     return () => observer.disconnect();
   }, [disabled, onVisible]);
 
-  return <div ref={ref} className="h-4 w-full" aria-hidden="true" />;
+  return <div ref={ref} className='h-4 w-full' aria-hidden='true' />;
 }

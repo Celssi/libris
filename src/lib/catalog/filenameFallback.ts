@@ -1,4 +1,4 @@
-import path from "node:path";
+import path from 'node:path';
 
 type FallbackMetadata = {
   title: string;
@@ -9,7 +9,7 @@ type FallbackMetadata = {
 };
 
 function cleanToken(value: string) {
-  return value.replace(/\s+/g, " ").trim();
+  return value.replace(/\s+/g, ' ').trim();
 }
 
 function looksLikeAuthorName(value: string) {
@@ -45,7 +45,7 @@ export function parseFilenameFallback(filePath: string): FallbackMetadata {
   // Fallback: use folder as author and whole stem as title.
   return {
     title: cleanToken(stem),
-    author: cleanToken(folderName ?? "Unknown Author"),
+    author: cleanToken(folderName ?? 'Unknown Author'),
     seriesName: null,
     seriesIndex: null,
     folderName,

@@ -1,8 +1,8 @@
-import type { Contents, Rendition } from "epubjs";
-import { EpubCFI } from "epubjs";
+import type { Contents, Rendition } from 'epubjs';
+import { EpubCFI } from 'epubjs';
 
-import { renditionContents } from "@/lib/rendition-contents";
-import { normalizeReaderText, takeSpeakableChunk } from "@/lib/tts/chunk-text";
+import { renditionContents } from '@/lib/rendition-contents';
+import { normalizeReaderText, takeSpeakableChunk } from '@/lib/tts/chunk-text';
 
 export type ExtractResult = {
   text: string;
@@ -20,7 +20,7 @@ function flattenTextNodes(root: HTMLElement): Text[] {
     if (node.nodeType !== Node.ELEMENT_NODE) return;
     const el = node as Element;
     const tag = el.tagName.toLowerCase();
-    if (tag === "script" || tag === "style" || tag === "noscript") return;
+    if (tag === 'script' || tag === 'style' || tag === 'noscript') return;
     for (const child of Array.from(node.childNodes)) {
       walk(child);
     }
@@ -41,10 +41,7 @@ function prefixLengthToPosition(doc: Document, flat: Text[], range: Range): numb
   }
 }
 
-function globalOffsetToBoundary(
-  flat: Text[],
-  globalEnd: number,
-): { node: Text; offset: number } | null {
+function globalOffsetToBoundary(flat: Text[], globalEnd: number): { node: Text; offset: number } | null {
   let pos = 0;
   for (const t of flat) {
     const len = t.textContent?.length ?? 0;
@@ -85,7 +82,7 @@ export function extractNextSpeakableChunk(
 
   let startRange: Range;
   try {
-    startRange = contents.range(startCfi, "bionic");
+    startRange = contents.range(startCfi, 'bionic');
   } catch {
     return null;
   }
@@ -98,7 +95,7 @@ export function extractNextSpeakableChunk(
   const startGlobal = prefixLengthToPosition(doc, flat, startRange);
   if (startGlobal === null) return null;
 
-  const fullText = flat.map((t) => t.textContent ?? "").join("");
+  const fullText = flat.map((t) => t.textContent ?? '').join('');
   if (startGlobal >= fullText.length) {
     return null;
   }
@@ -118,7 +115,7 @@ export function extractNextSpeakableChunk(
     const endRange = doc.createRange();
     endRange.setStart(endBoundary.node, endBoundary.offset);
     endRange.collapse(true);
-    const endCfi = contents.cfiFromRange(endRange, "bionic");
+    const endCfi = contents.cfiFromRange(endRange, 'bionic');
     return {
       text,
       startCfi: startCfi,

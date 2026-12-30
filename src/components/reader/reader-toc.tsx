@@ -1,11 +1,11 @@
-"use client";
+'use client';
 
-import type { NavItem, Rendition } from "epubjs";
-import { useEffect, useMemo, useRef } from "react";
-import { tocTheme } from "@/components/reader/reader-styles";
-import { copy } from "@/lib/copy";
-import type { ReaderTheme } from "@/lib/types";
-import { cn } from "@/lib/utils";
+import type { NavItem, Rendition } from 'epubjs';
+import { useEffect, useMemo, useRef } from 'react';
+import { tocTheme } from '@/components/reader/reader-styles';
+import { copy } from '@/lib/copy';
+import type { ReaderTheme } from '@/lib/types';
+import { cn } from '@/lib/utils';
 
 type FlatTocItem = {
   id: string;
@@ -22,12 +22,12 @@ function flattenToc(items: NavItem[], depth = 0): FlatTocItem[] {
 }
 
 function stripFragment(href: string): string {
-  return href.split("#")[0] ?? href;
+  return href.split('#')[0] ?? href;
 }
 
 function fileName(href: string): string {
   const path = stripFragment(href);
-  return decodeURIComponent(path.slice(path.lastIndexOf("/") + 1));
+  return decodeURIComponent(path.slice(path.lastIndexOf('/') + 1));
 }
 
 function spineIndexFor(rendition: Rendition, href: string): number | null {
@@ -49,13 +49,7 @@ type ReaderTocProps = {
   onNavigate: (href: string) => void;
 };
 
-export function ReaderToc({
-  toc,
-  currentSpineIndex,
-  rendition,
-  readerTheme,
-  onNavigate,
-}: ReaderTocProps) {
+export function ReaderToc({ toc, currentSpineIndex, rendition, readerTheme, onNavigate }: ReaderTocProps) {
   const listRef = useRef<HTMLOListElement>(null);
   const theme = tocTheme[readerTheme];
 
@@ -82,32 +76,30 @@ export function ReaderToc({
   useEffect(() => {
     listRef.current
       ?.querySelector('[aria-current="location"]')
-      ?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }, [activeId]);
 
   return (
     <nav
       aria-label={copy.reader.contents}
-      className="w-64 shrink-0 overflow-y-auto border-r transition-colors duration-200"
+      className='w-64 shrink-0 overflow-y-auto border-r transition-colors duration-200'
       style={{ background: theme.bg, color: theme.color, borderColor: theme.border }}
     >
-      <p className="px-5 pb-2 pt-5 text-[11px] font-semibold uppercase tracking-[0.14em] opacity-60">
+      <p className='px-5 pb-2 pt-5 text-[11px] font-semibold uppercase tracking-[0.14em] opacity-60'>
         {copy.reader.contents}
       </p>
-      <ol ref={listRef} className="pb-6">
+      <ol ref={listRef} className='pb-6'>
         {items.map((item) => {
           const active = item.id === activeId;
           return (
             <li key={`${item.id}-${item.href}`}>
               <button
-                type="button"
+                type='button'
                 onClick={() => onNavigate(item.href)}
-                aria-current={active ? "location" : undefined}
+                aria-current={active ? 'location' : undefined}
                 className={cn(
-                  "block w-full border-l-[3px] py-2.5 pr-4 text-left text-[13px] leading-snug transition-colors",
-                  active
-                    ? "border-accent font-semibold"
-                    : "border-transparent opacity-80 hover:opacity-100",
+                  'block w-full border-l-[3px] py-2.5 pr-4 text-left text-[13px] leading-snug transition-colors',
+                  active ? 'border-accent font-semibold' : 'border-transparent opacity-80 hover:opacity-100',
                 )}
                 style={{
                   paddingLeft: `${1.25 + item.depth * 0.875}rem`,

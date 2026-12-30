@@ -6,9 +6,9 @@ const SENTENCE_END = /[.!?…]["'”'']?\s/;
 
 export function normalizeReaderText(input: string): string {
   return input
-    .replace(/\r\n/g, "\n")
-    .replace(/\u00a0/g, " ")
-    .replace(/\s+/g, " ")
+    .replace(/\r\n/g, '\n')
+    .replace(/\u00a0/g, ' ')
+    .replace(/\s+/g, ' ')
     .trim();
 }
 
@@ -17,7 +17,7 @@ export function normalizeReaderText(input: string): string {
  */
 export function takeSpeakableChunk(text: string, maxChars: number): string {
   const t = text.trim();
-  if (!t) return "";
+  if (!t) return '';
   if (t.length <= maxChars) return t;
 
   const slice = t.slice(0, maxChars);
@@ -26,7 +26,7 @@ export function takeSpeakableChunk(text: string, maxChars: number): string {
     return slice.slice(0, lastSentence).trim();
   }
 
-  const lastSpace = slice.lastIndexOf(" ");
+  const lastSpace = slice.lastIndexOf(' ');
   if (lastSpace > 40) {
     return slice.slice(0, lastSpace).trim();
   }
@@ -37,7 +37,7 @@ export function takeSpeakableChunk(text: string, maxChars: number): string {
 function findLastSentenceBreak(s: string): number {
   let best = -1;
   let m: RegExpExecArray | null;
-  const re = new RegExp(SENTENCE_END, "g");
+  const re = new RegExp(SENTENCE_END, 'g');
   while ((m = re.exec(s)) !== null) {
     best = m.index + m[0].length;
   }
