@@ -18,7 +18,7 @@ import {
   type CatalogListResult,
 } from '@/lib/catalog/list';
 import { copy, scanSummary } from '@/lib/copy';
-import { inspectEpubUpload, MAX_EPUB_BYTES } from '@/lib/upload';
+import { inspectBookUpload, MAX_BOOK_BYTES } from '@/lib/upload';
 
 type LoadReason = 'initial' | 'filter' | 'more' | 'retry' | 'scan';
 
@@ -290,16 +290,16 @@ export function useLibraryCatalog() {
 
   const triggerUpload = useCallback(
     async (file: File) => {
-      const issue = inspectEpubUpload(file);
-      if (issue === 'not-epub') {
+      const issue = inspectBookUpload(file);
+      if (issue === 'not-book') {
         setScanFeedback({
           kind: 'error',
           title: copy.scan.uploadFailedTitle,
-          message: copy.api.uploadNotEpub,
+          message: copy.api.uploadNotBook,
         });
         return;
       }
-      if (issue === 'too-large' || file.size > MAX_EPUB_BYTES) {
+      if (issue === 'too-large' || file.size > MAX_BOOK_BYTES) {
         setScanFeedback({
           kind: 'error',
           title: copy.scan.uploadFailedTitle,

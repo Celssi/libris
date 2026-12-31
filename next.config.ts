@@ -28,7 +28,12 @@ const nextConfig: NextConfig = {
   typescript: {
     ignoreBuildErrors: true,
   },
-  serverExternalPackages: ['unzipper'],
+  serverExternalPackages: ['unzipper', 'pdfjs-dist', '@napi-rs/canvas'],
+  outputFileTracingIncludes: {
+    '/api/library/scan': ['./node_modules/@napi-rs/canvas/**/*', './node_modules/@napi-rs/canvas-*/**/*'],
+    '/api/library/upload': ['./node_modules/@napi-rs/canvas/**/*', './node_modules/@napi-rs/canvas-*/**/*'],
+    '/api/library/book/[id]/cover': ['./node_modules/@napi-rs/canvas/**/*', './node_modules/@napi-rs/canvas-*/**/*'],
+  },
   transpilePackages: ['kokoro-js', '@huggingface/transformers', 'onnxruntime-web', 'onnxruntime-common'],
 };
 

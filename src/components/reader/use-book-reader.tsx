@@ -1,10 +1,12 @@
 'use client';
 
 import type { Rendition } from 'epubjs';
+import type { PDFDocumentProxy } from 'pdfjs-dist';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { PdfReaderViewport } from '@/components/reader/pdf-reader-viewport';
 import { ReaderHeader } from '@/components/reader/reader-header';
 import { ReaderViewport } from '@/components/reader/reader-viewport';
 import { initialReaderUiState, readerUiReducer } from '@/components/reader/reader-reducer';
@@ -15,7 +17,9 @@ import { useBookmarks } from '@/hooks/use-bookmarks';
 import type { ReaderFontFamily, ReaderTheme } from '@/lib/types';
 import { apiFetch } from '@/lib/api';
 import { copy } from '@/lib/copy';
+import { inferBookFormat, looksLikePdf, parsePdfPage } from '@/lib/book-format';
 import { searchEpub } from '@/lib/epub-search';
+import { searchPdf } from '@/lib/pdf-search';
 import { normalizeReaderSearchQuery, type ReaderSearchHit } from '@/lib/reader-search';
 import { readOfflineBook, saveOfflineBook, updateOfflineCfi } from '@/lib/offline-book-cache';
 import { forgetOpenBook, rememberOpenBook } from '@/lib/resume-reading';
@@ -31,6 +35,7 @@ function useBookReader(id: string) {
 
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const renditionRef = useRef<Rendition | null>(null);
+  const pdfDocRef = useRef<PDFDocumentProxy | null>(null);
   const ttsActiveRef = useRef(false);
   const stopTtsRef = useRef<(() => void) | null>(null);
   const locationsReadyRef = useRef(false);
@@ -237,6 +242,14 @@ function useBookReader(id: string) {
   const searchBook = useCallback(async (query: string): Promise<{ hits: ReaderSearchHit[]; truncated: boolean }> => {
     const normalizedQuery = normalizeReaderSearchQuery(query);
     if (!normalizedQuery) return { hits: [], truncated: false };
+    const pdfDoc = pdfDocRef.current;
+    if (pdfDoc) {
+      try {
+        return await searchPdf(pdfDoc, query);
+      } catch {
+        return { hits: [], truncated: false };
+      }
+    }
     const rendition = renditionRef.current;
     if (!rendition) return { hits: [], truncated: false };
     try {
@@ -247,13 +260,21 @@ function useBookReader(id: string) {
     }
   }, []);
 
-  const navigateToSearchHit = useCallback((cfi: string) => {
-    const rendition = renditionRef.current;
-    if (!rendition) return;
-    void rendition.display(cfi).catch(() => {
-      /* invalid or stale CFI */
-    });
-  }, []);
+  const navigateToSearchHit = useCallback(
+    (cfi: string) => {
+      const pdfPage = parsePdfPage(cfi);
+      if (pdfPage) {
+        onLocationChanged(cfi, null);
+        return;
+      }
+      const rendition = renditionRef.current;
+      if (!rendition) return;
+      void rendition.display(cfi).catch(() => {
+        /* invalid or stale CFI */
+      });
+    },
+    [onLocationChanged],
+  );
 
   return {
     loadState,
@@ -266,6 +287,7 @@ function useBookReader(id: string) {
     dispatch,
     bm,
     renditionRef,
+    pdfDocRef,
     ttsActiveRef,
     stopTtsRef,
     locationsReadyRef,
@@ -387,6 +409,9 @@ export function BookReaderShell({ id }: { id: string }) {
   }
 
   const { book } = reader.loadState;
+  const isPdf =
+    inferBookFormat({ format: book.format }) === 'pdf' ||
+    (reader.readerData ? looksLikePdf(new Uint8Array(reader.readerData.slice(0, 5))) : false);
 
   return (
     <main
@@ -425,6 +450,7 @@ export function BookReaderShell({ id }: { id: string }) {
           if (reader.location) void reader.bm.add(reader.location, label);
         }}
         onRemoveBookmark={(bmId) => void reader.bm.remove(bmId)}
+        isPdf={isPdf}
         onNavigateBookmark={(cfi) => {
           reader.dispatch({ type: 'setBookmarksOpen', open: false });
           reader.onLocationChanged(cfi, null);
@@ -449,23 +475,38 @@ export function BookReaderShell({ id }: { id: string }) {
           reader.navigateToSearchHit(cfi);
         }}
       />
-      <ReaderViewport
-        readerData={reader.readerData}
-        readerTheme={reader.ui.readerTheme}
-        fontSize={reader.ui.fontSize}
-        fontFamily={reader.ui.fontFamily}
-        bionic={reader.ui.bionic}
-        location={reader.location}
-        readProgress={reader.ui.readProgress}
-        renditionRef={reader.renditionRef}
-        pendingRestoreCfiRef={reader.pendingRestoreCfiRef}
-        locationsReadyRef={reader.locationsReadyRef}
-        ttsActiveRef={reader.ttsActiveRef}
-        stopTtsRef={reader.stopTtsRef}
-        onLocationChanged={reader.onLocationChanged}
-        immersive={immersive}
-        onExitFullscreen={exitFullscreen}
-      />
+      {isPdf ? (
+        <PdfReaderViewport
+          readerData={reader.readerData}
+          readerTheme={reader.ui.readerTheme}
+          zoom={reader.ui.fontSize}
+          location={reader.location}
+          readProgress={reader.ui.readProgress}
+          pdfDocRef={reader.pdfDocRef}
+          pendingRestoreCfiRef={reader.pendingRestoreCfiRef}
+          onLocationChanged={reader.onLocationChanged}
+          immersive={immersive}
+          onExitFullscreen={exitFullscreen}
+        />
+      ) : (
+        <ReaderViewport
+          readerData={reader.readerData}
+          readerTheme={reader.ui.readerTheme}
+          fontSize={reader.ui.fontSize}
+          fontFamily={reader.ui.fontFamily}
+          bionic={reader.ui.bionic}
+          location={reader.location}
+          readProgress={reader.ui.readProgress}
+          renditionRef={reader.renditionRef}
+          pendingRestoreCfiRef={reader.pendingRestoreCfiRef}
+          locationsReadyRef={reader.locationsReadyRef}
+          ttsActiveRef={reader.ttsActiveRef}
+          stopTtsRef={reader.stopTtsRef}
+          onLocationChanged={reader.onLocationChanged}
+          immersive={immersive}
+          onExitFullscreen={exitFullscreen}
+        />
+      )}
     </main>
   );
 }

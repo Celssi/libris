@@ -3,6 +3,7 @@
 import { BookOpen, BookPlus, FolderSearch, RefreshCw, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { copy } from '@/lib/copy';
+import { BOOK_UPLOAD_ACCEPT } from '@/lib/upload';
 
 type CatalogEmptyProps = {
   reason: 'no-books' | 'no-matches' | 'no-progress';
@@ -60,7 +61,7 @@ export function CatalogEmpty({ reason, onScan, onUpload, onClearFilters, scannin
             {uploading ? copy.library.uploading : copy.empty.uploadNow}
             <input
               type='file'
-              accept='.epub,application/epub+zip'
+              accept={BOOK_UPLOAD_ACCEPT}
               className='sr-only'
               disabled={scanning || uploading}
               aria-label={copy.library.uploadAria}

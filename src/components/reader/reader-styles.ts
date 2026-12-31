@@ -8,6 +8,7 @@ export type Book = {
   language: string | null;
   seriesName?: string | null;
   seriesIndex?: string | null;
+  format?: 'epub' | 'pdf';
 };
 
 export type LoadState =

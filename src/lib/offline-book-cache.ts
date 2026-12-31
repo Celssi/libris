@@ -44,7 +44,7 @@ function requestToPromise<T>(request: IDBRequest<T>): Promise<T> {
   });
 }
 
-/** Keeps only the currently opened EPUB so a later offline open can reuse it. */
+/** Keeps only the currently opened book so a later offline open can reuse it. */
 export async function saveOfflineBook(record: Omit<OfflineBookRecord, 'savedAt'>): Promise<void> {
   if (typeof indexedDB === 'undefined') return;
   try {

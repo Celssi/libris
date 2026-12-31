@@ -6,7 +6,8 @@ import {
   type CatalogListResult,
 } from '@/lib/catalog/list';
 import { getAdminDb } from '@/lib/firebase-admin';
-import type { AppSettings, Bookmark, LibraryBook, ReadingProgress } from '@/lib/types';
+import { inferBookFormat } from '@/lib/book-format';
+import type { AppSettings, BookFormat, Bookmark, LibraryBook, ReadingProgress } from '@/lib/types';
 
 const BOOKS = 'librisBooks';
 const PROGRESS = 'librisProgress';
@@ -24,6 +25,7 @@ const DEFAULT_SETTINGS: Omit<AppSettings, 'updatedAt'> = {
 
 type BookDoc = {
   filePath: string;
+  format?: string | null;
   title: string;
   author: string;
   isRead?: boolean;
@@ -41,6 +43,7 @@ function toBook(id: string, data: BookDoc): LibraryBook {
   return {
     id,
     filePath: data.filePath,
+    format: inferBookFormat({ format: data.format, filePath: data.filePath }),
     title: data.title,
     author: data.author,
     isRead: Boolean(data.isRead),
@@ -109,6 +112,8 @@ const CATALOG_BOOK_FIELDS = [
   'seriesIndex',
   'mtimeMs',
   'lastScannedAt',
+  'filePath',
+  'format',
 ] as const;
 
 export async function listCatalog(filters: CatalogListFilters = {}): Promise<CatalogListResult> {
@@ -149,6 +154,8 @@ export async function listCatalog(filters: CatalogListFilters = {}): Promise<Cat
       seriesIndex: data.seriesIndex ?? null,
       mtimeMs: Number(data.mtimeMs ?? 0),
       lastScannedAt: String(data.lastScannedAt ?? ''),
+      filePath: data.filePath,
+      format: data.format,
       progress: progressByBook.get(doc.id) ?? null,
     });
   });
@@ -175,6 +182,7 @@ export async function getBookById(id: string): Promise<LibraryBook | null> {
 export type BookRecord = {
   id: string;
   filePath: string;
+  format: BookFormat;
   mtimeMs: number;
   fileSize: number;
   title: string;
@@ -190,6 +198,7 @@ export async function listBookRecords(): Promise<BookRecord[]> {
     return {
       id: doc.id,
       filePath: data.filePath,
+      format: inferBookFormat({ format: data.format, filePath: data.filePath }),
       mtimeMs: data.mtimeMs,
       fileSize: data.fileSize,
       title: data.title,
@@ -212,6 +221,7 @@ export async function upsertBook(
   await ref.set(
     {
       filePath: book.filePath,
+      format: book.format,
       title: book.title,
       author: book.author,
       language: book.language,
@@ -237,6 +247,7 @@ export async function updateBookMetadata(
     seriesName: string | null;
     seriesIndex: string | null;
     lastScannedAt: string;
+    format?: BookFormat;
   },
 ) {
   await getAdminDb().collection(BOOKS).doc(id).update(input);

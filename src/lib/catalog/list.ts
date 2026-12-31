@@ -18,6 +18,7 @@ export type CatalogListBook = {
   folderName: string | null;
   seriesName: string | null;
   seriesIndex: string | null;
+  format: 'epub' | 'pdf';
   mtimeMs: number;
   lastScannedAt: string;
   progress: CatalogProgress | null;
@@ -170,8 +171,10 @@ export function toPublicCatalogBook(book: {
   lastScannedAt: string;
   filePath?: string;
   fileSize?: number;
+  format?: string | null;
   progress: CatalogProgress | null;
 }): CatalogListBook {
+  const format = book.format === 'pdf' || book.filePath?.toLowerCase().endsWith('.pdf') ? 'pdf' : 'epub';
   return {
     id: book.id,
     title: book.title,
@@ -182,6 +185,7 @@ export function toPublicCatalogBook(book: {
     folderName: book.folderName,
     seriesName: book.seriesName,
     seriesIndex: book.seriesIndex,
+    format,
     mtimeMs: book.mtimeMs,
     lastScannedAt: book.lastScannedAt,
     progress: book.progress,

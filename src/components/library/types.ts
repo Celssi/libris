@@ -8,6 +8,7 @@ export type CatalogBook = {
   folderName: string | null;
   seriesName: string | null;
   seriesIndex: string | null;
+  format: 'epub' | 'pdf';
   mtimeMs: number;
   lastScannedAt: string;
   progress: {

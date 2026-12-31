@@ -2,14 +2,18 @@ import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { extensionForFormat, type BookFormat } from '@/lib/book-format';
 import { extractEpubCover } from '@/lib/catalog/extractEpubCover';
 import { extractEpubMetadata } from '@/lib/catalog/extractEpubMetadata';
+import { extractPdfCover } from '@/lib/catalog/extractPdfCover';
+import { extractPdfMetadata } from '@/lib/catalog/extractPdfMetadata';
 import { parseFilenameFallback } from '@/lib/catalog/filenameFallback';
 import { deleteBook, listBookRecords, updateBookMetadata, upsertBook } from '@/lib/db';
 import {
   deleteCoverObject,
   downloadBookToFile,
-  listEpubObjects,
+  listBookObjects,
+  objectHasPdfHeader,
   objectHasZipDirectory,
   saveCoverObject,
 } from '@/lib/storage';
@@ -19,8 +23,15 @@ function makeBookId(objectName: string) {
   return crypto.createHash('sha1').update(objectName.replaceAll('\\', '/').toLowerCase()).digest('hex');
 }
 
+async function objectLooksValid(objectName: string, size: number, format: BookFormat) {
+  if (format === 'pdf') {
+    return objectHasPdfHeader(objectName, size);
+  }
+  return objectHasZipDirectory(objectName, size);
+}
+
 export async function scanLibrary(): Promise<ScanSummary> {
-  const epubs = await listEpubObjects();
+  const files = await listBookObjects();
   const now = new Date().toISOString();
   const discoveredIds = new Set<string>();
 
@@ -35,21 +46,21 @@ export async function scanLibrary(): Promise<ScanSummary> {
 
   const SCAN_BATCH_SIZE = 4;
 
-  async function processEpub(objectName: string, size: number, mtimeMs: number) {
+  async function processBook(objectName: string, size: number, mtimeMs: number, format: BookFormat) {
     const id = makeBookId(objectName);
     discoveredIds.add(id);
     const existing = existingById.get(id);
 
-    let zipOk = true;
+    let fileOk = true;
     try {
-      zipOk = await objectHasZipDirectory(objectName, size);
+      fileOk = await objectLooksValid(objectName, size, format);
     } catch (error) {
       failed += 1;
       failedFiles.push(objectName);
       console.error(`Scan could not inspect ${objectName}`, error);
       return;
     }
-    if (!zipOk) {
+    if (!fileOk) {
       failed += 1;
       failedFiles.push(objectName);
       if (existing) {
@@ -58,13 +69,14 @@ export async function scanLibrary(): Promise<ScanSummary> {
       }
     }
 
-    if (zipOk && existing && existing.mtimeMs === mtimeMs && existing.fileSize === size) {
+    if (fileOk && existing && existing.mtimeMs === mtimeMs && existing.fileSize === size) {
       const fallback = parseFilenameFallback(objectName);
       const needsMetadataSync =
         existing.title !== fallback.title ||
         existing.author !== fallback.author ||
         (existing.seriesName ?? null) !== fallback.seriesName ||
-        (existing.seriesIndex ?? null) !== fallback.seriesIndex;
+        (existing.seriesIndex ?? null) !== fallback.seriesIndex ||
+        existing.format !== format;
 
       if (needsMetadataSync) {
         await updateBookMetadata(id, {
@@ -74,6 +86,7 @@ export async function scanLibrary(): Promise<ScanSummary> {
           seriesName: fallback.seriesName,
           seriesIndex: fallback.seriesIndex,
           lastScannedAt: now,
+          format,
         });
         updated += 1;
         return;
@@ -83,14 +96,18 @@ export async function scanLibrary(): Promise<ScanSummary> {
       return;
     }
 
-    const tmpPath = path.join(os.tmpdir(), `libris-scan-${id}.epub`);
+    const tmpPath = path.join(os.tmpdir(), `libris-scan-${id}${extensionForFormat(format)}`);
     try {
       await downloadBookToFile(objectName, tmpPath);
-      const metadata = await extractEpubMetadata(tmpPath, objectName);
+      const metadata =
+        format === 'pdf'
+          ? await extractPdfMetadata(tmpPath, objectName)
+          : await extractEpubMetadata(tmpPath, objectName);
       await upsertBook(
         {
           id,
           filePath: objectName,
+          format,
           title: metadata.title,
           author: metadata.author,
           language: metadata.language,
@@ -105,7 +122,7 @@ export async function scanLibrary(): Promise<ScanSummary> {
         { preserveReadStatus: true },
       );
 
-      const cover = await extractEpubCover(tmpPath);
+      const cover = format === 'pdf' ? await extractPdfCover(tmpPath) : await extractEpubCover(tmpPath);
       if (cover) {
         await saveCoverObject(id, cover.buffer, cover.contentType);
       }
@@ -116,19 +133,19 @@ export async function scanLibrary(): Promise<ScanSummary> {
         inserted += 1;
       }
     } catch (error) {
-      if (zipOk) {
+      if (fileOk) {
         failed += 1;
         failedFiles.push(objectName);
       }
-      console.error(`Scan skipped broken EPUB ${objectName}`, error);
+      console.error(`Scan skipped broken ${format.toUpperCase()} ${objectName}`, error);
     } finally {
       await fs.unlink(tmpPath).catch(() => undefined);
     }
   }
 
-  for (let index = 0; index < epubs.length; index += SCAN_BATCH_SIZE) {
-    const batch = epubs.slice(index, index + SCAN_BATCH_SIZE);
-    await Promise.all(batch.map((file) => processEpub(file.name, file.size, file.mtimeMs)));
+  for (let index = 0; index < files.length; index += SCAN_BATCH_SIZE) {
+    const batch = files.slice(index, index + SCAN_BATCH_SIZE);
+    await Promise.all(batch.map((file) => processBook(file.name, file.size, file.mtimeMs, file.format)));
   }
 
   let removed = 0;
@@ -142,7 +159,7 @@ export async function scanLibrary(): Promise<ScanSummary> {
   }
 
   return {
-    scanned: epubs.length,
+    scanned: files.length,
     inserted,
     updated,
     skipped,

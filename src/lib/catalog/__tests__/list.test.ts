@@ -22,6 +22,7 @@ function book(partial: Partial<CatalogListBook> & Pick<CatalogListBook, 'id' | '
     folderName: null,
     seriesName: null,
     seriesIndex: null,
+    format: 'epub',
     mtimeMs: 1,
     lastScannedAt: '2026-01-01T00:00:00.000Z',
     progress: null,
@@ -155,6 +156,17 @@ describe('toPublicCatalogBook', () => {
     });
     expect(publicBook).not.toHaveProperty('filePath');
     expect(publicBook).not.toHaveProperty('fileSize');
+    expect(publicBook.format).toBe('epub');
+  });
+
+  it('keeps pdf format and still strips the file path', () => {
+    const publicBook = toPublicCatalogBook({
+      ...book({ id: '2', title: 'PDF' }),
+      filePath: 'secret/path.pdf',
+      format: 'pdf',
+    });
+    expect(publicBook.format).toBe('pdf');
+    expect(publicBook).not.toHaveProperty('filePath');
   });
 });
 

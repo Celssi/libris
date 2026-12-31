@@ -1,5 +1,5 @@
 export type ReaderSearchHit = {
-  /** EPUB CFI that points to the match. */
+  /** EPUB CFI or PDF location that points to the match. */
   cfi: string;
   /** Chapter label resolved from the navigation document or the spine section. */
   chapter: string;

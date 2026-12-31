@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { ReaderBookmarks } from '@/components/reader-bookmarks';
 import { ReaderSearchField } from '@/components/reader/reader-search-field';
 import { ReaderThemeSwitcher } from '@/components/reader-theme-switcher';
+import { PdfZoomControls } from '@/components/reader/pdf-zoom-controls';
 import { ReaderTypography } from '@/components/reader-typography';
 import { ReaderTtsControls } from '@/components/reader-tts-controls';
 import { SaveIndicator, TtsStatusDisplay } from '@/components/reader/reader-states';
@@ -51,6 +52,7 @@ type ReaderHeaderProps = {
   onEnterFullscreen: () => void;
   searchBook: (query: string) => Promise<{ hits: ReaderSearchHit[]; truncated: boolean }>;
   onNavigateSearchHit: (cfi: string) => void;
+  isPdf?: boolean;
 };
 
 export function ReaderHeader({
@@ -83,6 +85,7 @@ export function ReaderHeader({
   onEnterFullscreen,
   searchBook,
   onNavigateSearchHit,
+  isPdf = false,
 }: ReaderHeaderProps) {
   const displayTitle = stripReadingOrderPrefix(book.title);
   const [toolsOpen, setToolsOpen] = useState(false);
@@ -183,103 +186,170 @@ export function ReaderHeader({
 
         <ReaderSearchField searchBook={searchBook} onNavigateSearchHit={onNavigateSearchHit} />
 
-        <ReaderTtsControls
-          key={book.language ?? 'default'}
-          bookLanguage={book.language}
-          location={location}
-          renditionRef={renditionRef}
-          applyProgressFromTts={applyProgressFromTts}
-          stopRef={stopTtsRef}
-          onTtsActiveChange={(active) => {
-            ttsActiveRef.current = active;
-          }}
-          onStatusChange={onTtsStatusChange}
-        >
-          {({ transport, renderSettings }) => (
-            <div ref={toolbarRef} className='relative flex flex-nowrap items-center gap-2 md:flex-wrap md:gap-3'>
-              {transport}
-              <div className='hidden items-center gap-1.5 md:flex'>{renderSettings('inline')}</div>
-
-              <div className='ml-auto flex shrink-0 items-center gap-2 md:ml-0'>
-                <div className='relative'>
-                  <ReaderBookmarks
-                    bookmarks={bookmarks}
-                    open={bookmarksOpen}
-                    onToggle={toggleBookmarks}
-                    onAdd={onAddBookmark}
-                    onRemove={onRemoveBookmark}
-                    onNavigate={onNavigateBookmark}
-                  />
-                </div>
-                <div className='hidden items-center gap-2 md:flex'>
-                  <ReaderThemeSwitcher current={readerTheme} onChange={onThemeChange} />
-                  <ReaderTypography
-                    fontSize={fontSize}
-                    fontFamily={fontFamily}
-                    bionic={bionic}
-                    onFontSizeChange={onFontSizeChange}
-                    onFontFamilyChange={onFontFamilyChange}
-                    onBionicChange={onBionicChange}
-                  />
-                </div>
-                <Button
-                  type='button'
-                  size='sm'
-                  variant='outline'
-                  className='h-8 w-8 shrink-0 rounded-full p-0'
-                  aria-label={copy.reader.fullscreen}
-                  onClick={onEnterFullscreen}
-                >
-                  <Maximize2 className='h-3.5 w-3.5' aria-hidden='true' />
-                </Button>
-                <Button
-                  type='button'
-                  size='sm'
-                  variant={toolsOpen ? 'secondary' : 'outline'}
-                  className='h-8 w-8 rounded-full p-0 md:hidden'
-                  data-reader-tools-toggle=''
-                  aria-expanded={toolsOpen}
-                  aria-controls='reader-tools-panel'
-                  aria-label={copy.reader.toolsAria}
-                  onClick={toggleTools}
-                >
-                  <SlidersHorizontal className='h-3.5 w-3.5' aria-hidden='true' />
-                </Button>
+        {isPdf ? (
+          <div ref={toolbarRef} className='relative flex flex-nowrap items-center gap-2 md:flex-wrap md:gap-3'>
+            <div className='ml-auto flex shrink-0 items-center gap-2 md:ml-0'>
+              <div className='relative'>
+                <ReaderBookmarks
+                  bookmarks={bookmarks}
+                  open={bookmarksOpen}
+                  onToggle={toggleBookmarks}
+                  onAdd={onAddBookmark}
+                  onRemove={onRemoveBookmark}
+                  onNavigate={onNavigateBookmark}
+                />
               </div>
+              <div className='hidden items-center gap-2 md:flex'>
+                <ReaderThemeSwitcher current={readerTheme} onChange={onThemeChange} />
+                <PdfZoomControls zoom={fontSize} onZoomChange={onFontSizeChange} />
+              </div>
+              <Button
+                type='button'
+                size='sm'
+                variant='outline'
+                className='h-8 w-8 shrink-0 rounded-full p-0'
+                aria-label={copy.reader.fullscreen}
+                onClick={onEnterFullscreen}
+              >
+                <Maximize2 className='h-3.5 w-3.5' aria-hidden='true' />
+              </Button>
+              <Button
+                type='button'
+                size='sm'
+                variant={toolsOpen ? 'secondary' : 'outline'}
+                className='h-8 w-8 rounded-full p-0 md:hidden'
+                data-reader-tools-toggle=''
+                aria-expanded={toolsOpen}
+                aria-controls='reader-tools-panel'
+                aria-label={copy.reader.toolsAria}
+                onClick={toggleTools}
+              >
+                <SlidersHorizontal className='h-3.5 w-3.5' aria-hidden='true' />
+              </Button>
+            </div>
 
-              {toolsOpen ? (
-                <div
-                  id='reader-tools-panel'
-                  data-reader-tools-panel=''
-                  className='absolute inset-x-0 top-full z-30 mt-2 rounded-xl border border-rule bg-paper-raised p-4 shadow-raised md:hidden'
-                >
-                  <div className='flex flex-col gap-4'>
-                    {renderSettings('stack')}
-                    <div className='flex flex-col gap-2 border-t border-rule pt-3'>
-                      <p className='text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-subtle'>
-                        {copy.reader.themeLabel}
-                      </p>
-                      <ReaderThemeSwitcher current={readerTheme} onChange={onThemeChange} />
-                    </div>
-                    <div className='flex flex-col gap-2 border-t border-rule pt-3'>
-                      <p className='text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-subtle'>
-                        {copy.reader.textLabel}
-                      </p>
-                      <ReaderTypography
-                        fontSize={fontSize}
-                        fontFamily={fontFamily}
-                        bionic={bionic}
-                        onFontSizeChange={onFontSizeChange}
-                        onFontFamilyChange={onFontFamilyChange}
-                        onBionicChange={onBionicChange}
-                      />
-                    </div>
+            {toolsOpen ? (
+              <div
+                id='reader-tools-panel'
+                data-reader-tools-panel=''
+                className='absolute inset-x-0 top-full z-30 mt-2 rounded-xl border border-rule bg-paper-raised p-4 shadow-raised md:hidden'
+              >
+                <div className='flex flex-col gap-4'>
+                  <div className='flex flex-col gap-2'>
+                    <p className='text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-subtle'>
+                      {copy.reader.themeLabel}
+                    </p>
+                    <ReaderThemeSwitcher current={readerTheme} onChange={onThemeChange} />
+                  </div>
+                  <div className='flex flex-col gap-2 border-t border-rule pt-3'>
+                    <p className='text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-subtle'>
+                      {copy.reader.textLabel}
+                    </p>
+                    <PdfZoomControls zoom={fontSize} onZoomChange={onFontSizeChange} />
                   </div>
                 </div>
-              ) : null}
-            </div>
-          )}
-        </ReaderTtsControls>
+              </div>
+            ) : null}
+          </div>
+        ) : (
+          <ReaderTtsControls
+            key={book.language ?? 'default'}
+            bookLanguage={book.language}
+            location={location}
+            renditionRef={renditionRef}
+            applyProgressFromTts={applyProgressFromTts}
+            stopRef={stopTtsRef}
+            onTtsActiveChange={(active) => {
+              ttsActiveRef.current = active;
+            }}
+            onStatusChange={onTtsStatusChange}
+          >
+            {({ transport, renderSettings }) => (
+              <div ref={toolbarRef} className='relative flex flex-nowrap items-center gap-2 md:flex-wrap md:gap-3'>
+                {transport}
+                <div className='hidden items-center gap-1.5 md:flex'>{renderSettings('inline')}</div>
+
+                <div className='ml-auto flex shrink-0 items-center gap-2 md:ml-0'>
+                  <div className='relative'>
+                    <ReaderBookmarks
+                      bookmarks={bookmarks}
+                      open={bookmarksOpen}
+                      onToggle={toggleBookmarks}
+                      onAdd={onAddBookmark}
+                      onRemove={onRemoveBookmark}
+                      onNavigate={onNavigateBookmark}
+                    />
+                  </div>
+                  <div className='hidden items-center gap-2 md:flex'>
+                    <ReaderThemeSwitcher current={readerTheme} onChange={onThemeChange} />
+                    <ReaderTypography
+                      fontSize={fontSize}
+                      fontFamily={fontFamily}
+                      bionic={bionic}
+                      onFontSizeChange={onFontSizeChange}
+                      onFontFamilyChange={onFontFamilyChange}
+                      onBionicChange={onBionicChange}
+                    />
+                  </div>
+                  <Button
+                    type='button'
+                    size='sm'
+                    variant='outline'
+                    className='h-8 w-8 shrink-0 rounded-full p-0'
+                    aria-label={copy.reader.fullscreen}
+                    onClick={onEnterFullscreen}
+                  >
+                    <Maximize2 className='h-3.5 w-3.5' aria-hidden='true' />
+                  </Button>
+                  <Button
+                    type='button'
+                    size='sm'
+                    variant={toolsOpen ? 'secondary' : 'outline'}
+                    className='h-8 w-8 rounded-full p-0 md:hidden'
+                    data-reader-tools-toggle=''
+                    aria-expanded={toolsOpen}
+                    aria-controls='reader-tools-panel'
+                    aria-label={copy.reader.toolsAria}
+                    onClick={toggleTools}
+                  >
+                    <SlidersHorizontal className='h-3.5 w-3.5' aria-hidden='true' />
+                  </Button>
+                </div>
+
+                {toolsOpen ? (
+                  <div
+                    id='reader-tools-panel'
+                    data-reader-tools-panel=''
+                    className='absolute inset-x-0 top-full z-30 mt-2 rounded-xl border border-rule bg-paper-raised p-4 shadow-raised md:hidden'
+                  >
+                    <div className='flex flex-col gap-4'>
+                      {renderSettings('stack')}
+                      <div className='flex flex-col gap-2 border-t border-rule pt-3'>
+                        <p className='text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-subtle'>
+                          {copy.reader.themeLabel}
+                        </p>
+                        <ReaderThemeSwitcher current={readerTheme} onChange={onThemeChange} />
+                      </div>
+                      <div className='flex flex-col gap-2 border-t border-rule pt-3'>
+                        <p className='text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-subtle'>
+                          {copy.reader.textLabel}
+                        </p>
+                        <ReaderTypography
+                          fontSize={fontSize}
+                          fontFamily={fontFamily}
+                          bionic={bionic}
+                          onFontSizeChange={onFontSizeChange}
+                          onFontFamilyChange={onFontFamilyChange}
+                          onBionicChange={onBionicChange}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+            )}
+          </ReaderTtsControls>
+        )}
       </div>
     </header>
   );

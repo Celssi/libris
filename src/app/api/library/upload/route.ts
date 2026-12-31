@@ -2,13 +2,19 @@ import { requireAllowedUser } from '@/lib/apiAuth';
 import { scanLibrary } from '@/lib/catalog/scanDownloads';
 import { copy } from '@/lib/copy';
 import { saveBookObject } from '@/lib/storage';
-import { inspectEpubUpload, looksLikeZip, MAX_UPLOAD_BODY_BYTES, objectNameFromUpload } from '@/lib/upload';
+import {
+  formatFromUploadName,
+  inspectBookUpload,
+  looksLikeBookBytes,
+  MAX_UPLOAD_BODY_BYTES,
+  objectNameFromUpload,
+} from '@/lib/upload';
 
 export const maxDuration = 900;
 
-function uploadError(issue: ReturnType<typeof inspectEpubUpload>) {
+function uploadError(issue: ReturnType<typeof inspectBookUpload>) {
   if (issue === 'missing') return copy.api.uploadMissing;
-  if (issue === 'not-epub') return copy.api.uploadNotEpub;
+  if (issue === 'not-book') return copy.api.uploadNotBook;
   if (issue === 'too-large') return copy.api.uploadTooLarge;
   if (issue === 'empty') return copy.api.uploadEmpty;
   return copy.api.uploadFailed;
@@ -35,14 +41,15 @@ export async function POST(request: Request) {
     return Response.json({ error: copy.api.uploadMissing }, { status: 400 });
   }
 
-  const issue = inspectEpubUpload({ name: entry.name, size: entry.size });
+  const issue = inspectBookUpload({ name: entry.name, size: entry.size });
   if (issue) {
     return Response.json({ error: uploadError(issue) }, { status: issue === 'too-large' ? 413 : 400 });
   }
 
   const objectName = objectNameFromUpload(entry.name);
-  if (!objectName) {
-    return Response.json({ error: copy.api.uploadNotEpub }, { status: 400 });
+  const format = formatFromUploadName(entry.name);
+  if (!objectName || !format) {
+    return Response.json({ error: copy.api.uploadNotBook }, { status: 400 });
   }
 
   try {
@@ -50,11 +57,11 @@ export async function POST(request: Request) {
     if (buffer.byteLength > MAX_UPLOAD_BODY_BYTES) {
       return Response.json({ error: copy.api.uploadTooLarge }, { status: 413 });
     }
-    if (!looksLikeZip(buffer)) {
+    if (!looksLikeBookBytes(format, buffer)) {
       return Response.json({ error: copy.api.uploadInvalid }, { status: 400 });
     }
 
-    await saveBookObject(objectName, buffer);
+    await saveBookObject(objectName, buffer, format);
     const summary = await scanLibrary();
     return Response.json({ filename: objectName, ...summary });
   } catch (error) {

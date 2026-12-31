@@ -14,7 +14,15 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Stack: Next.js 16 (App Router), React 19, Tailwind, Firebase Auth/Firestore, Cloud Storage.
 - Vertex is unused. Cloud Run and Firestore in `europe-north1`. GCP project `celssi`.
 - Sign-in is limited to `NEXT_PUBLIC_ALLOWED_EMAILS` (Secret Manager in production).
-- EPUB files live in `LIBRIS_BOOKS_BUCKET`. Catalog, progress, bookmarks, and reader settings live in Firestore collections `librisBooks`, `librisProgress`, `librisBookmarks`, `librisSettings`.
+- EPUB and PDF files live in `LIBRIS_BOOKS_BUCKET`. Catalog, progress, bookmarks, and reader settings live in Firestore collections `librisBooks`, `librisProgress`, `librisBookmarks`, `librisSettings`.
 - Do not commit or push unless the user explicitly asks.
 - Never commit secrets, `.env`, or credentials.
 - After React/UI changes: run `npm run doctor`.
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

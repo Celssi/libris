@@ -1,3 +1,4 @@
+import { contentTypeForFormat, extensionForFormat } from '@/lib/book-format';
 import { requireAllowedUser } from '@/lib/apiAuth';
 import { copy } from '@/lib/copy';
 import { getBookById } from '@/lib/db';
@@ -17,13 +18,14 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
   try {
     const { searchParams } = new URL(request.url);
     const shouldDownload = searchParams.get('download') === '1';
+    const extension = extensionForFormat(book.format);
     return new Response(openBookWebStream(book.filePath), {
       headers: {
-        'Content-Type': 'application/epub+zip',
-        'Content-Disposition': `${shouldDownload ? 'attachment' : 'inline'}; filename="${encodeURIComponent(book.title)}.epub"`,
+        'Content-Type': contentTypeForFormat(book.format),
+        'Content-Disposition': `${shouldDownload ? 'attachment' : 'inline'}; filename="${encodeURIComponent(book.title)}${extension}"`,
       },
     });
   } catch {
-    return Response.json({ error: copy.api.unableToReadEpub }, { status: 500 });
+    return Response.json({ error: copy.api.unableToReadBook }, { status: 500 });
   }
 }

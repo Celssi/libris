@@ -5,6 +5,7 @@ import { ShellThemeToggle } from '@/components/shell-theme-toggle';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { copy } from '@/lib/copy';
+import { BOOK_UPLOAD_ACCEPT } from '@/lib/upload';
 import { cn } from '@/lib/utils';
 
 type CatalogHeaderProps = {
@@ -66,7 +67,7 @@ export function CatalogHeader({
               {uploading ? copy.library.uploading : copy.library.upload}
               <input
                 type='file'
-                accept='.epub,application/epub+zip'
+                accept={BOOK_UPLOAD_ACCEPT}
                 className='sr-only'
                 disabled={busy}
                 aria-label={copy.library.uploadAria}
@@ -88,7 +89,7 @@ export function CatalogHeader({
               <Upload className='h-4 w-4' aria-hidden='true' />
               <input
                 type='file'
-                accept='.epub,application/epub+zip'
+                accept={BOOK_UPLOAD_ACCEPT}
                 className='sr-only'
                 disabled={busy}
                 onChange={(event) => {

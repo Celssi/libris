@@ -1,6 +1,9 @@
+export type BookFormat = 'epub' | 'pdf';
+
 export type LibraryBook = {
   id: string;
   filePath: string;
+  format: BookFormat;
   title: string;
   author: string;
   isRead: boolean;

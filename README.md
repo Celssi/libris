@@ -1,6 +1,6 @@
 # Libris
 
-EPUB-kirjasto ja -lukija. Ajaa Cloud Runissa (`celssi`, `europe-north1`). Kirjat ovat Cloud Storagessa, katalogi ja lukutila Firestoressa, kirjautuminen Firebase Authissa.
+EPUB- ja PDF-kirjasto sekä lukija. Ajaa Cloud Runissa (`celssi`, `europe-north1`). Kirjat ovat Cloud Storagessa, katalogi ja lukutila Firestoressa, kirjautuminen Firebase Authissa.
 
 Sisäänpääsy on rajattu `NEXT_PUBLIC_ALLOWED_EMAILS`-listaan (pilkuilla erotetut osoitteet).
 

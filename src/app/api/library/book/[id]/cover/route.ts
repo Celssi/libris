@@ -1,7 +1,9 @@
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { extensionForFormat } from '@/lib/book-format';
 import { extractEpubCover } from '@/lib/catalog/extractEpubCover';
+import { extractPdfCover } from '@/lib/catalog/extractPdfCover';
 import { requireAllowedUser } from '@/lib/apiAuth';
 import { copy } from '@/lib/copy';
 import { getBookById } from '@/lib/db';
@@ -29,10 +31,10 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
       });
     }
 
-    const tmpPath = path.join(os.tmpdir(), `libris-cover-${id}.epub`);
+    const tmpPath = path.join(os.tmpdir(), `libris-cover-${id}${extensionForFormat(book.format)}`);
     await downloadBookToFile(book.filePath, tmpPath);
     try {
-      const cover = await extractEpubCover(tmpPath);
+      const cover = book.format === 'pdf' ? await extractPdfCover(tmpPath) : await extractEpubCover(tmpPath);
       if (!cover) {
         return Response.json({ error: 'No cover image available.' }, { status: 404 });
       }

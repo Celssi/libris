@@ -2,17 +2,17 @@ export const copy = {
   brand: {
     name: 'Libris',
     tagline: 'Oma kirjasto',
-    description: 'Lue EPUB-kirjasi selaimessa, puhelimessa tai asennettuna sovelluksena.',
+    description: 'Lue EPUB- ja PDF-kirjasi selaimessa, puhelimessa tai asennettuna sovelluksena.',
   },
   meta: {
-    appTitle: 'Libris · EPUB-kirjasto',
-    appDescription: 'Oma kirjasto ja lukija EPUB-kirjoille.',
+    appTitle: 'Libris · Kirjasto',
+    appDescription: 'Oma kirjasto ja lukija EPUB- ja PDF-kirjoille.',
     homeTitle: 'Kirjasto · Libris',
-    homeDescription: 'Selaa ja lue EPUB-kirjojasi.',
+    homeDescription: 'Selaa ja lue kirjojasi.',
     readerTitle: 'Lukija · Libris',
-    readerDescription: 'Lue EPUB-kirjaa kirjastostasi.',
-    manifestName: 'Libris — EPUB-kirjasto',
-    manifestDescription: 'Oma kirjasto ja lukija EPUB-kirjoille.',
+    readerDescription: 'Lue kirjaa kirjastostasi.',
+    manifestName: 'Libris, kirjasto',
+    manifestDescription: 'Oma kirjasto ja lukija EPUB- ja PDF-kirjoille.',
   },
   auth: {
     opening: 'Avataan kirjastoa…',
@@ -37,12 +37,12 @@ export const copy = {
     closeMenu: 'Sulje valikko',
     menu: 'Valikko',
     sidebarNote:
-      'Lisää EPUB-kirjoja sovelluksesta tai Cloud Storagesta. Skannaa kirjasto, jos tiedostot muuttuivat muualla.',
+      'Lisää EPUB- tai PDF-kirjoja sovelluksesta tai Cloud Storagesta. Skannaa kirjasto, jos tiedostot muuttuivat muualla.',
   },
   library: {
     catalogKicker: 'Kirjasto',
     catalogTitle: 'Kaikki kirjat',
-    catalogLead: 'Avaa kirja lukeaksesi. Lisää EPUB-tiedostoja Lisää-painikkeella tai skannaa kirjasto.',
+    catalogLead: 'Avaa kirja lukeaksesi. Lisää EPUB- tai PDF-tiedostoja Lisää-painikkeella tai skannaa kirjasto.',
     continueKicker: 'Kesken',
     continueTitle: 'Jatka siitä, mihin jäit',
     continueLead: 'Aloitetut kirjat, tuorein ensin.',
@@ -54,7 +54,7 @@ export const copy = {
     scanAria: 'Skannaa kirjasto',
     upload: 'Lisää',
     uploading: 'Lisätään…',
-    uploadAria: 'Lisää EPUB-kirja',
+    uploadAria: 'Lisää kirja',
     settingsKicker: 'Asetukset',
     settingsTitle: 'Kirjasto ja ulkoasu',
     settingsLead: 'Vaihda teema, lisää kirjoja tai skannaa kirjasto.',
@@ -98,9 +98,9 @@ export const copy = {
     noProgressTitle: 'Ei kesken olevia kirjoja',
     noProgressLead: 'Kun avaat kirjan, se ilmestyy tänne, jotta voit jatkaa siitä, mihin jäit.',
     emptyTitle: 'Hylly on tyhjä',
-    emptyLead: 'Lisää EPUB-tiedosto sovelluksesta tai Cloud Storagesta ja skannaa kirjasto.',
+    emptyLead: 'Lisää EPUB- tai PDF-tiedosto sovelluksesta tai Cloud Storagesta ja skannaa kirjasto.',
     scanNow: 'Skannaa nyt',
-    uploadNow: 'Lisää EPUB',
+    uploadNow: 'Lisää kirja',
   },
   book: {
     read: 'Luettu',
@@ -128,12 +128,12 @@ export const copy = {
   },
   scan: {
     progressTitle: 'Skannataan kirjastoa…',
-    progressMessage: 'Luetaan EPUB-metatietoja Cloud Storagesta.',
+    progressMessage: 'Luetaan kirjojen metatietoja Cloud Storagesta.',
     successTitle: 'Kirjasto päivitetty',
     partialTitle: 'Kirjasto päivitetty — rikkinäisiä tiedostoja',
     failedTitle: 'Skannaus epäonnistui',
     uploadProgressTitle: 'Lisätään kirjaa…',
-    uploadProgressMessage: 'Tallennetaan EPUB-tiedosto ja päivitetään kirjasto.',
+    uploadProgressMessage: 'Tallennetaan kirjatiedosto ja päivitetään kirjasto.',
     uploadSuccessTitle: 'Kirja lisätty',
     uploadFailedTitle: 'Kirjaa ei voitu lisätä',
     buildingTitle: 'Rakennetaan kirjastoa',
@@ -147,14 +147,14 @@ export const copy = {
     title: 'Asetukset',
     libraryTitle: 'Kirjasto',
     libraryLead:
-      'EPUB-tiedostot tallennetaan Cloud Storageen. Voit lisätä kirjoja tästä sovelluksesta tai suoraan buckettiin.',
+      'EPUB- ja PDF-tiedostot tallennetaan Cloud Storageen. Voit lisätä kirjoja tästä sovelluksesta tai suoraan buckettiin.',
     libraryHint: 'Skannaa kirjasto, kun lisäät, poistat tai nimeät tiedostoja muualla kuin tässä sovelluksessa.',
     sourceLabel: 'Kirjaston lähde',
     sourceValue: 'Cloud Storage',
     themeTitle: 'Ulkoasu',
     themeLead: 'Kirjastonäkymän vaalea tai tumma teema. Lukijan teema valitaan kirjassa erikseen.',
     booksTitle: 'Kirjat',
-    booksLead: 'Lisää EPUB-tiedosto tai päivitä nimet, kannet ja metatiedot skannaamalla.',
+    booksLead: 'Lisää EPUB- tai PDF-tiedosto tai päivitä nimet, kannet ja metatiedot skannaamalla.',
     offlineTitle: 'Offline',
     offlineLead:
       'Viimeksi avattu kirja tallennetaan laitteelle. Lukeminen ilman verkkoa onnistuu, jos kirja on avattu aiemmin. Katalogi ja uudet kirjat tarvitsevat yhteyden.',
@@ -205,6 +205,11 @@ export const copy = {
     searchNoResults: 'Ei osumia',
     searchResultsLabel: 'Hakutulokset kirjasta',
     searchMore: 'Näytetään 30 ensimmäistä osumaa',
+    previousPage: 'Edellinen sivu',
+    nextPage: 'Seuraava sivu',
+    pageLabel: 'Sivu',
+    zoomOut: 'Pienennä sivua',
+    zoomIn: 'Suurenna sivua',
   },
   bookmarks: {
     add: 'Lisää kirjanmerkki',
@@ -252,6 +257,7 @@ export const copy = {
   api: {
     bookNotFound: 'Kirjaa ei löytynyt.',
     unableToReadEpub: 'EPUB-tiedostoa ei voitu lukea.',
+    unableToReadBook: 'Kirjatiedostoa ei voitu lukea.',
     unableToReadCover: 'Kansikuvaa ei voitu lukea.',
     noBlurb: 'Tälle kirjalle ei vielä löytynyt esittelyä tai arviota.',
     invalidBookmark: 'Virheellinen kirjanmerkin tunnus.',
@@ -259,11 +265,12 @@ export const copy = {
     signInRequired: 'Kirjautuminen vaaditaan.',
     notAuthorized: 'Ei käyttöoikeutta.',
     invalidSession: 'Istunto ei ole voimassa.',
-    uploadMissing: 'Valitse EPUB-tiedosto.',
-    uploadNotEpub: 'Vain .epub-tiedostot käyvät.',
+    uploadMissing: 'Valitse EPUB- tai PDF-tiedosto.',
+    uploadNotEpub: 'Vain .epub- ja .pdf-tiedostot käyvät.',
+    uploadNotBook: 'Vain .epub- ja .pdf-tiedostot käyvät.',
     uploadTooLarge: 'Tiedosto on liian suuri. Enimmäiskoko on 30 Mt.',
     uploadEmpty: 'Tiedosto on tyhjä.',
-    uploadInvalid: 'Tiedosto ei näytä kelvolliselta EPUB-kirjalta.',
+    uploadInvalid: 'Tiedosto ei näytä kelvolliselta EPUB- tai PDF-kirjalta.',
     uploadFailed: 'Kirjan lisääminen epäonnistui.',
   },
   status: {
@@ -304,6 +311,14 @@ export function themeAria(label: string): string {
 
 export function fontAria(label: string): string {
   return `Kirjasin: ${label}`;
+}
+
+export function pdfPageLabel(page: number, pageCount: number): string {
+  return `Sivu ${page} / ${pageCount}`;
+}
+
+export function pdfSearchChapter(page: number): string {
+  return `Sivu ${page}`;
 }
 
 export function aboutBookAria(title: string): string {

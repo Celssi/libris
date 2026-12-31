@@ -4,7 +4,7 @@ import { RefreshCw, Upload } from 'lucide-react';
 import { ShellThemeToggle } from '@/components/shell-theme-toggle';
 import { Button } from '@/components/ui/button';
 import { copy } from '@/lib/copy';
-import { MAX_EPUB_MB } from '@/lib/upload';
+import { BOOK_UPLOAD_ACCEPT, MAX_BOOK_MB } from '@/lib/upload';
 import { cn } from '@/lib/utils';
 
 type CatalogSettingsProps = {
@@ -42,7 +42,7 @@ export function CatalogSettings({ onScan, onUpload, scanning, uploading }: Catal
       <section className='rounded-2xl border border-rule bg-paper-raised p-6 shadow-paper md:p-8'>
         <h2 className='font-display text-xl font-semibold text-ink'>{copy.settings.booksTitle}</h2>
         <p className='mt-2 max-w-xl text-sm leading-relaxed text-ink-muted'>
-          {copy.settings.booksLead} Enimmäiskoko {MAX_EPUB_MB} Mt.
+          {copy.settings.booksLead} Enimmäiskoko {MAX_BOOK_MB} Mt.
         </p>
         <div className='mt-5 flex flex-wrap gap-3'>
           <label
@@ -55,7 +55,7 @@ export function CatalogSettings({ onScan, onUpload, scanning, uploading }: Catal
             {uploading ? copy.library.uploading : copy.library.upload}
             <input
               type='file'
-              accept='.epub,application/epub+zip'
+              accept={BOOK_UPLOAD_ACCEPT}
               className='sr-only'
               disabled={busy}
               aria-label={copy.library.uploadAria}

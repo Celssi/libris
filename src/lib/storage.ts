@@ -1,5 +1,6 @@
 import { Readable } from 'node:stream';
 import { Storage } from '@google-cloud/storage';
+import { contentTypeForFormat, looksLikePdf, type BookFormat } from '@/lib/book-format';
 import { COVER_OBJECT_PREFIX, LIBRIS_BOOKS_BUCKET } from '@/lib/constants';
 
 let storage: Storage | null = null;
@@ -18,30 +19,40 @@ export function getBooksBucket() {
   return getStorage().bucket(LIBRIS_BOOKS_BUCKET);
 }
 
-export type EpubObject = {
+export type BookObject = {
   name: string;
   size: number;
   mtimeMs: number;
+  format: BookFormat;
 };
 
-function isEpubObject(name: string) {
+export type EpubObject = BookObject;
+
+function bookFormatFromObjectName(name: string): BookFormat | null {
   if (name.startsWith(COVER_OBJECT_PREFIX) || name.startsWith('_libris/')) {
-    return false;
+    return null;
   }
   const lower = name.toLowerCase();
-  return lower.endsWith('.epub') && !lower.endsWith('.epub.part');
+  if (lower.endsWith('.epub') && !lower.endsWith('.epub.part')) return 'epub';
+  if (lower.endsWith('.pdf') && !lower.endsWith('.pdf.part')) return 'pdf';
+  return null;
 }
 
-export async function listEpubObjects(): Promise<EpubObject[]> {
+export async function listBookObjects(): Promise<BookObject[]> {
   const [files] = await getBooksBucket().getFiles();
   return files.flatMap((file) => {
-    if (!isEpubObject(file.name)) {
+    const format = bookFormatFromObjectName(file.name);
+    if (!format) {
       return [];
     }
     const size = Number(file.metadata.size ?? 0);
     const updated = file.metadata.updated ? new Date(file.metadata.updated).getTime() : 0;
-    return [{ name: file.name, size, mtimeMs: updated }];
+    return [{ name: file.name, size, mtimeMs: updated, format }];
   });
+}
+
+export async function listEpubObjects(): Promise<EpubObject[]> {
+  return listBookObjects();
 }
 
 export async function downloadBookToFile(objectName: string, destination: string) {
@@ -59,15 +70,23 @@ export async function objectHasZipDirectory(objectName: string, size: number): P
   return tail.includes(ZIP_EOCD);
 }
 
+export async function objectHasPdfHeader(objectName: string, size: number): Promise<boolean> {
+  if (size < 5) {
+    return false;
+  }
+  const [head] = await getBooksBucket().file(objectName).download({ start: 0, end: 7 });
+  return looksLikePdf(head);
+}
+
 export function openBookWebStream(objectName: string) {
   const nodeStream = getBooksBucket().file(objectName).createReadStream();
   return Readable.toWeb(nodeStream) as ReadableStream<Uint8Array>;
 }
 
-export async function saveBookObject(objectName: string, buffer: Buffer) {
+export async function saveBookObject(objectName: string, buffer: Buffer, format: BookFormat = 'epub') {
   const file = getBooksBucket().file(objectName);
   await file.save(buffer, {
-    contentType: 'application/epub+zip',
+    contentType: contentTypeForFormat(format),
     resumable: false,
     metadata: { cacheControl: 'private, max-age=0' },
   });

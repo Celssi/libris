@@ -6,6 +6,7 @@ import { BookCover } from '@/components/book-cover';
 import { copy } from '@/lib/copy';
 import { formatPercent } from '@/lib/format';
 import { downloadAuthenticatedFile } from '@/lib/api';
+import { extensionForFormat } from '@/lib/book-format';
 import { stripReadingOrderPrefix } from '@/lib/title';
 import { cn } from '@/lib/utils';
 import { BookActionsMenu } from './book-actions-menu';
@@ -147,7 +148,10 @@ export const BookCard = memo(function BookCard({
     event.stopPropagation();
     setDownloading(true);
     try {
-      await downloadAuthenticatedFile(`/api/library/book/${book.id}/content?download=1`, `${displayTitle}.epub`);
+      await downloadAuthenticatedFile(
+        `/api/library/book/${book.id}/content?download=1`,
+        `${displayTitle}${extensionForFormat(book.format ?? 'epub')}`,
+      );
     } finally {
       setDownloading(false);
     }
